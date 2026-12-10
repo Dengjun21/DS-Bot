@@ -3394,5 +3394,7 @@ const HOST_ZH = {
   'Saved but currently unavailable': '已保存但当前不可用',
   'Currently unavailable': '当前不可用',
   'Settings changed elsewhere. Discard your changes and try again.': '设置已在别处更改。请放弃当前修改后重试。',
+  'What to call your Bots': '怎么称呼你的 Bot',
+  'Changes the words in the interface. Tools and files keep calling them Bots.': '只改变界面里的称呼；工具和文件里仍然是 Bot。',
 }
 Object.assign(ZH, HOST_ZH)

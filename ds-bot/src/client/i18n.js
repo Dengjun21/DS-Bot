@@ -2,6 +2,7 @@
 // dictionary; `zh`, `zh-TW`, `ja`, `ko`, `es`, `fr` and `de` load dynamically on demand.
 // Single-file consumers (such as the DSH plugin bundle) import `./locales/all.js` to
 // pre-register every pack synchronously.
+import { DEFAULT_TERM, applyTerm, termOf } from './team-term.js'
 
 export const NAMESPACE = 'ds-bot'
 
@@ -213,6 +214,18 @@ const fill = (text, params) => (params
 
 let service = null
 let bound = null
+// The word the interface uses for a team member (see `team-term.js`). The team loads its
+// prefs before the first frame, so this is settled before any copy is drawn.
+let teamTerm = termOf(DEFAULT_TERM)
+let termRevision = 0
+
+export function setTeamTerm(id) {
+  const next = termOf(id)
+  if (next.id === teamTerm.id) return
+  teamTerm = next
+  termRevision += 1
+  for (const fn of activeSyncHooks) fn()
+}
 
 // `locale` is the DSH locale service; without one, copy stays English.
 export function installLocale(locale, options = {}) {
@@ -347,7 +360,7 @@ export function installLocale(locale, options = {}) {
 }
 
 export function t(key, params) {
-  return bound ? bound(key, params) : fill(key, params)
+  return applyTerm(bound ? bound(key, params) : fill(key, params), teamTerm)
 }
 
 // The host owns built-in preset copy, including languages DS Bot does not translate.
@@ -359,13 +372,13 @@ export function presetText(key) {
 // A message from the host, in the interface language.
 export function hostText(message) {
   const lang = resolveLangKey(language())
-  if (lang === 'en') return message
+  if (lang === 'en') return applyTerm(message, teamTerm)
   const pack = loadedPacks.get(lang)
   if (pack?.dict && Object.hasOwn(pack.dict, message)) return t(message)
   for (const [pattern, template] of HOST_ERROR_TABLE[lang] ?? []) {
-    if (pattern.test(message)) return message.replace(pattern, template)
+    if (pattern.test(message)) return applyTerm(message.replace(pattern, template), teamTerm)
   }
-  return message
+  return applyTerm(message, teamTerm)
 }
 
 // The active DSH language tag, for dates and times.
@@ -379,7 +392,7 @@ export function language() {
 export function localeKey() {
   const active = language()
   const rev = service?.getSnapshot?.()?.revision ?? 0
-  return `${active}:${rev}:${loadedPacks.size}`
+  return `${active}:${rev}:${loadedPacks.size}:${termRevision}`
 }
 
 export const dateLocale = () => DATE_LOCALES[resolveLangKey(language())] ?? 'en-US'

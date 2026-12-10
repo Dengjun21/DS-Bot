@@ -3238,6 +3238,8 @@ export const FR = {
   "Credential name": "Nom de l’identifiant",
   "Custom endpoint": "Point de terminaison personnalisé",
   "Enter letters, numbers, and underscores only": "Utilisez uniquement des lettres, des chiffres et des underscores",
+  'What to call your Bots': "Comment appeler vos Bots",
+  'Changes the words in the interface. Tools and files keep calling them Bots.': "Change seulement les mots de l’interface. Les outils et les fichiers continuent de les appeler Bots.",
 }
 
 export const HOST_ERRORS_FR = [

@@ -15,6 +15,7 @@ export const SEARCH_ENTRIES = [
   { id: 'general', label: 'General', group: 'General', page: 'general', icon: 'general', keywords: 'basics language workspace 语言 工作区' },
   { id: 'default-model', label: 'Default model', group: 'General', page: 'general', icon: 'general', keywords: 'new bots model 默认模型' },
   { id: 'enter-send', label: 'Enter sends message', group: 'General', page: 'general', icon: 'general', keywords: 'input keyboard enter 回车 发送' },
+  { id: 'team-term', label: 'What to call your Bots', group: 'General', page: 'general', icon: 'general', keywords: 'bot bots agent assistant employee coworker member team term name call rename 称呼 名字 成员 员工 助理 智能体' },
   { id: 'locations', label: 'Locations', group: 'General', page: 'general', icon: 'general', keywords: 'team workspace data location folder path 目录 位置 文件夹 总工作区 数据位置' },
   { id: 'network', label: 'Proxy', group: 'General', page: 'general', icon: 'general', requiresDesktopProxy: true, keywords: 'network proxy http https socks socks5 pac system direct custom clash tun 代理 网络 系统代理 直连 自定义' },
   { id: 'memory', label: 'Memory', group: 'General', page: 'general', icon: 'general', expandAdvanced: true, keywords: 'bring up related memory group bot team memory size recall limits 记忆 上限 召回 自动召回' },

@@ -3272,6 +3272,8 @@ export const KO = {
   "Credential name": "자격 증명 이름",
   "Custom endpoint": "사용자 지정 엔드포인트",
   "Enter letters, numbers, and underscores only": "영문자, 숫자, 밑줄만 입력하세요",
+  'What to call your Bots': 'Bot을 부르는 이름',
+  'Changes the words in the interface. Tools and files keep calling them Bots.': '인터페이스의 표기만 바뀝니다. 도구와 파일에서는 계속 Bot입니다.',
 }
 
 export const HOST_ERRORS_KO = [

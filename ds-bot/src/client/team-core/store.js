@@ -7,6 +7,7 @@ import { migrateReactionKeys } from '../reaction-key.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from '../shared-map.js'
 import { migrateStorage, STORAGE } from '../storage.js'
 import { readMode } from '../surface.js'
+import { setTeamTerm } from '../i18n.js'
 import { createSource, EMPTY_ROSTER, partForRoster, seenKeyOf } from './roster.js'
 
 const NO_WORK = { bots: {}, approvals: [] }
@@ -14,6 +15,7 @@ const NO_WORK = { bots: {}, approvals: [] }
 const CACHED_PREF_KEYS = [
   'theme', 'accent', 'motion', 'layout', 'effects',
   'width', 'flatWidth', 'thinking', 'defaultBotModel', 'enterToSend', 'runningEnter',
+  'teamTerm',
 ]
 
 export function readSavedPrefs(storage = globalThis.localStorage) {
@@ -44,6 +46,8 @@ export function createTeamStore({
 } = {}) {
   migrateStorage(storage)
   const savedPrefs = readSavedPrefs(storage)
+  // The saved word for a team member paints the first frame, before the team arrives.
+  setTeamTerm(savedPrefs.teamTerm)
   const unreadStore = sharedMap(STORAGE.unread, storage)
   const reactionStore = sharedMap(STORAGE.reactions, storage)
   // When each conversation was last left; a visit compares new turns against it.

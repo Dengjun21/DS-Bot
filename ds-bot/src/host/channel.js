@@ -12,6 +12,7 @@ import { splitRef } from './text.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, MAX_USAGE_MODEL_COLORS, ROUTE } from './constants.js'
 import { presentedFileName } from '../shared/group-replies.js'
 import { COMPUTER_APPEARANCE_FIELDS } from '../shared/appearance.js'
+import { DEFAULT_TEAM_TERM, TEAM_TERM_IDS } from '../shared/team-term.js'
 import { listClassicSubagents, readClassicTrace } from './classic-session.js'
 import { windowError } from './session-follow.js'
 
@@ -668,6 +669,11 @@ export function install(rt) {
     if (body.runningEnter !== undefined) {
       if (body.runningEnter === 'steer') state.prefs.runningEnter = 'steer'
       else if (body.runningEnter === 'queue' || body.runningEnter === null) delete state.prefs.runningEnter
+    }
+    if (body.teamTerm !== undefined) {
+      if (body.teamTerm === null || body.teamTerm === DEFAULT_TEAM_TERM) delete state.prefs.teamTerm
+      else if (TEAM_TERM_IDS.includes(body.teamTerm)) state.prefs.teamTerm = body.teamTerm
+      else throw invalid('Pick one of the words the interface offers for a Bot')
     }
     if (body.backgroundAfterSec !== undefined) {
       const seconds = body.backgroundAfterSec

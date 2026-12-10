@@ -3238,6 +3238,8 @@ export const JA = {
   "Credential name": "認証情報名",
   "Custom endpoint": "カスタムエンドポイント",
   "Enter letters, numbers, and underscores only": "英数字とアンダースコアのみ入力してください",
+  'What to call your Bots': "Bot の呼び方",
+  'Changes the words in the interface. Tools and files keep calling them Bots.': "インターフェースの呼び方だけを変えます。ツールとファイルでは Bot のままです。",
 }
 
 export const HOST_ERRORS_JA = [

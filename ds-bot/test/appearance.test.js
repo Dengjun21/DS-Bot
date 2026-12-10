@@ -543,3 +543,25 @@ test('the Appearance page words are its own, not a word from another page that r
     for (const lang of ['zh', 'ja', 'ko', 'es', 'fr', 'de']) assert.ok(Object.hasOwn(DICTIONARY[lang], word), `${lang}: ${word}`)
   }
 })
+
+test('the word chosen for a team member is kept, and only a word the interface offers', async (t) => {
+  const { call } = team(t)
+  // The default is no pref at all, so a team that never chose reads as Bots.
+  assert.equal((await call('state', {})).value.prefs.teamTerm, undefined)
+  assert.equal((await call('set-prefs', { teamTerm: 'employee' })).ok, true)
+  assert.equal((await call('state', {})).value.prefs.teamTerm, 'employee')
+  // Choosing Bot again is the default, so it is not saved as a pref.
+  await call('set-prefs', { teamTerm: 'bot' })
+  assert.equal((await call('state', {})).value.prefs.teamTerm, undefined)
+  // A word this version does not offer is refused with a line the user can read.
+  const refused = await call('set-prefs', { teamTerm: 'minion' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/invalid')
+  // A refused change saves none of its fields.
+  const before = (await call('state', {})).value.prefs
+  assert.equal((await call('set-prefs', { teamTerm: 'agent', enterToSend: false })).ok, true)
+  assert.equal((await call('state', {})).value.prefs.teamTerm, 'agent')
+  assert.notDeepEqual((await call('state', {})).value.prefs, before)
+  await call('set-prefs', { teamTerm: null })
+  assert.equal((await call('state', {})).value.prefs.teamTerm, undefined)
+})

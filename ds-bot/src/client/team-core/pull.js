@@ -2,7 +2,7 @@
 // when `liveKey` is unchanged, hydrates ref-based avatars, reconciles optimistic
 // section fold writes, persists cold-start prefs, and reports removed chats.
 import { createAvatarRefCache } from '../avatar-refs.js'
-import { language } from '../i18n.js'
+import { language, setTeamTerm } from '../i18n.js'
 import { deepEqual } from '../sources.js'
 import { indexRoster } from './roster.js'
 import { persistPrefs } from './store.js'
@@ -157,6 +157,9 @@ export function createTeamPull({
     const removed = collectRemovedChatIds(latest, indexed)
     if (removed.length > 0) onChatsRemoved?.(removed, latest, indexed)
 
+    // Before the roster is published, so the frame that draws it already has the word
+    // the team chose for its members.
+    setTeamTerm(indexed.prefs?.teamTerm)
     roster.set(indexed)
     if (value.liveKey !== undefined) appliedRosterLiveKey = value.liveKey
     persistPrefs(indexed.prefs, storage)

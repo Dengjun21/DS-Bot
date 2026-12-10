@@ -3272,6 +3272,8 @@ export const ES = {
   "Credential name": "Nombre de credencial",
   "Custom endpoint": "Endpoint personalizado",
   "Enter letters, numbers, and underscores only": "Usa solo letras, números y guiones bajos",
+  'What to call your Bots': 'Cómo llamar a tus Bots',
+  'Changes the words in the interface. Tools and files keep calling them Bots.': 'Cambia solo las palabras de la interfaz. Las herramientas y los archivos siguen llamándolos Bots.',
 }
 
 export const HOST_ERRORS_ES = [
