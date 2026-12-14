@@ -24,6 +24,7 @@ import {
 import { sectionFoldWrites } from '../src/client/team-actions.js'
 import { readRescuedForChat } from '../src/client/question-draft.js'
 import { legacyKeys, STORAGE } from '../src/client/storage.js'
+import { t } from '../src/client/i18n.js'
 
 function makeStorage(initial = {}) {
   const map = new Map(Object.entries(initial))
@@ -953,4 +954,37 @@ test('team-core actions stageImage and stageFile forward optional AbortSignal to
     payload: { mediaType: 'image/jpeg', data: 'BAUG' },
     signal: undefined,
   })
+})
+
+test('the word for a team member survives a cold start and paints the first frame', async () => {
+  const storage = makeStorage()
+  // A team that has never chosen draws Bots.
+  createTeamStore({ storage })
+  assert.equal(t('Bots'), 'Bots')
+
+  storage.setItem(STORAGE.prefs, JSON.stringify({ theme: 'ember', teamTerm: 'employee' }))
+  const store = createTeamStore({ storage })
+  // The saved word is in place before the roster arrives.
+  assert.equal(t('Bots'), 'Employees')
+  assert.equal(t('Main Bot'), 'Main Employee')
+
+  // A roster change carries the word to the store and to the copy it draws.
+  await createTeamPull({
+    call: async () => ({ revision: 5, modelsKey: 'm1', liveKey: 'lk-5', bots: [], rooms: [], agents: [], sections: [], prefs: { teamTerm: 'coworker' } }),
+    store,
+    storage,
+  }).pull()
+  assert.equal(t('Bots'), 'Coworkers')
+  // It is written back, so the next cold start paints Coworkers too.
+  assert.equal(JSON.parse(storage.getItem(STORAGE.prefs)).teamTerm, 'coworker')
+
+  // Going back to Bot removes the word from the saved prefs and from the copy.
+  await createTeamPull({
+    call: async () => ({ revision: 6, modelsKey: 'm1', liveKey: 'lk-6', bots: [], rooms: [], agents: [], sections: [], prefs: {} }),
+    store,
+    storage,
+  }).pull()
+  assert.equal(t('Bots'), 'Bots')
+  // No stale word is left in the cached copy for the next cold start to paint.
+  assert.equal('teamTerm' in JSON.parse(storage.getItem(STORAGE.prefs)), false)
 })

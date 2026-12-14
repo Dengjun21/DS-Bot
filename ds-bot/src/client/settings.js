@@ -18,7 +18,8 @@ import { noteClientError } from './diagnostics.js'
 import { requestWindowReload } from './reload-action.js'
 import { t } from './i18n.js'
 import { runningEnterMode } from './enter-key.js'
-import { PREFERENCE_ITEMS, SettingsPreferences } from './settings-preferences.js'
+import { PREFERENCE_ITEMS, PreferenceSelect, SettingsPreferences } from './settings-preferences.js'
+import { TEAM_TERMS, termOf } from './team-term.js'
 import { isShortcutRecording } from './shortcuts-model.js'
 import { isImeComposing } from './enter-key.js'
 import {
@@ -187,6 +188,16 @@ export function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
       h(SetRow, { label: t('Bot mode') }, h('button', { type: 'button', className: 'bt-send bt-soft-sm', onClick: () => actions.setSurface('bot') }, t('Switch')))) : null,
     h(SetSection, { key: 'basics', title: t('Basics') },
       basicDsh.includes('language') ? dshItem(dsh, 'language') : null,
+      // What the interface calls a team member. The options keep their own words, so the
+      // term itself is never translated into the term that is being chosen.
+      h(SetRow, { label: t('What to call your Bots'), hint: t('Changes the words in the interface. Tools and files keep calling them Bots.') },
+        h(PreferenceSelect, {
+          label: t('What to call your Bots'),
+          value: termOf(prefs.teamTerm).id,
+          options: TEAM_TERMS.map(term => ({ id: term.id, label: `${term.plural} · ${term.roles}` })),
+          disabled: readOnly,
+          pick: teamTerm => run(actions.setPrefs({ teamTerm })),
+        })),
       h(SetRow, { label: t('Default model'), className: 'bt-set-model', tour: 'default-model' },
         h(ModelMenu, {
           bot: { id: 'new-bots', name: t('New Bots'), model: isLocalRoute(prefs.defaultBotModel) ? undefined : prefs.defaultBotModel },

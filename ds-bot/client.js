@@ -3445,7 +3445,9 @@ var init_zh = __esm({
       "Enter letters, numbers, and underscores only": "只能输入字母、数字和下划线",
       "Saved but currently unavailable": "已保存但当前不可用",
       "Currently unavailable": "当前不可用",
-      "Settings changed elsewhere. Discard your changes and try again.": "设置已在别处更改。请放弃当前修改后重试。"
+      "Settings changed elsewhere. Discard your changes and try again.": "设置已在别处更改。请放弃当前修改后重试。",
+      "What to call your Bots": "怎么称呼你的 Bot",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "只改变界面里的称呼；工具和文件里仍然是 Bot。"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -6818,7 +6820,9 @@ var init_ja = __esm({
       "Engine diagnostics": "エンジン診断",
       "Credential name": "認証情報名",
       "Custom endpoint": "カスタムエンドポイント",
-      "Enter letters, numbers, and underscores only": "英数字とアンダースコアのみ入力してください"
+      "Enter letters, numbers, and underscores only": "英数字とアンダースコアのみ入力してください",
+      "What to call your Bots": "Bot の呼び方",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "インターフェースの呼び方だけを変えます。ツールとファイルでは Bot のままです。"
     };
     HOST_ERRORS_JA = [
       [/^These appearance fields can only be changed on this computer: (.+)$/, "これらの外観設定はこのコンピューターでのみ変更できます: $1"],
@@ -10850,7 +10854,9 @@ var init_ko = __esm({
       "Engine diagnostics": "엔진 진단",
       "Credential name": "자격 증명 이름",
       "Custom endpoint": "사용자 지정 엔드포인트",
-      "Enter letters, numbers, and underscores only": "영문자, 숫자, 밑줄만 입력하세요"
+      "Enter letters, numbers, and underscores only": "영문자, 숫자, 밑줄만 입력하세요",
+      "What to call your Bots": "Bot을 부르는 이름",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "인터페이스의 표기만 바뀝니다. 도구와 파일에서는 계속 Bot입니다."
     };
     HOST_ERRORS_KO = [
       [/^These appearance fields can only be changed on this computer: (.+)$/, "이러한 모양 설정은 이 컴퓨터에서만 변경할 수 있습니다: $1"],
@@ -14883,7 +14889,9 @@ var init_es = __esm({
       "Engine diagnostics": "Diagnóstico del motor",
       "Credential name": "Nombre de credencial",
       "Custom endpoint": "Endpoint personalizado",
-      "Enter letters, numbers, and underscores only": "Usa solo letras, números y guiones bajos"
+      "Enter letters, numbers, and underscores only": "Usa solo letras, números y guiones bajos",
+      "What to call your Bots": "Cómo llamar a tus Bots",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "Cambia solo las palabras de la interfaz. Las herramientas y los archivos siguen llamándolos Bots."
     };
     HOST_ERRORS_ES = [
       [/^These appearance fields can only be changed on this computer: (.+)$/, "Estos ajustes de apariencia solo se pueden cambiar en este ordenador: $1"],
@@ -18872,7 +18880,9 @@ var init_fr = __esm({
       "Engine diagnostics": "Diagnostics du moteur",
       "Credential name": "Nom de l’identifiant",
       "Custom endpoint": "Point de terminaison personnalisé",
-      "Enter letters, numbers, and underscores only": "Utilisez uniquement des lettres, des chiffres et des underscores"
+      "Enter letters, numbers, and underscores only": "Utilisez uniquement des lettres, des chiffres et des underscores",
+      "What to call your Bots": "Comment appeler vos Bots",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "Change seulement les mots de l’interface. Les outils et les fichiers continuent de les appeler Bots."
     };
     HOST_ERRORS_FR = [
       [/^These appearance fields can only be changed on this computer: (.+)$/, "Ces réglages d’apparence ne peuvent être modifiés que sur cet ordinateur : $1"],
@@ -22904,7 +22914,9 @@ var init_de = __esm({
       "Engine diagnostics": "Engine-Diagnose",
       "Credential name": "Name der Zugangsdaten",
       "Custom endpoint": "Benutzerdefinierter Endpunkt",
-      "Enter letters, numbers, and underscores only": "Nur Buchstaben, Ziffern und Unterstriche eingeben"
+      "Enter letters, numbers, and underscores only": "Nur Buchstaben, Ziffern und Unterstriche eingeben",
+      "What to call your Bots": "Wie deine Bots heißen",
+      "Changes the words in the interface. Tools and files keep calling them Bots.": "Ändert nur die Wörter in der Oberfläche. Werkzeuge und Dateien nennen sie weiterhin Bots."
     };
     HOST_ERRORS_DE = [
       [/^These appearance fields can only be changed on this computer: (.+)$/, "Diese Darstellungseinstellungen können nur auf diesem Computer geändert werden: $1"],
@@ -23655,6 +23667,41 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
+// src/shared/team-term.js
+var TEAM_TERM_IDS = ["bot", "agent", "assistant", "employee", "coworker"];
+var DEFAULT_TEAM_TERM = "bot";
+
+// src/client/team-term.js
+var TEAM_TERMS = [
+  { id: "bot", label: "Bot", plural: "Bots", role: "Main Bot", roles: "Main Bots" },
+  { id: "agent", label: "Agent", plural: "Agents", role: "Main Agent", roles: "Main Agents" },
+  { id: "assistant", label: "Assistant", plural: "Assistants", role: "Main Assistant", roles: "Main Assistants" },
+  { id: "employee", label: "Employee", plural: "Employees", role: "Main Employee", roles: "Main Employees" },
+  { id: "coworker", label: "Coworker", plural: "Coworkers", role: "Main Coworker", roles: "Main Coworkers" }
+];
+var DEFAULT_TERM = DEFAULT_TEAM_TERM;
+function termOf(id) {
+  return TEAM_TERMS.find((term) => term.id === id) ?? TEAM_TERMS[0];
+}
+var SOURCE_FORMS = { "Main Bots": "roles", "Main Bot": "role", Bots: "plural", Bot: "label" };
+var article = (word, initial) => {
+  const wanted = /^[aeiou]/i.test(word) ? "an" : "a";
+  const cased = initial === initial.toUpperCase() ? wanted[0].toUpperCase() + wanted.slice(1) : wanted;
+  return `${cased} ${word}`;
+};
+var escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function termPattern() {
+  const forms = Object.keys(SOURCE_FORMS).map(escape).join("|");
+  return new RegExp(`(?<![\\w])(?<!DS )(?:(an|An|a|A)\\s+)?(${forms})(?![\\w])`, "g");
+}
+function applyTerm(text, term) {
+  if (typeof text !== "string" || term.id === DEFAULT_TERM) return text;
+  return text.replace(termPattern(), (whole2, leading, word) => {
+    const form = term[SOURCE_FORMS[word]] ?? term.label;
+    return leading === void 0 ? form : article(form, leading[0]);
+  });
+}
+
 // src/client/i18n.js
 var NAMESPACE = "ds-bot";
 var LANGUAGES = [
@@ -23841,6 +23888,15 @@ function loadAllLocales() {
 var fill = (text, params) => params ? text.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text;
 var service = null;
 var bound = null;
+var teamTerm = termOf(DEFAULT_TERM);
+var termRevision = 0;
+function setTeamTerm(id) {
+  const next = termOf(id);
+  if (next.id === teamTerm.id) return;
+  teamTerm = next;
+  termRevision += 1;
+  for (const fn of activeSyncHooks) fn();
+}
 function installLocale(locale, options = {}) {
   if (!locale || typeof locale.register !== "function" || typeof locale.bind !== "function") return () => {
   };
@@ -23975,7 +24031,7 @@ function installLocale(locale, options = {}) {
   };
 }
 function t(key, params) {
-  return bound ? bound(key, params) : fill(key, params);
+  return applyTerm(bound ? bound(key, params) : fill(key, params), teamTerm);
 }
 function presetText(key) {
   const value = service?.bind("settings.agentPreset")(key);
@@ -23983,13 +24039,13 @@ function presetText(key) {
 }
 function hostText(message) {
   const lang = resolveLangKey(language());
-  if (lang === "en") return message;
+  if (lang === "en") return applyTerm(message, teamTerm);
   const pack = loadedPacks.get(lang);
   if (pack?.dict && Object.hasOwn(pack.dict, message)) return t(message);
   for (const [pattern, template] of HOST_ERROR_TABLE[lang] ?? []) {
-    if (pattern.test(message)) return message.replace(pattern, template);
+    if (pattern.test(message)) return applyTerm(message.replace(pattern, template), teamTerm);
   }
-  return message;
+  return applyTerm(message, teamTerm);
 }
 function language() {
   const active = service?.getLocale?.().active;
@@ -23998,7 +24054,7 @@ function language() {
 function localeKey() {
   const active = language();
   const rev = service?.getSnapshot?.()?.revision ?? 0;
-  return `${active}:${rev}:${loadedPacks.size}`;
+  return `${active}:${rev}:${loadedPacks.size}:${termRevision}`;
 }
 var dateLocale = () => DATE_LOCALES[resolveLangKey(language())] ?? "en-US";
 var labels = null;
@@ -26277,7 +26333,8 @@ var CACHED_PREF_KEYS = [
   "thinking",
   "defaultBotModel",
   "enterToSend",
-  "runningEnter"
+  "runningEnter",
+  "teamTerm"
 ];
 function readSavedPrefs(storage = globalThis.localStorage) {
   try {
@@ -26306,6 +26363,7 @@ function createTeamStore({
 } = {}) {
   migrateStorage(storage);
   const savedPrefs = readSavedPrefs(storage);
+  setTeamTerm(savedPrefs.teamTerm);
   const unreadStore = sharedMap(STORAGE.unread, storage);
   const reactionStore = sharedMap(STORAGE.reactions, storage);
   const seenStore = sharedMap(STORAGE.seen, storage);
@@ -26776,6 +26834,7 @@ function createTeamPull({
     const indexed = indexRoster({ ...hydrated, sections }, latest.ready ? latest : null);
     const removed = collectRemovedChatIds(latest, indexed);
     if (removed.length > 0) onChatsRemoved?.(removed, latest, indexed);
+    setTeamTerm(indexed.prefs?.teamTerm);
     roster.set(indexed);
     if (value.liveKey !== void 0) appliedRosterLiveKey = value.liveKey;
     persistPrefs(indexed.prefs, storage);
@@ -71257,6 +71316,7 @@ var SEARCH_ENTRIES = [
   { id: "general", label: "General", group: "General", page: "general", icon: "general", keywords: "basics language workspace 语言 工作区" },
   { id: "default-model", label: "Default model", group: "General", page: "general", icon: "general", keywords: "new bots model 默认模型" },
   { id: "enter-send", label: "Enter sends message", group: "General", page: "general", icon: "general", keywords: "input keyboard enter 回车 发送" },
+  { id: "team-term", label: "What to call your Bots", group: "General", page: "general", icon: "general", keywords: "bot bots agent assistant employee coworker member team term name call rename 称呼 名字 成员 员工 助理 智能体" },
   { id: "locations", label: "Locations", group: "General", page: "general", icon: "general", keywords: "team workspace data location folder path 目录 位置 文件夹 总工作区 数据位置" },
   { id: "network", label: "Proxy", group: "General", page: "general", icon: "general", requiresDesktopProxy: true, keywords: "network proxy http https socks socks5 pac system direct custom clash tun 代理 网络 系统代理 直连 自定义" },
   { id: "memory", label: "Memory", group: "General", page: "general", icon: "general", expandAdvanced: true, keywords: "bring up related memory group bot team memory size recall limits 记忆 上限 召回 自动召回" },
@@ -73211,6 +73271,19 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
       SetSection,
       { key: "basics", title: t("Basics") },
       basicDsh.includes("language") ? dshItem(dsh, "language") : null,
+      // What the interface calls a team member. The options keep their own words, so the
+      // term itself is never translated into the term that is being chosen.
+      (0, import_react78.createElement)(
+        SetRow,
+        { label: t("What to call your Bots"), hint: t("Changes the words in the interface. Tools and files keep calling them Bots.") },
+        (0, import_react78.createElement)(PreferenceSelect, {
+          label: t("What to call your Bots"),
+          value: termOf(prefs.teamTerm).id,
+          options: TEAM_TERMS.map((term) => ({ id: term.id, label: `${term.plural} · ${term.roles}` })),
+          disabled: readOnly,
+          pick: (teamTerm2) => run2(actions.setPrefs({ teamTerm: teamTerm2 }))
+        })
+      ),
       (0, import_react78.createElement)(
         SetRow,
         { label: t("Default model"), className: "bt-set-model", tour: "default-model" },
