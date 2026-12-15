@@ -6,6 +6,7 @@ import { GroupSearch } from './group-search.js'
 import { NewChat } from './new-chat.js'
 import { InboxPane } from './inbox.js'
 import { ExchangeDialog } from './exchange.js'
+import { MemberWatchDialog } from './member-watch.js'
 import { VoiceMode } from './voice.js'
 import { SettingsDialog } from './settings-entry.js'
 import { TelemetryNotice } from './privacy-page.js'
@@ -120,7 +121,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     && settledClaimVersion !== rnCurrent
     && typeof actions.claimReleaseNotes === 'function'
   const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed
-    && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.groupSearch && !ui.shortcuts && !opening
+    && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.memberWatch && !ui.groupSearch && !ui.shortcuts && !opening
     && !ui.releaseNotes && !releaseNotesOpen && !releaseNotesTarget && !releaseNotesPendingHere
   const [noticeOpen, noticeLeaving] = useLinger(showNotice ? 'notice' : null, DIALOG_EXIT_MS)
 
@@ -138,6 +139,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     && !ui.palette
     && !ui.groupSearch
     && !ui.exchange
+    && !ui.memberWatch
     && !ui.voice
     && !ui.shortcuts
     && !opening
@@ -242,6 +244,12 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       name: 'exchange', reset: Array.isArray(ui.exchange) ? ui.exchange.join(':') : String(ui.exchange),
       onDismiss: () => (actions.closeExchange ?? actions.closeOverlay)?.(), actions,
     }, createPortal(h(ExchangeDialog, { pair: ui.exchange, paneLeft: layout.column, roster, actions, useWork }), document.body)) : null,
+    // A member at work, opened from its capsule or its row in the group's details.
+    ui.memberWatch ? h(OverlayBoundary, {
+      name: 'member-watch', reset: `${ui.memberWatch.roomId}:${ui.memberWatch.botId}`,
+      onDismiss: () => (actions.closeMemberWatch ?? actions.closeOverlay)?.(),
+      actions,
+    }, createPortal(h(MemberWatchDialog, { target: ui.memberWatch, paneLeft: layout.column, roster, actions }), document.body)) : null,
     ui.voice ? h(OverlayBoundary, {
       name: 'voice', reset: ui.voice,
       onDismiss: () => actions.closeVoice?.(), actions,

@@ -86,12 +86,21 @@ export function summaryText(busy) {
 function dockModel(sessionId, roster, work, computer) {
   const room = roster.roomsById[sessionId]
   if (room) {
-    const busy = dockMembers(busyMembers(room, work, roster, computer))
+    const busyAll = busyMembers(room, work, roster, computer)
+    // The speaker of the round is left out because its round shows it; when it is the only
+    // one at work the capsule still appears, since its run is what the user watches.
+    const shown = dockMembers(busyAll)
+    const busy = shown.length > 0 ? shown : busyAll
     if (busy.length === 0) return null
     const { waiting, doing } = summaryText(busy)
     const hasRoomApproval = roomApprovals(room, work, computer, roster).length > 0
+    // A capsule reading "Chief · Reading foo.ts…" is the run itself: it opens the steps.
+    // An approval still comes first, since it waits on an answer only the user can give.
+    const worker = busy.find(item => item.state === 'work')
     return {
-      open: hasRoomApproval ? { approval: room.id, details: room.id } : { details: room.id },
+      open: hasRoomApproval ? { approval: room.id, details: room.id }
+        : worker ? { watch: { roomId: room.id, botId: worker.id } }
+          : { details: room.id },
       faces: busy.slice(0, FACES_MAX).map(entry => ({ id: entry.id, ask: entry.state === 'ask', state: workState(entry.doing) })),
       waiting, doing,
     }
@@ -140,8 +149,10 @@ export function MemberDock({ sessionId, useRoster, useWork, useComputer, actions
   const label = [model.waiting, model.doing].filter(Boolean).join(' · ')
   const open = () => (
     model.open.approval && typeof actions.openApproval === 'function' ? actions.openApproval(model.open.approval)
-      : model.open.details ? actions.showDetails(model.open.details)
-        : actions.openSession(model.open.session)
+      : model.open.watch && typeof actions.openMemberWatch === 'function'
+        ? actions.openMemberWatch(model.open.watch.roomId, model.open.watch.botId)
+        : model.open.details ? actions.showDetails(model.open.details)
+          : actions.openSession(model.open.session)
   )
   return h('div', { className: 'bt-mw-dock', 'data-leaving': leaving || undefined },
     h('button', { type: 'button', className: 'bt-mw-pill', 'aria-label': label, onClick: open, disabled: leaving, style: width ? { width } : undefined },
@@ -218,13 +229,17 @@ export function ComputerAppApprovalCard({ ask, bot, actions, showBot = false }) 
 }
 
 // A member's second line in the group's details: what it is doing here, or its role.
-export function MemberState({ entry, bot }) {
+export function MemberState({ entry, bot, onWatch }) {
   if (entry?.state === 'ask') {
     const at = entry.approvals?.[0]?.at ?? entry.computerAsks?.[0]?.at
     return stateLine('bt-member-state bt-mw-ask', at, t('Waiting for your approval'))
   }
   if (entry?.state !== 'work') return bot.role ? stateLine('bt-member-state', undefined, bot.role) : null
-  return stateLine('bt-member-state', entry.doing.since, h(Shimmer, null, `${workPhrase(entry.doing)}…`))
+  const line = stateLine('bt-member-state', entry.doing.since, h(Shimmer, null, `${workPhrase(entry.doing)}…`))
+  // The one line is the way in to the whole run: its steps replace it in the panel.
+  return typeof onWatch === 'function'
+    ? h('button', { type: 'button', className: 'bt-member-watch-open', title: t('Watch the steps'), onClick: onWatch }, line)
+    : line
 }
 
 // Work in this group can be stopped from its details, since the user cannot reach the

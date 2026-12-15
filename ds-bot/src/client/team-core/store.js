@@ -66,6 +66,7 @@ export function createTeamStore({
     taskDeck: null,
     newChat: null,
     exchange: null,
+    memberWatch: null,
     menu: null,
     voice: null,
     palette: null,

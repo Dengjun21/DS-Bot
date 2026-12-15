@@ -103,7 +103,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     // The pane starts at the rail's edge, so a floating drawer would stick out from under it.
     openNewChat: (mode, sectionId = null) => { ui.set(state => ({ ...state, ...clearShortcutsPatch(state), newChat: mode, newChatSection: sectionId ?? null, inbox: false, inboxTarget: null, menu: null, palette: null, leftDrawer: false })) },
     // The inbox page sits over the conversation column like New chat (inbox.js).
-    openInbox: () => { ui.set(state => ({ ...state, ...clearShortcutsPatch(state), inbox: true, inboxTarget: null, newChat: null, newChatSection: null, exchange: null, menu: null, palette: null, groupSearch: null, leftDrawer: false })) },
+    openInbox: () => { ui.set(state => ({ ...state, ...clearShortcutsPatch(state), inbox: true, inboxTarget: null, newChat: null, newChatSection: null, exchange: null, memberWatch: null, menu: null, palette: null, groupSearch: null, leftDrawer: false })) },
     closeInbox: () => { ui.set(state => (state.inbox ? { ...state, inbox: false, inboxTarget: null } : state)) },
     setChatCovered: covered => ui.set(state => (Boolean(state.chatCovered) === Boolean(covered) ? state : { ...state, chatCovered: Boolean(covered) })),
     finishMessageJump: (jump) => { if (jump) ui.set(state => (state.messageJump === jump ? { ...state, messageJump: null } : state)) },
@@ -114,6 +114,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     openGroupSearch: (roomId) => { if (roomId) ui.set(state => ({ ...state, ...clearShortcutsPatch(state), groupSearch: { roomId, token: Date.now() }, palette: null, newChat: null, menu: null })) },
     closeGroupSearch: (token) => { ui.set(state => (state.groupSearch && (token === undefined || state.groupSearch.token === token) ? { ...state, groupSearch: null } : state)) },
     openExchange: (a, b) => { if (a && b) ui.set(state => ({ ...state, exchange: [a, b] })) },
+    // Watch a member work: the pane shows the steps of its turn in the group's own panel.
+    openMemberWatch: (roomId, botId) => { if (roomId && botId) ui.set(state => ({ ...state, memberWatch: { roomId, botId } })) },
+    closeMemberWatch: () => { ui.set(state => (state.memberWatch ? { ...state, memberWatch: null } : state)) },
     openVoice: (id) => { if (id) ui.set(state => ({ ...state, voice: id, menu: null })) },
     closeVoice: () => { ui.set(state => (state.voice ? { ...state, voice: null } : state)) },
     toggleDetails: (id, force) => {
@@ -283,12 +286,13 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     closeExchange: () => { ui.set(state => (state.exchange ? { ...state, exchange: null } : state)) },
     closeOverlay: () => {
       ui.set((state) => {
-        const keepPanel = Boolean(state.newChat || state.exchange || state.inbox)
+        const keepPanel = Boolean(state.newChat || state.exchange || state.inbox || state.memberWatch)
         return {
           ...state,
           newChat: null,
           newChatSection: null,
           exchange: null,
+          memberWatch: null,
           inbox: false,
           details: keepPanel ? state.details : null,
           ...(keepPanel || state.rightPanel === undefined ? {} : { rightPanel: null }),
@@ -482,6 +486,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     scheduleDelete: (sessionId, id) => call('schedule-delete', { sessionId, id }),
     schedulePause: (sessionId, id, active) => call('schedule-pause', { sessionId, id, active }),
     exchange: (a, b) => call('exchange', { a, b }).catch(() => []),
+    memberTrace: (roomId, botId) => call('member-trace', { roomId, botId }).catch(() => null),
     exchangeText: (id, a, b) => call('exchange-text', { id, ...(a !== undefined && b !== undefined ? { a, b } : {}) }).catch(() => undefined),
     fileText: file => call('file-text', { file }).catch(() => undefined),
     roomProgress: roomId => call('room-progress', { roomId }).catch(() => []),
