@@ -411,6 +411,29 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-exchange .bt-dialog{position:relative}
 .bt-exchange .bt-dialog-log{max-width:none;margin:0;padding:39px max(16px,calc((100% - 960px)/2)) 116px;scrollbar-width:thin}
 .bt-exchange .bt-tools{display:none}
+/* A member at work: the steps of its run, in the panel its group uses. */
+.bt-member-watch{animation:bt-sheet-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} both,bt-veil-in .24s ease-out both}
+.bt-member-watch[data-leaving]{animation:bt-sheet-out .22s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+.bt-member-watch .bt-dialog{position:relative}
+.bt-member-watch .bt-dialog-log{max-width:none;margin:0;padding:10px max(16px,calc((100% - 860px)/2)) 92px;scrollbar-width:thin}
+.bt-mw-watch-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-mw-watch-room{margin-left:8px;font-size:12px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-mw-step{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;font-size:13px;line-height:1.45;animation:bt-mw-step-in .16s ease-out both}
+.bt-mw-step+.bt-mw-step{border-top:1px solid var(--bt-line)}
+.bt-mw-step-dot{flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--bt-ink-3)}
+.bt-mw-step[data-state=running] .bt-mw-step-dot{background:var(--bt-accent);animation:bt-mw-pulse 1.1s ease-in-out infinite}
+.bt-mw-step[data-state=failed] .bt-mw-step-dot{background:var(--bt-danger)}
+.bt-mw-step[data-kind=note] .bt-mw-step-dot{background:transparent;border:1px solid var(--bt-ink-3)}
+.bt-mw-step-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt-mw-step-line{overflow-wrap:anywhere}
+.bt-mw-step[data-kind=note] .bt-mw-step-line{color:var(--bt-ink-2)}
+.bt-mw-step-note{font-size:12px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-mw-step-tag{margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:11px;font-weight:600;white-space:nowrap}
+.bt-mw-step-ms{margin-left:auto;padding-left:8px;flex:none;font-size:11px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
+.bt-member-watch-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bt-member-watch-open:hover .bt-member-what,.bt-member-watch-open:focus-visible .bt-member-what{text-decoration:underline;text-underline-offset:2px}
+@keyframes bt-mw-pulse{50%{opacity:.35}}
+@keyframes bt-mw-step-in{from{opacity:0;transform:translateY(3px)}}
 .bt-fold{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:4px;white-space:normal}
 .bt-fold-code{position:relative}
 .bt-fold-code>.bt-tool{position:absolute;right:6px;bottom:6px}

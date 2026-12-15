@@ -126,14 +126,18 @@ test('a failed stop of a group\'s work is reported', async () => {
 // The capsule's label and what a click on it asks for.
 const dock = (sessionId, work) => {
   const calls = []
-  const actions = { showDetails: id => calls.push(['details', id]), openSession: id => calls.push(['session', id]) }
+  const actions = {
+    showDetails: id => calls.push(['details', id]),
+    openSession: id => calls.push(['session', id]),
+    openMemberWatch: (roomId, botId) => calls.push(['watch', { roomId, botId }]),
+  }
   const capsule = capsuleOf(MemberDock({ sessionId, useRoster: pick => pick(team), useWork: pick => pick(work), actions }))
   if (!capsule) return null
   capsule.props.onClick()
   return { label: capsule.props['aria-label'], calls }
 }
 
-test('one capsule names who waits and who works, without the round\'s speaker, and opens the details', () => {
+test('one capsule names who works and opens that member\'s run', () => {
   const work = {
     // Anvil runs in its own chat too; its work here wins. Coral's work in r2 shows
     // there and on its own chat, not here (#473).
@@ -141,8 +145,30 @@ test('one capsule names who waits and who works, without the round\'s speaker, a
     rooms: { r1: [{ botId: 'a', since: 1, tool: 'write' }, { botId: 'd', since: 1, speaking: true }], r2: [{ botId: 'b', since: 1, tool: 'edit' }] },
     approvals: [{ botId: 'c', roomId: 'r1' }],
   }
-  assert.deepEqual(plain(dock('r1', work)), { label: 'Prism is waiting for your approval · Anvil · Writing changes…', calls: [['details', 'r1']] })
-  assert.equal(dock('r1', { bots: {}, rooms: { r1: [{ botId: 'd', since: 1, speaking: true }] }, approvals: [] }), null)
+  // The capsule reads as the run, so a click opens the steps of the member at work.
+  assert.deepEqual(plain(dock('r1', work)), {
+    label: 'Prism is waiting for your approval · Anvil · Writing changes…',
+    calls: [['watch', { roomId: 'r1', botId: 'a' }]],
+  })
+  // The round's speaker is left out of the label, but when it is the only one at work the
+  // capsule still appears — that run is exactly what the user came to watch.
+  assert.deepEqual(plain(dock('r1', { bots: {}, rooms: { r1: [{ botId: 'd', since: 1, speaking: true }] }, approvals: [] })), {
+    label: 'Quill · Thinking about it…',
+    calls: [['watch', { roomId: 'r1', botId: 'd' }]],
+  })
+})
+
+test('an approval the user can answer still comes first on the capsule', () => {
+  const work = { bots: {}, rooms: { r1: [{ botId: 'a', since: 1, tool: 'write' }] }, approvals: [{ botId: 'a', roomId: 'r1', answerable: true, at: 1 }] }
+  const calls = []
+  const actions = {
+    openApproval: id => calls.push(['approval', id]),
+    showDetails: id => calls.push(['details', id]),
+    openMemberWatch: (roomId, botId) => calls.push(['watch', botId]),
+  }
+  const capsule = capsuleOf(MemberDock({ sessionId: 'r1', useRoster: pick => pick(team), useWork: pick => pick(work), actions }))
+  capsule.props.onClick()
+  assert.deepEqual(calls, [['approval', 'r1']])
 })
 
 test('a Bot\'s own chat shows the groups it is at work in, unless its own chat runs', () => {
