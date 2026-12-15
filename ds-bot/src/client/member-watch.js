@@ -16,7 +16,7 @@ const EMPTY_STEPS = []
 // A step reads with the vocabulary the capsule over the composer already uses, so the same
 // call is not described two ways. The call's own description rides underneath as the note
 // instead of standing in for the line: a row that said the same thing twice said nothing.
-const phraseOf = (step) => step.kind === 'note'
+const phraseOf = (step) => step.kind === 'note' || step.kind === 'thought'
   ? step.text
   : workPhrase({ tool: step.name, ...(step.target === undefined ? {} : { target: step.target }) })
 

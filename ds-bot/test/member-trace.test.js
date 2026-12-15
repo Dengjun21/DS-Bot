@@ -70,6 +70,23 @@ test('a message narrates its step, and a targetless call still names its kind', 
   assert.equal(trace.steps[1].target, undefined)
 })
 
+test('reasoning shows as its own step, and never as raw markup in the narration', () => {
+  const trace = traceOfEvents([
+    start(1),
+    said('<think>Check the tests first, then the config.</think>The config is the likely cause.', 2),
+  ], { working: true })
+  assert.deepEqual(trace.steps.map(step => step.kind), ['thought', 'note'])
+  assert.equal(trace.steps[0].text, 'Check the tests first, then the config.')
+  assert.equal(trace.steps[1].text, 'The config is the likely cause.')
+  assert.equal(trace.current, 'The config is the likely cause.')
+})
+
+test('a message that only reasons says nothing it did not say', () => {
+  const trace = traceOfEvents([start(1), said('<think>Weighing two ways.</think>', 2)], { working: true })
+  assert.deepEqual(trace.steps.map(step => step.kind), ['thought'])
+  assert.equal(trace.current, undefined)
+})
+
 test('a shell call names the command it runs', () => {
   const trace = traceOfEvents([
     start(1),

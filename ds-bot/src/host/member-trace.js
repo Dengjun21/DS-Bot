@@ -10,9 +10,28 @@
 // so there is no second copy of the work and nothing to clean up. A Session the host has
 // not loaded answers with no steps: the trace follows the live work, it does not archive it.
 
+import { stripReasoning } from './text.js'
+
 // Long enough to see where the work went, short enough to stay one screen of reading.
 const STEP_MAX = 80
 const TEXT_MAX = 240
+const THOUGHT_MAX = 400
+
+// A gateway that inlines reasoning writes it as <think> spans inside a text block. The
+// transcript strips them; the trace shows them, quieter and apart from the narration, since
+// "what is it thinking" is the question a watcher is asking. Extraction is for display only,
+// so a span inside a code block costs a stray row, never a wrong narration — that one still
+// goes through the host's own stripReasoning.
+const THINK_SPAN = /<think\b[^>]*>([\s\S]*?)<\/think\s*>/gi
+
+const thoughtsOf = (text) => {
+  const out = []
+  for (const match of String(text ?? '').matchAll(THINK_SPAN)) {
+    const said = match[1].trim()
+    if (said !== '') out.push(said.slice(0, THOUGHT_MAX))
+  }
+  return out
+}
 
 const blocksOf = (content) => (Array.isArray(content) ? content : [])
 
@@ -80,7 +99,13 @@ export function traceOfEvents(events, { working = false, max = STEP_MAX } = {}) 
         since ??= time
         break
       case 'assistant/message': {
-        const text = textOfBlocks(event.data?.message?.content)
+        const raw = textOfBlocks(event.data?.message?.content)
+        if (raw === '') break
+        // Reasoning first, then what the message actually says: it thought before it spoke.
+        for (const thought of thoughtsOf(raw)) {
+          steps.push({ kind: 'thought', id: `think-${steps.length}`, text: thought, ...(time === undefined ? {} : { time }) })
+        }
+        const text = stripReasoning(raw).trim()
         if (text === '') break
         current = text.slice(0, TEXT_MAX)
         // A message that also calls a tool narrates what it is about to do: it stays the

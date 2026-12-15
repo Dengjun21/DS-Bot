@@ -35892,6 +35892,8 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-mw-step[data-state=running] .bt-mw-step-dot{background:var(--bt-accent);animation:bt-mw-pulse 1.1s ease-in-out infinite}
 .bt-mw-step[data-state=failed] .bt-mw-step-dot{background:var(--bt-danger)}
 .bt-mw-step[data-kind=note] .bt-mw-step-dot{background:transparent;border:1px solid var(--bt-ink-3)}
+.bt-mw-step[data-kind=thought] .bt-mw-step-dot{width:5px;height:5px;margin-top:8px;background:transparent;border:1px solid var(--bt-ink-3)}
+.bt-mw-step[data-kind=thought] .bt-mw-step-line{color:var(--bt-ink-3);font-size:12px;font-style:italic}
 .bt-mw-step-body{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-mw-step-line{overflow-wrap:anywhere}
 .bt-mw-step[data-kind=note] .bt-mw-step-line{color:var(--bt-ink-2)}
@@ -81335,7 +81337,7 @@ var SHEET_EXIT_MS2 = 220;
 var POLL_MS3 = 1500;
 var POLL_HIDDEN_MS = 6e3;
 var EMPTY_STEPS = [];
-var phraseOf = (step) => step.kind === "note" ? step.text : workPhrase({ tool: step.name, ...step.target === void 0 ? {} : { target: step.target } });
+var phraseOf = (step) => step.kind === "note" || step.kind === "thought" ? step.text : workPhrase({ tool: step.name, ...step.target === void 0 ? {} : { target: step.target } });
 var stateOf2 = (step) => step.kind === "note" ? "thinking" : toolState(step.name ?? "");
 var msLabel = (ms) => ms === void 0 ? null : ms < 1e3 ? `${ms}ms` : `${(ms / 1e3).toFixed(ms < 1e4 ? 1 : 0)}s`;
 function Step({ step }) {
