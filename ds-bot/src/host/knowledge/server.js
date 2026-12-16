@@ -10,6 +10,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { handleRequest } from './api.js'
+import { createProvider } from './embed.js'
 import { openKnowledge } from './store.js'
 
 const MAX_BODY = 8 * 1024 * 1024
@@ -47,9 +48,12 @@ const readBody = req => new Promise((resolve, reject) => {
 })
 
 /** Start the server. Resolves with the address it bound to. */
-export async function serve({ home, port = 7861, host = '127.0.0.1', expectedToken } = {}) {
+export async function serve({ home, port = 7861, host = '127.0.0.1', expectedToken, embedding } = {}) {
   if (!home) throw new Error('home is required')
-  const kb = await openKnowledge(home)
+  // A model, when asked for, is loaded once and shared by every request. The
+  // weights are fetched by the dependency on first use, on this machine.
+  const embed = embedding ? await createProvider(embedding) : null
+  const kb = await openKnowledge(home, { embed })
   const token = expectedToken ?? tokenOf(home)
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
@@ -95,8 +99,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const home = flag('home') ?? process.cwd()
   const port = Number(flag('port') ?? 7861)
-  const started = await serve({ home, port })
+  const model = flag('embed')
+  const started = await serve({ home, port, embedding: model ? { model } : undefined })
   console.log(`knowledge plane on ${started.url}`)
   console.log(`token: ${started.token}`)
   console.log(`openapi: ${started.url}/v1/openapi.json`)
+  if (model) console.log(`embedding: ${model}`)
 }

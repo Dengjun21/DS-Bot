@@ -13,18 +13,14 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { packBudget, renderBlock, searchCards, searchDocs } from './search.js'
+import { KnowledgeError } from './errors.js'
+import { encodeVector, fuseRRF } from './embed.js'
+import { packBudget, renderBlock, searchCards, searchDocs, vectorSearchDocs } from './search.js'
 import { chunksOf, cjkTokens } from './text.js'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
-export class KnowledgeError extends Error {
-  constructor(message, status = 400) {
-    super(message)
-    this.name = 'KnowledgeError'
-    this.status = status
-  }
-}
+export { KnowledgeError } from './errors.js'
 
 // An FTS5 view over `column`, kept in step with `table` by triggers. External
 // content, so the text is stored once.
@@ -58,8 +54,10 @@ CREATE TABLE IF NOT EXISTS chunks(
   n INTEGER NOT NULL,
   text TEXT NOT NULL,
   tokens TEXT NOT NULL DEFAULT '',
+  vector BLOB,
   PRIMARY KEY (card_id, n)
 );
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS claims(
   id TEXT PRIMARY KEY,
   bot_id TEXT NOT NULL,
@@ -99,7 +97,8 @@ CREATE TABLE IF NOT EXISTS docs(
   title TEXT NOT NULL DEFAULT '',
   text TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT '',
-  tokens TEXT NOT NULL DEFAULT ''
+  tokens TEXT NOT NULL DEFAULT '',
+  vector BLOB
 );
 CREATE INDEX IF NOT EXISTS docs_card ON docs(card_id);
 CREATE TABLE IF NOT EXISTS recalls(doc_id TEXT NOT NULL, time INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 1);
@@ -109,6 +108,13 @@ ${ftsBlock('docs', 'docs_bi', 'tokens', 'unicode61')}
 
 const now = () => Date.now()
 
+// Adding a column to an existing database, because a knowledge store is
+// upgraded in place and never rebuilt from scratch.
+function ensureColumn(db, table, column, type) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some(row => row.name === column)
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+}
+
 /** The identity of a piece of knowledge: same content, same id. */
 export const cardIdFor = ({ title = '', kind = 'note', source = '', text = '' }) =>
   `card_${createHash('sha256').update([kind, title, source, text].join('\u0000')).digest('hex').slice(0, 24)}`
@@ -117,7 +123,7 @@ export const cardIdFor = ({ title = '', kind = 'note', source = '', text = '' })
  * Open the plane for one installation. `home` is the install root, the same
  * directory DS Bot keeps `bots/`, `memory/` and `chat-index.sqlite` in.
  */
-export async function openKnowledge(home) {
+export async function openKnowledge(home, { embed = null } = {}) {
   if (!home) throw new KnowledgeError('home is required', 500)
   const { DatabaseSync } = await import('node:sqlite')
   const dir = join(home, 'knowledge')
@@ -129,24 +135,29 @@ export async function openKnowledge(home) {
   }
   const db = open(join(dir, 'store.sqlite'), STORE_DDL)
   const version = db.prepare('PRAGMA user_version').get()?.user_version ?? 0
-  if (version !== 0 && version !== SCHEMA_VERSION) {
+  if (version > SCHEMA_VERSION) {
     db.close()
-    throw new KnowledgeError(`knowledge store is version ${version}, this build expects ${SCHEMA_VERSION}`, 500)
+    throw new KnowledgeError(`knowledge store is version ${version}, this build understands up to ${SCHEMA_VERSION}`, 500)
   }
-  if (version === 0) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+  ensureColumn(db, 'chunks', 'vector', 'BLOB')
+  if (version !== SCHEMA_VERSION) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   const bots = new Map()
   const safe = id => String(id).replace(/[^a-z0-9._-]/gi, '_') || 'bot'
   return {
     home,
     dir,
     db,
+    /** Optional embedding provider. Absent means lexical search only. */
+    embed,
     /** A Bot's read-only copy. Created empty on first use. */
     bot(botId) {
       const key = safe(botId)
       if (!bots.has(key)) {
         const botDir = join(dir, 'bots', key)
         mkdirSync(botDir, { recursive: true })
-        bots.set(key, open(join(botDir, 'index.sqlite'), BOT_DDL))
+        const bot = open(join(botDir, 'index.sqlite'), BOT_DDL)
+        ensureColumn(bot, 'docs', 'vector', 'BLOB')
+        bots.set(key, bot)
       }
       return bots.get(key)
     },
@@ -304,8 +315,8 @@ export function syncBot(kb, botId) {
   const claims = listClaims(kb.db, botId)
   const bot = kb.bot(botId)
   const cardOf = kb.db.prepare('SELECT id, title, source FROM cards WHERE id = ? AND deleted = 0')
-  const chunksOfCard = kb.db.prepare('SELECT n, text FROM chunks WHERE card_id = ? ORDER BY n')
-  const insert = bot.prepare('INSERT OR REPLACE INTO docs(id, card_id, claim_id, title, text, source, tokens) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  const chunksOfCard = kb.db.prepare('SELECT n, text, vector FROM chunks WHERE card_id = ? ORDER BY n')
+  const insert = bot.prepare('INSERT OR REPLACE INTO docs(id, card_id, claim_id, title, text, source, tokens, vector) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
   let cards = 0
   let chunks = 0
   let capped = false
@@ -322,7 +333,7 @@ export function syncBot(kb, botId) {
         mine++
         cards++
         for (const chunk of chunksOfCard.all(id)) {
-          insert.run(`${id}#${chunk.n}`, id, claim.id, card.title, chunk.text, card.source, cjkTokens(chunk.text))
+          insert.run(`${id}#${chunk.n}`, id, claim.id, card.title, chunk.text, card.source, cjkTokens(chunk.text), chunk.vector ?? null)
           chunks++
         }
       }
@@ -336,10 +347,23 @@ export function syncBot(kb, botId) {
   return { botId: String(botId), claims: claims.length, cards, chunks, truncated: capped }
 }
 
-/** Search one Bot's copy, packed into a character budget. */
-export function botSearch(kb, botId, { q = '', budget = 1600, limit = 40 } = {}) {
+/**
+ * Search one Bot's copy, packed into a character budget. With a provider the
+ * lexical and the semantic rankings are fused by rank; without one this is
+ * plain BM25 and nothing changes.
+ */
+export async function botSearch(kb, botId, { q = '', budget = 1600, limit = 40, provider = null } = {}) {
   const bot = kb.bot(botId)
-  const rows = searchDocs(bot, q, { limit: Math.min(Math.max(Number(limit) || 40, 1), 200) })
+  const cap = Math.min(Math.max(Number(limit) || 40, 1), 200)
+  const lexical = searchDocs(bot, q, { limit: cap })
+  let rows = lexical
+  let mode = 'lexical'
+  if (provider) {
+    const [vector] = await provider.embed([q], { kind: 'query' })
+    const semantic = vectorSearchDocs(bot, vector, { limit: cap })
+    rows = fuseRRF([lexical, semantic]).map(entry => entry.row)
+    mode = semantic.length > 0 ? 'hybrid' : 'lexical'
+  }
   const packed = packBudget(rows, { budget: Math.max(Number(budget) || 1600, 200) })
   if (packed.picked.length > 0) {
     const mark = bot.prepare('INSERT INTO recalls(doc_id, time, hits) VALUES (?, ?, 1) ON CONFLICT DO NOTHING')
@@ -347,7 +371,7 @@ export function botSearch(kb, botId, { q = '', budget = 1600, limit = 40 } = {})
       try { mark.run(row.id, now()) } catch { /* recall stats are best effort */ }
     }
   }
-  return { ...packed, block: renderBlock(packed.picked, packed.dropped), query: String(q) }
+  return { ...packed, block: renderBlock(packed.picked, packed.dropped), query: String(q), mode }
 }
 
 export function botStats(kb, botId) {
@@ -357,6 +381,56 @@ export function botStats(kb, botId) {
     docs: bot.prepare('SELECT count(*) AS n FROM docs').get()?.n ?? 0,
     claims: listClaims(kb.db, botId).length,
   }
+}
+
+// ---------------------------------------------------------------- vectors
+
+export const embedModel = db => db.prepare("SELECT value FROM meta WHERE key = 'embed_model'").get()?.value ?? ''
+
+export function setEmbedModel(db, model) {
+  db.prepare("INSERT INTO meta(key, value) VALUES('embed_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(model))
+}
+
+/** How much of the store still has no vector, and which model made the ones it has. */
+export function embedStats(db) {
+  const one = sql => db.prepare(sql).get()?.n ?? 0
+  return {
+    model: embedModel(db),
+    chunks: one('SELECT count(*) AS n FROM chunks'),
+    embedded: one('SELECT count(*) AS n FROM chunks WHERE vector IS NOT NULL'),
+    pending: one('SELECT count(*) AS n FROM chunks WHERE vector IS NULL'),
+  }
+}
+
+/**
+ * Embed the chunks that have no vector yet, in batches, committing per batch so
+ * a long run can be interrupted and resumed. This is the expensive step: a
+ * 300M model on a CPU takes minutes per thousand chunks, which is why it is a
+ * job and not part of `putCard`.
+ */
+export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress } = {}) {
+  if (!provider) throw new KnowledgeError('an embedding provider is required', 501)
+  const cap = Number(limit) > 0 ? ` LIMIT ${Number(limit)}` : ''
+  const rows = db.prepare(`SELECT rowid, text FROM chunks WHERE vector IS NULL ORDER BY rowid${cap}`).all()
+  const update = db.prepare('UPDATE chunks SET vector = ? WHERE rowid = ?')
+  const started = now()
+  let done = 0
+  for (let at = 0; at < rows.length; at += batch) {
+    const slice = rows.slice(at, at + batch)
+    const vectors = await provider.embed(slice.map(row => row.text), { kind: 'document' })
+    db.exec('BEGIN')
+    try {
+      slice.forEach((row, i) => update.run(encodeVector(vectors[i]), row.rowid))
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+    done += slice.length
+    onProgress?.({ done, total: rows.length })
+  }
+  if (done > 0) setEmbedModel(db, provider.name)
+  return { embedded: done, ...embedStats(db), ms: now() - started }
 }
 
 // ---------------------------------------------------------------- drafts

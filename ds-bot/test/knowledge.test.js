@@ -13,6 +13,8 @@ import {
   botStats,
   cardIdFor,
   deleteCard,
+  embedPending,
+  embedStats,
   getCard,
   listCards,
   listClaims,
@@ -25,7 +27,31 @@ import {
   stats,
   syncBot,
 } from '../src/host/knowledge/store.js'
+import { MODELS, createProvider, fuseRRF } from '../src/host/knowledge/embed.js'
 import { bigramQuery, chunksOf, cjkTokens, phrasesOf } from '../src/host/knowledge/text.js'
+
+
+// A stand-in embedding model: words map through a synonym table, so "money"
+// lands on the same dimension as "refund". It proves the wiring — the real
+// model is a setting, not a code change.
+const SYNONYMS = { money: 'refund', cash: 'refund', refund: 'refund', refunds: 'refund', parcel: 'shipping', delivery: 'shipping', shipping: 'shipping' }
+function fakeVector(text, dim = 16) {
+  const vector = new Float32Array(dim)
+  for (const word of String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    if (!word) continue
+    const key = SYNONYMS[word] ?? word
+    let hash = 0
+    for (const ch of key) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
+    vector[hash % dim] += 1
+  }
+  const norm = Math.hypot(...vector)
+  return norm === 0 ? vector : vector.map(value => value / norm)
+}
+const fakeProvider = {
+  name: 'fake:test',
+  dim: 16,
+  async embed(texts) { return texts.map(text => fakeVector(text)) },
+}
 
 async function plane(t) {
   const home = mkdtempSync(join(tmpdir(), 'kb-'))
@@ -170,12 +196,12 @@ test('a bot search packs a budget and says what it left out', async (t) => {
   for (let i = 0; i < 5; i++) putCard(kb.db, { title: `Refund ${i}`, text: `Refund policy number ${i}. ${'detail '.repeat(60)}` })
   putClaim(kb.db, { botId: 'ada', scope: {} })
   syncBot(kb, 'ada')
-  const tight = botSearch(kb, 'ada', { q: 'refund policy', budget: 400 })
+  const tight = await botSearch(kb, 'ada', { q: 'refund policy', budget: 400 })
   assert.ok(tight.chars <= 400)
   assert.ok(tight.picked.length >= 1)
   assert.ok(tight.dropped > 0)
   assert.match(tight.block, /not shown/)
-  const roomy = botSearch(kb, 'ada', { q: 'refund policy', budget: 8000 })
+  const roomy = await botSearch(kb, 'ada', { q: 'refund policy', budget: 8000 })
   assert.ok(roomy.picked.length > tight.picked.length)
 })
 
@@ -260,4 +286,63 @@ test('the standalone server answers over HTTP with a bearer token', async (t) =>
   const health = await fetch(`${started.url}/v1/health`, { headers: { authorization: `Bearer ${started.token}` } })
   assert.equal(health.status, 200)
   assert.equal((await health.json()).cards, 1)
+})
+
+test('vectors are stored, and a resume after interruption picks up the rest', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'A', text: 'Refunds take three days.' })
+  putCard(kb.db, { title: 'B', text: 'Shipping takes one day.' })
+  assert.ok(embedStats(kb.db).pending > 0)
+  const first = await embedPending(kb.db, fakeProvider, { limit: 1 })
+  assert.equal(first.embedded, 1)
+  assert.ok(first.pending > 0)
+  const rest = await embedPending(kb.db, fakeProvider)
+  assert.equal(rest.pending, 0)
+  assert.equal(embedStats(kb.db).model, 'fake:test')
+})
+
+test('a sync carries vectors into the copy', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'A', text: 'Refunds take three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  const vectors = kb.bot('ada').prepare('SELECT count(*) AS n FROM docs WHERE vector IS NOT NULL').get().n
+  assert.equal(vectors, 1)
+})
+
+test('hybrid finds what wording alone misses, and lexical alone stays lexical', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'Refunds', text: 'Refunds are issued within three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  const question = 'how long until I get my money back'
+  const lexical = await botSearch(kb, 'ada', { q: question })
+  assert.equal(lexical.mode, 'lexical')
+  assert.equal(lexical.picked.length, 0, 'no shared words, so no lexical hit')
+  const hybrid = await botSearch(kb, 'ada', { q: question, provider: fakeProvider })
+  assert.equal(hybrid.mode, 'hybrid')
+  assert.equal(hybrid.picked.length, 1)
+  assert.match(hybrid.block, /three days/)
+})
+
+test('rank fusion puts a result both rankings agree on first', () => {
+  const fused = fuseRRF([[{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]])
+  assert.deepEqual(fused.map(entry => entry.key), ['b', 'a', 'c'])
+  assert.equal(fuseRRF([null, [{ id: 'x' }]]).length, 1)
+})
+
+test('the embed endpoints report the model, and refuse without a provider', async (t) => {
+  const { kb } = await plane(t)
+  const listing = await handleRequest(kb, { method: 'GET', path: '/v1/embed' })
+  assert.equal(listing.status, 200)
+  assert.equal(listing.body.default, 'onnx-community/embeddinggemma-300m-ONNX')
+  assert.ok(MODELS['onnx-community/embeddinggemma-300m-ONNX'].dim === 768)
+  const refused = await handleRequest(kb, { method: 'POST', path: '/v1/embed/pending', body: {} })
+  assert.equal(refused.status, 501)
+})
+
+test('an unknown model is refused by name, not by crashing the loader', async () => {
+  await assert.rejects(() => createProvider({ model: 'google/embeddinggemma-2' }), /unknown embedding model/)
 })

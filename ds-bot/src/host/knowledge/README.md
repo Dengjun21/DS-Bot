@@ -94,13 +94,54 @@ bigram form, so English documents are not indexed twice.
 and reports how many hits it left out. A prompt block never silently loses its tail:
 the block ends with `(+N more not shown)`.
 
+## Embeddings
+
+Optional, and off by default. Vectors re-rank the lexical result; they never replace it.
+
+```bash
+node src/host/knowledge/server.js --home <dir> --embed onnx-community/embeddinggemma-300m-ONNX
+# then, once, to index what is already stored:
+curl -s -X POST -H "authorization: Bearer $T" -d '{}' http://127.0.0.1:7861/v1/embed/pending
+```
+
+| Model | Dim | Weights | Per query (CPU) | Peak RAM |
+|---|---|---|---|---|
+| `onnx-community/embeddinggemma-300m-ONNX` | 768 | ~300 MB | 110–450 ms | 750 MB – 1.5 GB |
+| `Xenova/multilingual-e5-small` | 384 | ~118 MB | 10–25 ms | ~250 MB |
+
+Those are the publishers' CPU figures. **The weights are fetched by the dependency on
+first use, on the machine that runs it** — they are never downloaded at build time and
+never committed.
+
+### What it costs here, measured
+
+With 768-dimensional vectors, in this repository's own benchmark:
+
+| Chunks | Store | Bot copy | Hybrid query P50 |
+|---|---|---|---|
+| 10,000 | 50 MB | 42 MB | 39 ms |
+| 20,000 | 100 MB | 84 MB | 84 ms |
+
+Vectors roughly double the copy on disk (~3 KB per chunk). The scan is linear, so the
+copy is held as one flat matrix and rebuilt only when its row count changes: before that
+cache, the same 10,000-chunk query took **135 ms**, almost all of it re-reading blobs.
+
+### Why it is not the default
+
+A 300M model is the best thing here per megabyte, and the worst per millisecond: at
+110–450 ms per query it costs more than the rest of a turn. Indexing 20,000 chunks is a
+job of minutes, not seconds. So the plane starts lexical, `POST /v1/bots/:bot/search`
+returns `mode: "lexical"` or `"hybrid"`, and a Bot gets vectors only when someone asked
+for them — per Bot, not globally.
+
 ## Not here yet
 
 - **Wiring into a Bot's prompt.** The store is standalone; nothing is injected into a
   conversation until the memory seam lands (see `docs/plans/2026-12-09-knowledge-plane.md`).
 - **MCP wrapper.** Every route maps 1:1 to a tool; the OpenAPI document is the input to
   that translation. No MCP dependency is taken yet.
-- **Vectors.** Deliberately absent. A `vector BLOB` column would be the only migration.
+- **A vector index.** The scan is linear, which is fine at 20,000 chunks and not at
+  500,000. `sqlite-vec`, or an ANN structure, replaces the scan — not the query.
 - **Incremental sync.** Full rebuild is correct but O(cards); fine at tens of thousands,
   revisit at millions.
 - **`node:sqlite` is experimental** on Node 22 and prints a warning. It is the same

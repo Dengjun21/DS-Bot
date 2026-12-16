@@ -21,9 +21,12 @@ import {
   putClaim,
   putDraft,
   rejectDraft,
+  embedPending,
+  embedStats,
   stats,
   syncBot,
 } from './store.js'
+import { DEFAULT_MODEL, MODELS } from './embed.js'
 import { searchCards } from './search.js'
 
 export const API_VERSION = 'v1'
@@ -58,6 +61,8 @@ export const openApiDocument = () => ({
     '/claims/{id}': { delete: { summary: 'Drop a claim' } },
     '/bots/{bot}': { get: { summary: 'Copy size and claim count' } },
     '/bots/{bot}/sync': { post: { summary: 'Rebuild the copy from its claims' } },
+    '/embed': { get: { summary: 'Embedding model, and how much of the store has a vector' } },
+    '/embed/pending': { post: { summary: 'Embed the chunks that have none yet', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { batch: { type: 'integer' }, limit: { type: 'integer' } } } } } } } },
     '/bots/{bot}/search': { post: { summary: 'Search the copy', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { q: { type: 'string' }, budget: { type: 'integer' } } } } } } } },
     '/drafts': {
       get: { summary: 'Drafts awaiting a person', parameters: [{ name: 'status', in: 'query' }] },
@@ -124,15 +129,31 @@ const routes = [
       : json(404, { ok: false, error: 'claim not found' })),
   },
 
+  {
+    method: 'GET',
+    path: /^\/v1\/embed$/,
+    run: ({ kb }) => json(200, {
+      ok: true,
+      active: kb.embed ? kb.embed.name : '',
+      default: DEFAULT_MODEL,
+      models: MODELS,
+      ...embedStats(kb.db),
+    }),
+  },
+  {
+    method: 'POST',
+    path: /^\/v1\/embed\/pending$/,
+    run: async ({ kb, body }) => json(200, { ok: true, ...(await embedPending(kb.db, kb.embed, { batch: body?.batch, limit: body?.limit })) }),
+  },
   { method: 'GET', path: /^\/v1\/bots\/([\w.-]+)$/, run: ({ kb, match }) => json(200, { ok: true, ...botStats(kb, match[1]) }) },
   { method: 'POST', path: /^\/v1\/bots\/([\w.-]+)\/sync$/, run: ({ kb, match }) => json(200, { ok: true, ...syncBot(kb, match[1]) }) },
   {
     method: 'POST',
     path: /^\/v1\/bots\/([\w.-]+)\/search$/,
-    run: ({ kb, match, body }) => {
+    run: async ({ kb, match, body }) => {
       const q = String(body?.q ?? '').trim()
       if (!q) throw new KnowledgeError('q is required')
-      const found = botSearch(kb, match[1], { q, budget: body?.budget, limit: body?.limit })
+      const found = await botSearch(kb, match[1], { q, budget: body?.budget, limit: body?.limit, provider: kb.embed })
       return json(200, { ok: true, ...found })
     },
   },
