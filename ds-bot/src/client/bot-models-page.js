@@ -4,12 +4,12 @@ import { AgentBadge } from './agent-badge.js'
 import { CheckIcon } from './icons.js'
 import { ModelMenu, modelOf } from './model-menu.js'
 import { isLocalRoute, routeOf } from './agent-routes.js'
-import { SKIP_LOCAL_AGENT, modelRefOf, runModelChange, summarizeModelChange } from './bot-model-batch.js'
+import { SKIP_LOCAL_AGENT, botsWithExplicitModel, modelRefOf, replacementSourceRefs, runModelChange, summarizeModelChange } from './bot-model-batch.js'
 import { t } from './i18n.js'
 
-// Settings → Bot models: every Bot with its model, and one pick that moves the selected
-// Bots together. How a Bot runs belongs to the Bot, so a Bot on a local agent is listed
-// but cannot be selected; it changes only in its own settings.
+// Settings → Bot models: replace one saved model pick across the team or change the
+// selected Bots together. How a Bot runs belongs to the Bot, so a Bot on a local agent
+// is listed but cannot be selected; it changes only in its own settings.
 
 export const modelLine = (bot, roster) => {
   const shown = modelOf(bot, roster)
@@ -22,6 +22,13 @@ export const modelName = (entry, catalog) => {
   const name = entry.name ?? entry.ref
   const twin = catalog.some(other => other.ref !== entry.ref && (other.name ?? other.ref) === name)
   return twin ? `${name} · ${entry.providerName ?? entry.ref.split('/')[0]}` : name
+}
+
+export const replacementSourceLabel = (ref, catalog = []) => {
+  const sourceCatalog = catalog.filter(model => !isLocalRoute(model.ref))
+  const entry = sourceCatalog.find(model => model.ref === ref)
+  return entry ? `${modelName(entry, sourceCatalog)} · ${ref}`
+    : t('{model} (not available)', { model: ref })
 }
 
 export const resultLine = (entry) => {
@@ -46,10 +53,15 @@ export function BotModelsPage({ roster, actions, run, Section, preset = null }) 
   const bots = roster.bots ?? []
   const [selected, setSelected] = useState(() => new Set())
   const [target, setTarget] = useState(undefined)
+  const [sourceModel, setSourceModel] = useState('')
+  const [replacementTarget, setReplacementTarget] = useState(undefined)
   const [results, setResults] = useState(null)
   const [busy, setBusy] = useState(false)
   const eligible = bots.filter(bot => !isLocalRoute(modelRefOf(bot)))
   const hasLocal = eligible.length < bots.length
+  const catalog = roster.models ?? []
+  const sourceRefs = replacementSourceRefs(bots)
+  const replacementBots = botsWithExplicitModel(bots, sourceModel)
   const resultsById = new Map((results ?? []).map(entry => [entry.id, entry]))
   const toggle = (id) => {
     if (busy || readOnly) return
@@ -70,8 +82,15 @@ export function BotModelsPage({ roster, actions, run, Section, preset = null }) 
     if (chosen.length === 0) return
     setTarget(ref)
     setBusy(true)
-    void runModelChange({ bots: chosen, ref, models: roster.models, updateBot: actions.updateBot })
+    void runModelChange({ bots: chosen, ref, models: catalog, updateBot: actions.updateBot })
       .then((out) => { setResults(out); setSelected(new Set()) })
+      .finally(() => setBusy(false))
+  }
+  const replace = () => {
+    if (busy || readOnly || !sourceModel || !replacementTarget || sourceModel === replacementTarget || replacementBots.length === 0) return
+    setBusy(true)
+    void runModelChange({ bots: replacementBots, ref: replacementTarget, models: catalog, updateBot: actions.updateBot })
+      .then((out) => { setResults(out); setSelected(new Set()); setSourceModel('') })
       .finally(() => setBusy(false))
   }
   const picker = h(ModelMenu, {
@@ -84,6 +103,31 @@ export function BotModelsPage({ roster, actions, run, Section, preset = null }) 
       h('div', { className: 'bt-set-control bt-bm-actions' },
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: busy, onClick: () => setOffer(null) }, t('Cancel')),
         h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: busy || readOnly, onClick: () => { setOffer(null); apply(offered.ref, moving) } }, t('Switch')))) : null,
+    h('div', { className: 'bt-set-row bt-bm-replace', 'data-tour': 'bm-replace' },
+      h('span', { className: 'bt-set-copy bt-bm-replace-copy' },
+        h('span', null, t('Replace model')),
+        h('span', { className: 'bt-set-hint' }, t('Only Bots explicitly set to the source model change. The default for new Bots stays in General.'))),
+      h('div', { className: 'bt-set-control bt-bm-replace-controls' },
+        h('label', { className: 'bt-bm-field' },
+          h('span', null, t('From model')),
+          h('select', {
+            className: 'bt-select bt-bm-replace-select', value: sourceModel,
+            'aria-label': t('From model'), disabled: readOnly || busy || sourceRefs.length === 0,
+            onChange: event => setSourceModel(event.target.value),
+          },
+          h('option', { value: '' }, t('Choose a model')),
+          sourceRefs.map(ref => h('option', { key: ref, value: ref }, replacementSourceLabel(ref, catalog))))),
+        h('div', { className: 'bt-bm-field bt-bm-target-field', role: 'group', 'aria-label': t('To model') },
+          h('span', { 'aria-hidden': true }, t('To model')),
+          h(ModelMenu, {
+            bot: { id: 'model-replacement', name: t('To model'), model: replacementTarget }, roster, actions, run,
+            wide: true, withEfforts: false, disabled: readOnly || busy, onPick: setReplacementTarget,
+          })),
+        h('button', {
+          type: 'button', className: 'bt-send bt-soft-sm',
+          disabled: readOnly || busy || replacementBots.length === 0 || !replacementTarget || sourceModel === replacementTarget,
+          onClick: replace,
+        }, t('Replace {count} Bots', { count: replacementBots.length })))),
     h('div', { className: 'bt-set-row bt-bm-bar', 'data-tour': 'bm-bar' },
       h('span', { className: 'bt-set-copy' },
         h('span', null, t('{selected} of {total} selected', { selected: selected.size, total: bots.length })),
@@ -121,6 +165,15 @@ export function BotModelsPage({ roster, actions, run, Section, preset = null }) 
 // The list keeps the settings page's card look; only the selection row and the per-Bot
 // result lines are this page's own.
 export const BOT_MODELS_CSS = `
+.bt-bm-replace{flex-wrap:wrap;align-items:flex-start}
+.bt-bm-replace-copy{flex:1 1 100%}
+.bt-bm-replace-controls{flex:1 1 100%;max-width:100%;align-items:flex-end;justify-content:flex-start;flex-wrap:wrap}
+.bt-bm-field{display:flex;flex:1 1 220px;flex-direction:column;gap:4px;min-width:0}
+.bt-bm-field>span{font-size:11px;line-height:14px;font-weight:500;color:var(--bt-ink-3)}
+.bt-bm-replace-select{width:100%;min-width:0}
+.bt-bm-target-field>.bt-model-trigger[data-wide]{width:100%;max-width:340px;min-width:0}
+.bt-bm-replace-controls>.bt-send{flex:none}
+@container (max-width:440px){.bt-bm-replace-controls{align-items:stretch}.bt-bm-target-field>.bt-model-trigger[data-wide]{width:100%;max-width:100%}.bt-bm-replace-controls>.bt-send{align-self:flex-start}}
 .bt-bm-bar{flex-wrap:wrap}
 .bt-bm-actions{flex-wrap:wrap;justify-content:flex-end}
 .bt-bm-row{cursor:pointer;gap:10px}

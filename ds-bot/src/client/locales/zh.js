@@ -2203,6 +2203,12 @@ export const ZH = {
 
   "Bot models": "Bot 模型",
   "Change several Bots": "批量更换 Bot 模型",
+  "Replace model": "替换模型",
+  "From model": "源模型",
+  "To model": "目标模型",
+  "Replace {count} Bots": "替换 {count} 个 Bot",
+  "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "只会更改明确设置为源模型的 Bot。新 Bot 的默认模型仍在「常规」设置中。",
+  "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "选择源模型和替换模型，再点「替换」即可更新所有设置为该模型的 Bot。",
   "{selected} of {total} selected": "已选 {selected} / {total}",
   "Bots on a local agent keep their own model.": "跑在本地 Agent 上的 Bot 保持自己的模型。",
   "Select all": "全选",

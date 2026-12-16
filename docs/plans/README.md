@@ -34,7 +34,7 @@
 | [Bot 聊天和群聊的 `/` 菜单](2026-11-13-bot-slash-commands.md) | agent 作用域命令遮蔽（`commandShield`）与 DS Bot 动作注入（`/scheduled-task`、`/goal`） |
 | [长消息](2026-10-16-long-messages.md) | 超过 2 万字的 Bot 消息转存为附件与全文按需读取 |
 | [读长回复](2026-11-13-long-reply-reading.md) | 长回复滚动后顶部阅读胶囊：回到开头、当前小节与目录跳转 |
-| [批量换 Bot 的模型](2026-11-13-bot-models.md) | 设置页多选 Bot 一次切换模型与逐个结果报告（英文） |
+| [批量换 Bot 的模型](2026-11-13-bot-models.md) | 设置页多选切换，或按现有模型 ID 一键替换，并逐个报告结果（英文） |
 
 ### 3. 群聊协作
 

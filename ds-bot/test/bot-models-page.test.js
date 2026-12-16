@@ -23,7 +23,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { BotModelsPage, modelLine, resultLine, summaryLine } = module.exports
+const { BotModelsPage, modelLine, replacementSourceLabel, resultLine, summaryLine } = module.exports
 
 function walk(node, found = []) {
   if (Array.isArray(node)) { for (const child of node) walk(child, found); return found }
@@ -74,6 +74,26 @@ test('the page unifies batch toolbar and Bot list in one Section, hiding local-a
   const cloudOnly = { ...roster, bots: [chiefs[0], chiefs[2]] }
   const cloudTree = BotModelsPage({ roster: cloudOnly, actions, run: promise => promise, Section })
   assert.equal(hasText(cloudTree, 'Bots on a local agent keep their own model.'), false, 'omits local-agent hint when no Bot uses a local agent')
+})
+
+test('replace controls offer explicit source picks, even when the source is no longer served', () => {
+  const bots = [
+    { id: 'legacy', name: 'Legacy', model: 'official/gone' },
+    { id: 'current', name: 'Current', model: 'official/flash' },
+    { id: 'inherited', name: 'Inherited', appliedModel: 'official/pro' },
+    { id: 'local', name: 'Local', model: 'local-claude-code/default' },
+  ]
+  const replacementRoster = { ...roster, bots, models: MODELS }
+  const tree = BotModelsPage({ roster: replacementRoster, actions, run: promise => promise, Section })
+  const source = walk(tree).find(node => node.type === 'select' && node.props['aria-label'] === 'From model')
+  assert.ok(source)
+  assert.deepEqual(walk(source).filter(node => node.type === 'option').map(node => node.props.value), ['', 'official/gone', 'official/flash'])
+  assert.equal(replacementSourceLabel('official/gone', MODELS), 'official/gone (not available)')
+  assert.equal(replacementSourceLabel('official/flash', MODELS), 'Flash · official/flash')
+  const target = walk(tree).find(node => node.props?.bot?.id === 'model-replacement')
+  assert.equal(target?.props.bot.name, 'To model')
+  assert.equal(target?.props.withEfforts, false)
+  assert.ok(hasText(tree, 'Only Bots explicitly set to the source model change. The default for new Bots stays in General.'))
 })
 
 test('a Bot with no model shows the team default, one whose model is gone says so', () => {
