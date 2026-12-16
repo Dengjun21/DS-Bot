@@ -99,40 +99,58 @@ the block ends with `(+N more not shown)`.
 Optional, and off by default. Vectors re-rank the lexical result; they never replace it.
 
 ```bash
-node src/host/knowledge/server.js --home <dir> --embed onnx-community/embeddinggemma-300m-ONNX
-# then, once, to index what is already stored:
+npm install @huggingface/transformers      # weights download on first use, from your machine
+node src/host/knowledge/server.js --home <dir> --embed onnx-community/embeddinggemma-2-ONNX
 curl -s -X POST -H "authorization: Bearer $T" -d '{}' http://127.0.0.1:7861/v1/embed/pending
 ```
 
-| Model | Dim | Weights | Per query (CPU) | Peak RAM |
+| Model | Loader | Dim (MRL) | Parameters | Source of the timings |
 |---|---|---|---|---|
-| `onnx-community/embeddinggemma-300m-ONNX` | 768 | ~300 MB | 110–450 ms | 750 MB – 1.5 GB |
-| `Xenova/multilingual-e5-small` | 384 | ~118 MB | 10–25 ms | ~250 MB |
+| `onnx-community/embeddinggemma-2-ONNX` | `onnx` | 768 → 512/256/128 | 271M text of 740M | **not measured** — see below |
+| `onnx-community/embeddinggemma-300m-ONNX` | `gemma` | 768 → 512/256/128 | 300M | publisher: 110–450 ms/query, 750 MB – 1.5 GB peak |
+| `Xenova/multilingual-e5-small` | `pipe` | 384 | 118M | publisher: 10–25 ms/query |
 
-Those are the publishers' CPU figures. **The weights are fetched by the dependency on
-first use, on the machine that runs it** — they are never downloaded at build time and
-never committed.
+`google/embeddinggemma-2` is a real model (multimodal, 768-d, 8K context, Apache-2.0); this
+plane holds text only, so the `onnx` loader drops `vision_config` and `audio_config` and
+loads **271M of the 740M**. `Synaptics/Google-EmbeddingGemma-2` is *not* that model usable
+here: its files are `.vmfb` graphs for Synaptics Astra SL2610 NPUs (2.3 GB int8, 1.1 GB q4),
+which no Node runtime can execute.
+
+### Three details that decide retrieval quality
+
+**Task prefixes are part of the model.** A question is embedded as
+`task: search result | query: …` and a stored chunk as `title: {title} | text: {content}`.
+Omitting them still returns vectors, just worse ones. `inputOf()` applies them per model.
+
+**MRL truncation is free storage.** Keeping the leading 256 of 768 dimensions and
+renormalising keeps almost all the text quality at a third of the bytes — 61 MB of vectors
+becomes about 20 MB at 20,000 chunks. Pass `dim` to `serve({embedding: {model, dim: 256}})`.
+
+**One model per store.** Vectors from two models are not comparable, so a run with a
+different model is refused (409) unless `reembed: true`, which clears and re-embeds. That
+is a guard against "retrieval feels wrong" with no error anywhere.
 
 ### What it costs here, measured
 
-With 768-dimensional vectors, in this repository's own benchmark:
+With 768-dimensional random vectors, which prices the storage and the scan but not the
+model:
 
 | Chunks | Store | Bot copy | Hybrid query P50 |
 |---|---|---|---|
 | 10,000 | 50 MB | 42 MB | 39 ms |
 | 20,000 | 100 MB | 84 MB | 84 ms |
 
-Vectors roughly double the copy on disk (~3 KB per chunk). The scan is linear, so the
-copy is held as one flat matrix and rebuilt only when its row count changes: before that
-cache, the same 10,000-chunk query took **135 ms**, almost all of it re-reading blobs.
+Vectors roughly double the copy on disk (~3 KB per chunk at 768-d; ~1 KB at 256-d). The
+scan is linear, so the copy is held as one flat matrix and rebuilt only when its row count
+changes: before that cache the same 10,000-chunk query took **135 ms**.
 
 ### Why it is not the default
 
-A 300M model is the best thing here per megabyte, and the worst per millisecond: at
-110–450 ms per query it costs more than the rest of a turn. Indexing 20,000 chunks is a
-job of minutes, not seconds. So the plane starts lexical, `POST /v1/bots/:bot/search`
-returns `mode: "lexical"` or `"hybrid"`, and a Bot gets vectors only when someone asked
-for them — per Bot, not globally.
+EmbeddingGemma 2 is 740M parameters in total and its predecessor measured 110–450 ms per
+query on CPU. Indexing 20,000 chunks is a job of minutes either way. So the plane starts
+lexical, `POST /v1/bots/:bot/search` returns `mode: "lexical"` or `"hybrid"`, and a Bot
+gets vectors when someone asked for them — per Bot, not globally. `Xenova/multilingual-e5-small`
+is there for anyone who wants semantic search on by default at a tenth of the cost.
 
 ## Not here yet
 

@@ -14,7 +14,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { KnowledgeError } from './errors.js'
-import { encodeVector, fuseRRF } from './embed.js'
+import { encodeVector, fuseRRF, inputOf } from './embed.js'
 import { packBudget, renderBlock, searchCards, searchDocs, vectorSearchDocs } from './search.js'
 import { chunksOf, cjkTokens } from './text.js'
 
@@ -359,7 +359,7 @@ export async function botSearch(kb, botId, { q = '', budget = 1600, limit = 40, 
   let rows = lexical
   let mode = 'lexical'
   if (provider) {
-    const [vector] = await provider.embed([q], { kind: 'query' })
+    const [vector] = await provider.embed([inputOf(provider, 'query', { text: q })], { kind: 'query' })
     const semantic = vectorSearchDocs(bot, vector, { limit: cap })
     rows = fuseRRF([lexical, semantic]).map(entry => entry.row)
     mode = semantic.length > 0 ? 'hybrid' : 'lexical'
@@ -408,16 +408,26 @@ export function embedStats(db) {
  * 300M model on a CPU takes minutes per thousand chunks, which is why it is a
  * job and not part of `putCard`.
  */
-export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress } = {}) {
+export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress, reembed = false } = {}) {
   if (!provider) throw new KnowledgeError('an embedding provider is required', 501)
+  const stored = embedModel(db)
+  const embedded = embedStats(db).embedded
+  // Vectors from two models cannot be compared, and silently mixing them is the
+  // kind of bug that only shows up as "retrieval feels wrong".
+  if (embedded > 0 && stored && stored !== provider.name) {
+    if (!reembed) throw new KnowledgeError(`the store holds vectors from ${stored}; pass reembed to replace them`, 409)
+    db.exec('UPDATE chunks SET vector = NULL')
+  }
   const cap = Number(limit) > 0 ? ` LIMIT ${Number(limit)}` : ''
-  const rows = db.prepare(`SELECT rowid, text FROM chunks WHERE vector IS NULL ORDER BY rowid${cap}`).all()
+  const rows = db.prepare(`SELECT rowid, n, text, card_id FROM chunks WHERE vector IS NULL ORDER BY rowid${cap}`).all()
+  const titleOf = db.prepare('SELECT title FROM cards WHERE id = ?')
   const update = db.prepare('UPDATE chunks SET vector = ? WHERE rowid = ?')
   const started = now()
   let done = 0
   for (let at = 0; at < rows.length; at += batch) {
     const slice = rows.slice(at, at + batch)
-    const vectors = await provider.embed(slice.map(row => row.text), { kind: 'document' })
+    const inputs = slice.map(row => inputOf(provider, 'document', { text: row.text, title: titleOf.get(row.card_id)?.title ?? '' }))
+    const vectors = await provider.embed(inputs, { kind: 'document' })
     db.exec('BEGIN')
     try {
       slice.forEach((row, i) => update.run(encodeVector(vectors[i]), row.rowid))

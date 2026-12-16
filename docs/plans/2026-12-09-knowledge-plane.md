@@ -34,7 +34,7 @@
 2. **迁移。** 首次开启时把 `MEMORY.md`、各 `[[topic]]`、`retired.jsonl` 导入为卡片（`kind='memory'`），原文件归档不动；做一次条数与抽样正文的校验。
 3. **设置界面。** 一个开关、一个「同步」按钮、一个「待批准草稿 N」的入口。复盘用现成的卡片样式，不新造一套治理界面。
 4. **MCP 包装。** 路由表到工具的一一映射；OpenAPI 文档就是输入。
-5. ~~向量。~~ 已完成管线，未设默认：`vector BLOB` 列（schema v2，就地迁移）、`embedPending` 分批作业、lexical 与 semantic 用 RRF 融合、`/v1/embed` 与 `/v1/embed/pending`。模型按需加载，**权重在用户机器上由依赖自行下载**，不进仓库。默认仍是 lexical：EmbeddingGemma 300M 单次查询 110–450 ms（厂商 CPU 实测），比一轮对话其余部分还贵，所以按 Bot 开启而不是全局默认。
+5. **向量。** 已完成管线，未设默认（`onnx-community/embeddinggemma-2-ONNX` 为注册的默认候选，但因单次查询成本未测而默认关闭）：`vector BLOB` 列（schema v2，就地迁移）、`embedPending` 分批作业、lexical 与 semantic 用 RRF 融合、`/v1/embed` 与 `/v1/embed/pending`。模型按需加载，**权重在用户机器上由依赖自行下载**，不进仓库。默认仍是 lexical：EmbeddingGemma 300M 单次查询 110–450 ms（厂商 CPU 实测），比一轮对话其余部分还贵，所以按 Bot 开启而不是全局默认。
 
 ## 实测（本机，2026-12-09）
 
@@ -60,7 +60,13 @@
 | 1 万 | 50 MB | 42 MB | 39 ms |
 | 2 万 | 100 MB | 84 MB | 84 ms |
 
-向量约让副本翻倍（每片约 3 KB）。扫描是线性的：把副本常驻为一个扁平矩阵、只在行数变化时重建，同一查询从 **135 ms 降到 39 ms**（1 万片）。**嵌入本身没测**——本沙箱访问不到 Hugging Face，只有厂商给出的 CPU 数字。
+向量约让副本翻倍（每片约 3 KB）。扫描是线性的：把副本常驻为一个扁平矩阵、只在行数变化时重建，同一查询从 **135 ms 降到 39 ms**（1 万片）。**嵌入本身没测**——构建沙箱访问不到 Hugging Face，只有厂商给出的 CPU 数字。
+
+### EmbeddingGemma 2 的三个要点
+
+1. **它确实存在**（740M 多模态，768 维，8K 上下文，Apache-2.0）。此前本文判断它不存在，是错的——该模型晚于构建时所用知识。文本库只需要 271M 的文本主干，`onnx` loader 会丢掉 `vision_config` / `audio_config`。
+2. **`Synaptics/Google-EmbeddingGemma-2` 不可用于 Node**：它是 Synaptics Astra SL2610 NPU 的 `.vmfb` 图（int8 2.3 GB / q4 1.1 GB），不是通用权重。
+3. **前缀与 MRL 都要用上**：查询要 `task: search result | query: …`，文档要 `title: … | text: …`；768 维可截到 256 维再归一化，存储降到三分之一而文本质量几乎不变。
 - 单写者。WAL 允许读并发，写操作串行；桌面单用户场景足够。
 - 没有任何权限撤销传播——单机单用户，认领就是权限本身。多用户时需要重新设计这一层，本文不承诺。
 

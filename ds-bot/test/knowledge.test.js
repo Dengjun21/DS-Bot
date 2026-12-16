@@ -27,7 +27,15 @@ import {
   stats,
   syncBot,
 } from '../src/host/knowledge/store.js'
-import { MODELS, createProvider, fuseRRF } from '../src/host/knowledge/embed.js'
+import {
+  MODELS,
+  createProvider,
+  fuseRRF,
+  inputOf,
+  prefixOf,
+  resolveSpec,
+  truncateVector,
+} from '../src/host/knowledge/embed.js'
 import { bigramQuery, chunksOf, cjkTokens, phrasesOf } from '../src/host/knowledge/text.js'
 
 
@@ -337,12 +345,77 @@ test('the embed endpoints report the model, and refuse without a provider', asyn
   const { kb } = await plane(t)
   const listing = await handleRequest(kb, { method: 'GET', path: '/v1/embed' })
   assert.equal(listing.status, 200)
-  assert.equal(listing.body.default, 'onnx-community/embeddinggemma-300m-ONNX')
-  assert.ok(MODELS['onnx-community/embeddinggemma-300m-ONNX'].dim === 768)
+  assert.equal(listing.body.default, 'onnx-community/embeddinggemma-2-ONNX')
+  assert.equal(MODELS['onnx-community/embeddinggemma-2-ONNX'].dim, 768)
+  assert.deepEqual(MODELS['onnx-community/embeddinggemma-2-ONNX'].mrl, [768, 512, 256, 128])
   const refused = await handleRequest(kb, { method: 'POST', path: '/v1/embed/pending', body: {} })
   assert.equal(refused.status, 501)
 })
 
-test('an unknown model is refused by name, not by crashing the loader', async () => {
-  await assert.rejects(() => createProvider({ model: 'google/embeddinggemma-2' }), /unknown embedding model/)
+test('an unknown model is accepted as a feature-extraction checkpoint, but its size must be given', async () => {
+  const spec = resolveSpec('someone/else-embedding')
+  assert.equal(spec.loader, 'pipe')
+  assert.equal(spec.dim, 0, 'inferred from the first vector')
+  assert.throws(() => resolveSpec('someone/else-embedding', { loader: 'onnx' }), /pass its dimension/)
+  const named = resolveSpec('someone/else-embedding', { dim: 384 })
+  assert.equal(named.dim, 384)
+})
+
+test('a missing dependency is a 501 with an install line, not a crash', async () => {
+  await assert.rejects(() => createProvider({ model: 'onnx-community/embeddinggemma-2-ONNX' }), (error) => {
+    assert.equal(error.status, 501)
+    assert.match(error.message, /npm install @huggingface\/transformers/)
+    return true
+  })
+})
+
+test('prefixes follow the model card, and only for models trained with them', () => {
+  assert.equal(prefixOf('query', { text: 'northern lights' }), 'task: search result | query: northern lights')
+  assert.equal(prefixOf('document', { text: 'charged particles', title: 'Aurora' }), 'title: Aurora | text: charged particles')
+  assert.equal(prefixOf('document', { text: 'no title' }), 'title: none | text: no title')
+  const prefixed = { format: prefixOf }
+  const plain = { format: null }
+  assert.match(inputOf(prefixed, 'query', 'q'), /^task: search result/)
+  assert.equal(inputOf(plain, 'query', 'q'), 'q')
+})
+
+test('Matryoshka truncation shortens a vector and keeps it unit length', () => {
+  const vector = Float32Array.from({ length: 768 }, (_, i) => Math.cos(i))
+  const cut = truncateVector(vector, 256)
+  assert.equal(cut.length, 256)
+  const norm = Math.hypot(...cut)
+  assert.ok(Math.abs(norm - 1) < 1e-6)
+  assert.equal(truncateVector(vector, 768).length, 768)
+})
+
+test('a store refuses vectors from a second model unless asked to replace them', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'A', text: 'Refunds take three days.' })
+  await embedPending(kb.db, fakeProvider)
+  const other = { ...fakeProvider, name: 'fake:other' }
+  await assert.rejects(() => embedPending(kb.db, other), /holds vectors from fake:test/)
+  const replaced = await embedPending(kb.db, other, { reembed: true })
+  assert.equal(replaced.pending, 0)
+  assert.equal(embedStats(kb.db).model, 'fake:other')
+})
+
+test('documents are embedded with their title, queries with the task prefix', async (t) => {
+  const { kb } = await plane(t)
+  const seen = []
+  const spy = {
+    name: 'fake:spy',
+    dim: 16,
+    format: prefixOf,
+    async embed(texts) {
+      seen.push(...texts)
+      return texts.map(text => fakeVector(text))
+    },
+  }
+  putCard(kb.db, { title: 'Refunds', text: 'Refunds take three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  await embedPending(kb.db, spy)
+  syncBot(kb, 'ada')
+  assert.ok(seen.some(text => text.startsWith('title: Refunds | text:')), 'documents carry their title')
+  await botSearch(kb, 'ada', { q: 'refund time', provider: spy })
+  assert.ok(seen.some(text => text.startsWith('task: search result | query: refund time')), 'queries carry the task prefix')
 })
