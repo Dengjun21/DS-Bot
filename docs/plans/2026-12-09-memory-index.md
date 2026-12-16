@@ -1,5 +1,7 @@
 # 每个员工的记忆库：可选索引模式
 
+> **已被取代（2026-12-09）。** 用户决定不再兼容上游，改为单机知识平面，见 [本地知识平面](2026-12-09-knowledge-plane.md)。本文的「与上游的关系」「三处接触点」「file 模式逐字节一致」作废；为什么需要数据库、为什么不用向量、注入预算等动机仍然成立。
+
 - 日期：2026-12-09
 - 相关：[记忆的四种读法](2026-11-09-memory-layers.md)（现有分层与读法）、[消息账本](2026-11-10-message-ledger.md)、聊天索引 `src/host/chat-index.js`（同一个 FTS5 思路）、[团队成员的称呼](2026-12-09-team-term.md)（同一套「界面换词、内部不动」的兼容策略）
 - 代码（计划）：`src/host/memory-index.js`、`src/client/settings.js`（一个 SetRow）、`src/host/channel.js`（`set-prefs` 一段）、`test/memory-index.test.js`

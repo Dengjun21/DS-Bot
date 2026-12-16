@@ -1,0 +1,263 @@
+// The knowledge plane: dedupe, the two tokenizers, claims and copies, drafts,
+// and the HTTP surface an outside agent will use.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { handleRequest, openApiDocument } from '../src/host/knowledge/api.js'
+import { serve } from '../src/host/knowledge/server.js'
+import {
+  approveDraft,
+  botSearch,
+  botStats,
+  cardIdFor,
+  deleteCard,
+  getCard,
+  listCards,
+  listClaims,
+  listDrafts,
+  openKnowledge,
+  putCard,
+  putClaim,
+  putDraft,
+  rejectDraft,
+  stats,
+  syncBot,
+} from '../src/host/knowledge/store.js'
+import { bigramQuery, chunksOf, cjkTokens, phrasesOf } from '../src/host/knowledge/text.js'
+
+async function plane(t) {
+  const home = mkdtempSync(join(tmpdir(), 'kb-'))
+  const kb = await openKnowledge(home)
+  t.after(() => {
+    try { kb.close() } catch { /* already closed */ }
+    rmSync(home, { recursive: true, force: true })
+  })
+  return { kb, home }
+}
+
+test('bigrams: a two-character Chinese word becomes matchable tokens', () => {
+  assert.equal(cjkTokens('abc'), '')
+  const tokens = cjkTokens('项目').split(' ')
+  assert.deepEqual(tokens.filter(Boolean), ['项', '目', '项目'])
+  assert.match(bigramQuery('项目'), /"项目"/)
+  assert.deepEqual(phrasesOf('Launch 项目 2026'), ['"项目"', '"launch"', '"2026"'])
+})
+
+test('chunking splits long text with overlap and keeps short text whole', () => {
+  assert.deepEqual(chunksOf(''), [])
+  assert.deepEqual(chunksOf('short'), ['short'])
+  const long = Array.from({ length: 60 }, (_, i) => `paragraph ${i} ${'x'.repeat(40)}`).join('\n\n')
+  const chunks = chunksOf(long, { size: 400, overlap: 100 })
+  assert.ok(chunks.length > 3)
+  assert.ok(chunks.every(chunk => chunk.length <= 400))
+})
+
+test('cards are content addressed, and identical content is a no-op', async (t) => {
+  const { kb } = await plane(t)
+  const first = putCard(kb.db, { title: 'A', text: 'same body' })
+  const again = putCard(kb.db, { title: 'A', text: 'same body' })
+  assert.equal(first.id, again.id)
+  assert.equal(first.id, cardIdFor({ title: 'A', text: 'same body' }))
+  assert.equal(again.version, 1)
+  assert.equal(stats(kb).cards, 1)
+})
+
+test('editing a card bumps its version and replaces its chunks', async (t) => {
+  const { kb } = await plane(t)
+  const card = putCard(kb.db, { title: 'A', text: 'old body' })
+  const edited = putCard(kb.db, { id: card.id, title: 'A', text: 'new body' })
+  assert.equal(edited.version, 2)
+  const chunks = kb.db.prepare('SELECT text FROM chunks WHERE card_id = ?').all(card.id)
+  assert.deepEqual(chunks.map(row => row.text), ['new body'])
+})
+
+test('English search finds a card through the trigram index', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'Deploy', text: 'The staging deploy runs on fridays after lunch' })
+  const answer = await handleRequest(kb, { method: 'GET', path: '/v1/cards', query: { q: 'staging deploy' } })
+  assert.equal(answer.status, 200)
+  assert.equal(answer.body.cards.length, 1)
+})
+
+test('a two-character Chinese question finds the card', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: '周报', text: '本周项目进度落后于计划，需要加班追赶。' })
+  const answer = await handleRequest(kb, { method: 'GET', path: '/v1/cards', query: { q: '项目' } })
+  assert.equal(answer.status, 200)
+  assert.equal(answer.body.cards.length, 1)
+  assert.equal(answer.body.query, '项目')
+})
+
+test('a three-character Chinese question finds the card through trigram', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: '周报', text: '本周项目进度落后于计划，需要加班追赶。' })
+  const answer = await handleRequest(kb, { method: 'GET', path: '/v1/cards', query: { q: '项目进度' } })
+  assert.equal(answer.body.cards.length, 1)
+})
+
+test('a claim copies only what it selects, and other bots see nothing', async (t) => {
+  const { kb } = await plane(t)
+  const handbook = putCard(kb.db, { title: 'Handbook', kind: 'doc', text: 'Refunds are issued within three days.' })
+  const diary = putCard(kb.db, { title: 'Diary', kind: 'note', text: 'I felt good about the launch.' })
+  putClaim(kb.db, { botId: 'ada', scope: { kinds: ['doc'] }, label: 'docs only' })
+  const sync = syncBot(kb, 'ada')
+  assert.equal(sync.cards, 1)
+  const docs = kb.bot('ada').prepare('SELECT card_id FROM docs').all()
+  assert.deepEqual(docs.map(row => row.card_id), [handbook.id])
+  assert.ok(!docs.some(row => row.card_id === diary.id))
+  assert.equal(botStats(kb, 'grace').docs, 0)
+})
+
+test('an empty claim covers everything — no silent stop at 500 cards', async (t) => {
+  const { kb } = await plane(t)
+  for (let i = 0; i < 600; i++) putCard(kb.db, { title: `Card ${i}`, text: `Entry number ${i} about refunds and shipping.` })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  const sync = syncBot(kb, 'ada')
+  assert.equal(sync.cards, 600)
+  assert.equal(sync.truncated, false)
+  assert.equal(botStats(kb, 'ada').docs, 600)
+})
+
+test('a claim that hits its own limit says it was truncated', async (t) => {
+  const { kb } = await plane(t)
+  for (let i = 0; i < 5; i++) putCard(kb.db, { title: `Card ${i}`, text: `Entry number ${i}.` })
+  putClaim(kb.db, { botId: 'ada', scope: { limit: 2 } })
+  const sync = syncBot(kb, 'ada')
+  assert.equal(sync.cards, 2)
+  assert.equal(sync.truncated, true)
+})
+
+test('a claim can select by tag and by question', async (t) => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'Refunds', text: 'Refunds are issued within three days.', tags: ['policy'] })
+  putCard(kb.db, { title: 'Parking', text: 'Visitor parking is behind the building.', tags: ['facilities'] })
+  putClaim(kb.db, { botId: 'ada', scope: { tags: ['policy'] } })
+  putClaim(kb.db, { botId: 'grace', scope: { query: 'parking' } })
+  assert.equal(syncBot(kb, 'ada').cards, 1)
+  assert.equal(syncBot(kb, 'grace').cards, 1)
+  const grace = kb.bot('grace').prepare('SELECT title FROM docs').all()
+  assert.deepEqual(grace.map(row => row.title), ['Parking'])
+})
+
+test('syncing again drops what a claim no longer covers', async (t) => {
+  const { kb } = await plane(t)
+  const card = putCard(kb.db, { title: 'Refunds', text: 'Refunds are issued within three days.' })
+  const claim = putClaim(kb.db, { botId: 'ada', scope: { cardIds: [card.id] } })
+  assert.equal(syncBot(kb, 'ada').cards, 1)
+  kb.db.prepare('DELETE FROM claims WHERE id = ?').run(claim.id)
+  assert.equal(listClaims(kb.db, 'ada').length, 0)
+  assert.equal(syncBot(kb, 'ada').cards, 0)
+  assert.equal(botStats(kb, 'ada').docs, 0)
+})
+
+test('a deleted card stops matching and stops being copied', async (t) => {
+  const { kb } = await plane(t)
+  const card = putCard(kb.db, { title: 'Refunds', text: 'Refunds are issued within three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  syncBot(kb, 'ada')
+  assert.equal(deleteCard(kb.db, card.id), true)
+  const found = await handleRequest(kb, { method: 'GET', path: '/v1/cards', query: { q: 'refunds' } })
+  assert.equal(found.body.cards.length, 0)
+  assert.equal(syncBot(kb, 'ada').cards, 0)
+  assert.equal(getCard(kb.db, card.id).deleted, true)
+  assert.equal(listCards(kb.db).length, 0)
+})
+
+test('a bot search packs a budget and says what it left out', async (t) => {
+  const { kb } = await plane(t)
+  for (let i = 0; i < 5; i++) putCard(kb.db, { title: `Refund ${i}`, text: `Refund policy number ${i}. ${'detail '.repeat(60)}` })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  syncBot(kb, 'ada')
+  const tight = botSearch(kb, 'ada', { q: 'refund policy', budget: 400 })
+  assert.ok(tight.chars <= 400)
+  assert.ok(tight.picked.length >= 1)
+  assert.ok(tight.dropped > 0)
+  assert.match(tight.block, /not shown/)
+  const roomy = botSearch(kb, 'ada', { q: 'refund policy', budget: 8000 })
+  assert.ok(roomy.picked.length > tight.picked.length)
+})
+
+test('drafts wait for a person, then become cards', async (t) => {
+  const { kb } = await plane(t)
+  const draft = putDraft(kb.db, { botId: 'ada', title: 'Lesson', text: 'A refund takes three days, not two.' })
+  assert.equal(draft.status, 'pending')
+  assert.equal(listDrafts(kb.db).length, 1)
+  const published = approveDraft(kb.db, draft.id)
+  assert.equal(published.draft.status, 'published')
+  assert.equal(published.card.text, 'A refund takes three days, not two.')
+  assert.equal(getCard(kb.db, published.card.id).title, 'Lesson')
+  assert.equal(listDrafts(kb.db).length, 0)
+  assert.throws(() => approveDraft(kb.db, draft.id), /published/)
+})
+
+test('a rejected draft stays rejected and makes no card', async (t) => {
+  const { kb } = await plane(t)
+  const draft = putDraft(kb.db, { text: 'Probably wrong.' })
+  assert.equal(rejectDraft(kb.db, draft.id).status, 'rejected')
+  assert.equal(stats(kb).cards, 0)
+  assert.equal(listDrafts(kb.db, { status: 'rejected' }).length, 1)
+})
+
+test('the API answers 401 without the token and 404 for a stranger route', async (t) => {
+  const { kb } = await plane(t)
+  const refused = await handleRequest(kb, { method: 'GET', path: '/v1/health', token: 'nope', expectedToken: 'right' })
+  assert.equal(refused.status, 401)
+  const allowed = await handleRequest(kb, { method: 'GET', path: '/v1/health', token: 'right', expectedToken: 'right' })
+  assert.equal(allowed.status, 200)
+  assert.equal(allowed.body.ok, true)
+  const missing = await handleRequest(kb, { method: 'GET', path: '/v1/nothing' })
+  assert.equal(missing.status, 404)
+})
+
+test('the API round-trips a card and a claim', async (t) => {
+  const { kb } = await plane(t)
+  const created = await handleRequest(kb, { method: 'POST', path: '/v1/cards', body: { title: 'Refunds', text: 'Refunds take three days.' } })
+  assert.equal(created.status, 201)
+  const id = created.body.card.id
+  const read = await handleRequest(kb, { method: 'GET', path: `/v1/cards/${id}` })
+  assert.equal(read.body.card.title, 'Refunds')
+  const claim = await handleRequest(kb, { method: 'POST', path: '/v1/claims', body: { botId: 'ada', scope: { cardIds: [id] } } })
+  assert.equal(claim.status, 201)
+  assert.deepEqual(claim.body.cards, [id])
+  const sync = await handleRequest(kb, { method: 'POST', path: '/v1/bots/ada/sync' })
+  assert.equal(sync.body.cards, 1)
+  const search = await handleRequest(kb, { method: 'POST', path: '/v1/bots/ada/search', body: { q: 'refund days' } })
+  assert.equal(search.status, 200)
+  assert.ok(search.body.picked.length >= 1)
+})
+
+test('a claim without a bot is refused, not silently stored', async (t) => {
+  const { kb } = await plane(t)
+  const answer = await handleRequest(kb, { method: 'POST', path: '/v1/claims', body: { scope: {} } })
+  assert.equal(answer.status, 400)
+  assert.match(answer.body.error, /botId/)
+})
+
+test('the openapi document describes every route the server answers', () => {
+  const doc = openApiDocument()
+  const paths = Object.keys(doc.paths)
+  for (const path of ['/health', '/cards', '/claims', '/drafts', '/bots/{bot}/search']) assert.ok(paths.includes(path), path)
+  assert.equal(doc.info.version, 'v1')
+})
+
+test('the standalone server answers over HTTP with a bearer token', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'kb-http-'))
+  const started = await serve({ home, port: 0 })
+  t.after(async () => {
+    await started.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const post = await fetch(`${started.url}/v1/cards`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${started.token}` },
+    body: JSON.stringify({ title: 'Refunds', text: 'Refunds take three days.' }),
+  })
+  assert.equal(post.status, 201)
+  const unauthorized = await fetch(`${started.url}/v1/health`)
+  assert.equal(unauthorized.status, 401)
+  const health = await fetch(`${started.url}/v1/health`, { headers: { authorization: `Bearer ${started.token}` } })
+  assert.equal(health.status, 200)
+  assert.equal((await health.json()).cards, 1)
+})
