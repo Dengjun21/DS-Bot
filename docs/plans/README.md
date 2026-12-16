@@ -95,6 +95,8 @@
 |---|---|
 | [设置总控台](2026-11-22-settings-console.md) | Overview 概览、⌘K 搜索面板、分组一页滚动锚点、外观实时预览与 `OverlayBoundary` 隔离 |
 | [团队成员的称呼](2026-12-09-team-term.md) | `prefs.teamTerm`：界面把 Bot 叫作 Agent / Assistant / Employee / Coworker，只换 `t()` 与 `hostText()` 的输出；工具、字段、文件名与模型提示词仍是 Bot |
+| [本地知识平面](2026-12-09-knowledge-plane.md) | 已实现 `src/host/knowledge/`：单机中央库 + 每 Bot 只读副本 + 草稿批准队列 + `/v1` HTTP 接口；不再以兼容上游为前提 |
+| ~~[每个员工的记忆库](2026-12-09-memory-index.md)~~ | 前一份设计。兼容上游与 file 模式不变的前提已被取代，动机部分仍成立 | 可选 `prefs.memoryEngine = index`：每 Bot 一个 SQLite（FTS5 + 中文 bigram 兜底）承担大规模记忆与知识库；file 模式逐字节不变，旧文件只加三处接触点，便于跟进上游 |
 | [成员的工作过程](2026-12-09-member-trace.md) | 点输入框上方的胶囊或群详情里的状态行，只读地看一个成员这一轮的每个工具调用（文件、命令、耗时、成败）；读成员隐藏群 Session 的事件流，不另存一份 |
 | [键盘快捷键系统](2026-11-25-shortcuts.md) | 统一快捷键注册表、切换经典模式/收件箱/浏览器/1–9 切对话、设置页自定义改键与冲突检测、Bot 浏览器视图透传 |
 | [Bot 视图](2026-10-20-widget-views.md) | `show_view` 结构化蓝图组件（图表/表格/表单/公式）与沙箱 HTML 视图 |
