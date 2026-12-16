@@ -99,14 +99,29 @@ the block ends with `(+N more not shown)`.
 Optional, and off by default. Vectors re-rank the lexical result; they never replace it.
 
 ```bash
-npm install @huggingface/transformers      # weights download on first use, from your machine
+npm install @huggingface/transformers      # optionalDependency: npm install already brings it
+npm run embed:check                        # load the model, prove it ranks a real question right
 node src/host/knowledge/server.js --home <dir> --embed onnx-community/embeddinggemma-2-ONNX
 curl -s -X POST -H "authorization: Bearer $T" -d '{}' http://127.0.0.1:7861/v1/embed/pending
 ```
 
+`npm run embed:check` prints the dimensions and timings on your machine, and fails if the
+model does not rank the right passage first for a question that shares no words with it.
+It exits 2 when the dependency is missing and 1 when the model answered wrongly — so it is
+safe to put in a pre-flight check.
+
+The default loader is the plain one from the model card:
+
+```js
+const pipe = await pipeline('feature-extraction', 'onnx-community/embeddinggemma-2-ONNX')
+```
+
+That loads every encoder (740M). `--text-only` switches to `AutoModel` with the vision and
+audio configs dropped (271M), which needs more of the card's plumbing but less memory.
+
 | Model | Loader | Dim (MRL) | Parameters | Source of the timings |
 |---|---|---|---|---|
-| `onnx-community/embeddinggemma-2-ONNX` | `onnx` | 768 → 512/256/128 | 271M text of 740M | **not measured** — see below |
+| `onnx-community/embeddinggemma-2-ONNX` | `pipe` (default) / `onnx` (`--text-only`) | 768 → 512/256/128 | 740M, or 271M text-only | **not measured** — see below |
 | `onnx-community/embeddinggemma-300m-ONNX` | `gemma` | 768 → 512/256/128 | 300M | publisher: 110–450 ms/query, 750 MB – 1.5 GB peak |
 | `Xenova/multilingual-e5-small` | `pipe` | 384 | 118M | publisher: 10–25 ms/query |
 

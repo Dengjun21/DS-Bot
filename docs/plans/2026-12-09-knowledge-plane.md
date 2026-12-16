@@ -66,7 +66,8 @@
 
 1. **它确实存在**（740M 多模态，768 维，8K 上下文，Apache-2.0）。此前本文判断它不存在，是错的——该模型晚于构建时所用知识。文本库只需要 271M 的文本主干，`onnx` loader 会丢掉 `vision_config` / `audio_config`。
 2. **`Synaptics/Google-EmbeddingGemma-2` 不可用于 Node**：它是 Synaptics Astra SL2610 NPU 的 `.vmfb` 图（int8 2.3 GB / q4 1.1 GB），不是通用权重。
-3. **前缀与 MRL 都要用上**：查询要 `task: search result | query: …`，文档要 `title: … | text: …`；768 维可截到 256 维再归一化，存储降到三分之一而文本质量几乎不变。
+3. **默认走模型卡上的那一行**：`pipeline('feature-extraction', 'onnx-community/embeddinggemma-2-ONNX')` 会加载全部编码器（740M）；`:text-only` 才换成 `AutoModel` 丢掉视觉与音频塔（271M）。默认选前者，因为它就是文档里验证过的路径。`npm run embed:check` 负责在用户机器上验证：维度、耗时、以及一个不含任何相同词的问题能否命中正确段落。
+4. **前缀与 MRL 都要用上**：查询要 `task: search result | query: …`，文档要 `title: … | text: …`；768 维可截到 256 维再归一化，存储降到三分之一而文本质量几乎不变。
 - 单写者。WAL 允许读并发，写操作串行；桌面单用户场景足够。
 - 没有任何权限撤销传播——单机单用户，认领就是权限本身。多用户时需要重新设计这一层，本文不承诺。
 

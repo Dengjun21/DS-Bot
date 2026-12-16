@@ -64,7 +64,8 @@
     "test:browser": "node --import ./test/harness-resolve.mjs --test --test-concurrency=1 --test-timeout=120000 --test-force-exit \"test/browser/*.test.js\"",
     "lint": "node scripts/lint.mjs",
     "harness": "npm ci --prefix dev/harness --legacy-peer-deps=false --no-fund --no-audit",
-    "check": "sh dev/check.sh"
+    "check": "sh dev/check.sh",
+    "embed:check": "node scripts/check-embedding.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
@@ -129,5 +130,8 @@
   "bin": {
     "ds-bot": "./bin/ds-bot-cli.mjs",
     "ds-bot-mcp": "./bin/ds-bot-mcp.mjs"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "^4.3.2"
   }
 }

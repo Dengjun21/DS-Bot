@@ -16,7 +16,9 @@ import { KnowledgeError } from './errors.js'
  */
 export const MODELS = Object.freeze({
   'onnx-community/embeddinggemma-2-ONNX': {
-    loader: 'onnx',
+    loader: 'pipe',
+    loaders: ['pipe', 'onnx'],
+    prefix: 'gemma2',
     dim: 768,
     mrl: [768, 512, 256, 128],
     ctx: 8192,
@@ -27,6 +29,7 @@ export const MODELS = Object.freeze({
   },
   'onnx-community/embeddinggemma-300m-ONNX': {
     loader: 'gemma',
+    prefix: null,
     dim: 768,
     mrl: [768, 512, 256, 128],
     ctx: 2048,
@@ -36,6 +39,7 @@ export const MODELS = Object.freeze({
   },
   'Xenova/multilingual-e5-small': {
     loader: 'pipe',
+    prefix: 'e5',
     dim: 384,
     ctx: 512,
     params: { total: 118_000_000 },
@@ -46,24 +50,40 @@ export const MODELS = Object.freeze({
 
 export const DEFAULT_MODEL = 'onnx-community/embeddinggemma-2-ONNX'
 
-/** Text prefixes a model was trained with. Getting these wrong costs quality, not correctness. */
-export const prefixOf = (kind, { text = '', title = '' } = {}) => (kind === 'query'
-  ? `task: search result | query: ${text}`
-  : `title: ${title || 'none'} | text: ${text}`)
+/**
+ * Text prefixes a model was trained with, keyed by style. Omitting them does not
+ * break anything — it returns worse vectors, which is the hardest kind of fault
+ * to notice, so each model names its style and the formatter is applied for you.
+ */
+const PREFIXES = Object.freeze({
+  gemma2: (kind, { text = '', title = '' } = {}) => (kind === 'query'
+    ? `task: search result | query: ${text}`
+    : `title: ${title || 'none'} | text: ${text}`),
+  e5: (kind, { text = '' } = {}) => (kind === 'query' ? `query: ${text}` : `passage: ${text}`),
+})
 
-const e5Prefix = (kind, { text = '' } = {}) => (kind === 'query' ? `query: ${text}` : `passage: ${text}`)
+export const prefixOf = (kind, payload = {}, style = 'gemma2') => {
+  const value = typeof payload === 'string' ? { text: payload } : payload
+  const format = PREFIXES[style]
+  return format ? format(kind, value) : value.text
+}
 
 /**
  * Resolve a model id to something loaded on demand. An unknown id is allowed —
  * it is assumed to be a `feature-extraction` checkpoint — because the set of
  * models worth trying is larger than the set worth hard-coding.
  */
-export function resolveSpec(model, { loader, dim } = {}) {
+export function resolveSpec(model, { loader, dim, textOnly = false } = {}) {
   const spec = MODELS[model]
-  if (spec) return { model, loader: loader ?? spec.loader, dim: dim ?? spec.dim, spec }
-  if (!loader) return { model, loader: 'pipe', dim: dim ?? 0, spec: null }
+  // A multimodal model has two loaders: the simple pipeline, which loads every
+  // encoder, and AutoModel with the unused towers dropped. Text-only is the
+  // cheaper one and is opt-in, because the simple path is the one that is known
+  // to work as documented.
+  const picked = loader ?? (textOnly && spec?.loaders?.includes('onnx') ? 'onnx' : spec?.loader)
+  if (spec) return { model, loader: picked, dim: dim ?? spec.dim, spec }
+  if (!picked) return { model, loader: 'pipe', dim: dim ?? 0, spec: null }
   if (dim === undefined) throw new KnowledgeError(`model ${model} is not known; pass its dimension`, 400)
-  return { model, loader, dim, spec: null }
+  return { model, loader: picked, dim, spec: null }
 }
 
 /** A vector as one Buffer: float32, 4 bytes per dimension. */
@@ -126,7 +146,7 @@ export function fuseRRF(lists, { k = 60 } = {}) {
 
 const loaders = {
   /** EmbeddingGemma 1 through a package that wraps the ONNX export. */
-  async gemma({ model, dtype, device = 'cpu', modelPath, spec }) {
+  async gemma({ model, dtype, device = 'cpu', modelPath }) {
     let GemmaEmbedding
     try {
       ({ GemmaEmbedding } = await import('@kessler/gemma-embedding'))
@@ -140,7 +160,6 @@ const loaders = {
         for (const text of texts) out.push(Float32Array.from(await engine.embed(text)))
         return out
       },
-      format: spec?.prefixed ? prefixOf : null,
     }
   },
 
@@ -149,7 +168,7 @@ const loaders = {
    * The text backbone is 271M of the 740M; the feature-extraction pipeline
    * would load all of it, so this goes through AutoModel directly.
    */
-  async onnx({ model, dtype = 'q4', device = 'cpu', spec }) {
+  async onnx({ model, dtype = 'q4', device = 'cpu' }) {
     let AutoConfig, AutoModel, AutoTokenizer
     try {
       ({ AutoConfig, AutoModel, AutoTokenizer } = await import('@huggingface/transformers'))
@@ -170,12 +189,11 @@ const loaders = {
         }
         return out
       },
-      format: spec?.prefixed ? prefixOf : null,
     }
   },
 
   /** Anything with a feature-extraction head, which is most ONNX exports. */
-  async pipe({ model, dtype = 'q8', device = 'cpu', spec }) {
+  async pipe({ model, dtype = 'q8', device = 'cpu' }) {
     let pipeline
     try {
       ({ pipeline } = await import('@huggingface/transformers'))
@@ -192,7 +210,6 @@ const loaders = {
         }
         return out
       },
-      format: spec?.prefixed ? e5Prefix : null,
     }
   },
 }
@@ -201,16 +218,19 @@ const loaders = {
  * Build a provider. The model is fetched by the dependency, on first use, on
  * the machine that runs it — never at build time, never in this repository.
  */
-export async function createProvider({ model = DEFAULT_MODEL, loader, dim, dtype, device = 'cpu', modelPath } = {}) {
-  const spec = resolveSpec(model, { loader, dim })
+export async function createProvider({ model = DEFAULT_MODEL, loader, dim, dtype, device = 'cpu', modelPath, textOnly = false } = {}) {
+  const spec = resolveSpec(model, { loader, dim, textOnly })
   const load = loaders[spec.loader]
   if (!load) throw new KnowledgeError(`unknown loader: ${spec.loader}`, 400)
-  const engine = await load({ model, dtype, device, modelPath, spec: spec.spec })
+  const engine = await load({ model, dtype, device, modelPath })
+  const style = spec.spec?.prefix ?? null
   const cut = spec.dim || 0
   return {
     name: `${spec.loader}:${model}${cut ? `@${cut}` : ''}`,
+    model,
+    loader: spec.loader,
     dim: cut,
-    format: engine.format ?? null,
+    format: style ? (kind, payload) => prefixOf(kind, payload, style) : null,
     async embed(texts, { kind = 'document' } = {}) {
       const prepared = texts.map(text => (engine.format ? engine.format(kind, typeof text === 'string' ? { text } : text) : (typeof text === 'string' ? text : text.text)))
       const vectors = await engine.run(prepared)

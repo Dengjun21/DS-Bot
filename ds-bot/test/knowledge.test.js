@@ -361,7 +361,31 @@ test('an unknown model is accepted as a feature-extraction checkpoint, but its s
   assert.equal(named.dim, 384)
 })
 
-test('a missing dependency is a 501 with an install line, not a crash', async () => {
+test('the default model loads through the simple pipeline, text-only through AutoModel', () => {
+  const plain = resolveSpec('onnx-community/embeddinggemma-2-ONNX')
+  assert.equal(plain.loader, 'pipe', 'the documented one-liner is the default')
+  assert.equal(plain.dim, 768)
+  const textOnly = resolveSpec('onnx-community/embeddinggemma-2-ONNX', { textOnly: true })
+  assert.equal(textOnly.loader, 'onnx', '271M instead of 740M')
+  const truncated = resolveSpec('onnx-community/embeddinggemma-2-ONNX', { dim: 256 })
+  assert.equal(truncated.dim, 256)
+})
+
+test('each model is formatted with its own prefixes', () => {
+  assert.equal(prefixOf('query', { text: 'q' }, 'e5'), 'query: q')
+  assert.equal(prefixOf('document', { text: 'd' }, 'e5'), 'passage: d')
+  assert.match(prefixOf('document', { text: 'd', title: 'T' }, 'gemma2'), /^title: T \| text: d$/)
+  assert.equal(prefixOf('query', { text: 'q' }, null), 'q')
+})
+
+test('a missing dependency is a 501 with an install line, not a crash', async (t) => {
+  let installed = true
+  try {
+    await import('@huggingface/transformers')
+  } catch {
+    installed = false
+  }
+  if (installed) return t.skip('@huggingface/transformers is installed here')
   await assert.rejects(() => createProvider({ model: 'onnx-community/embeddinggemma-2-ONNX' }), (error) => {
     assert.equal(error.status, 501)
     assert.match(error.message, /npm install @huggingface\/transformers/)
