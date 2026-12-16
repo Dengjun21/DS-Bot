@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SKIP_LOCAL_AGENT, SKIP_UNAVAILABLE, planModelChange, runModelChange, summarizeModelChange } from '../src/client/bot-model-batch.js'
+import { SKIP_LOCAL_AGENT, SKIP_UNAVAILABLE, botsWithExplicitModel, planModelChange, replacementSourceRefs, runModelChange, summarizeModelChange } from '../src/client/bot-model-batch.js'
 
 // #1502: one place to move several Bots to the same model. A Bot's run mode is its own
 // property, so a Bot on a local agent keeps it and is reported instead of being moved
@@ -11,6 +11,35 @@ const MODELS = [
   { ref: 'official/pro', name: 'Pro' },
 ]
 const bot = (id, model, extra = {}) => ({ id, name: id[0].toUpperCase() + id.slice(1), model, ...extra })
+
+test('replacement sources are unique saved DS Bot model picks, including stale refs', () => {
+  const bots = [
+    bot('writer', 'official/gone'),
+    bot('tester', 'official/gone'),
+    bot('inherited', undefined, { appliedModel: 'official/gone' }),
+    bot('local', 'local-claude-code/default'),
+    bot('reviewer', 'official/pro'),
+  ]
+  assert.deepEqual(replacementSourceRefs(bots), ['official/gone', 'official/pro'])
+  assert.deepEqual(botsWithExplicitModel(bots, 'official/gone').map(item => item.id), ['writer', 'tester'])
+  assert.deepEqual(botsWithExplicitModel(bots, 'local-claude-code/default'), [])
+})
+
+test('replacing a stale model ref updates only Bots explicitly set to it', async () => {
+  const bots = [
+    bot('writer', 'official/gone'),
+    bot('tester', 'official/gone'),
+    bot('inherited', undefined, { appliedModel: 'official/gone' }),
+    bot('already-new', 'official/flash'),
+  ]
+  const calls = []
+  const results = await runModelChange({
+    bots: botsWithExplicitModel(bots, 'official/gone'), ref: 'official/flash', models: MODELS,
+    updateBot: async (id, patch) => { calls.push([id, patch]) },
+  })
+  assert.deepEqual(calls, [['writer', { model: 'official/flash' }], ['tester', { model: 'official/flash' }]])
+  assert.deepEqual(results.map(entry => entry.status), ['updated', 'updated'])
+})
 
 test('every eligible Bot changes to the picked model', async () => {
   const calls = []

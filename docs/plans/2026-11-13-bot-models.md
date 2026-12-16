@@ -37,6 +37,13 @@ miss a Bot.
   group: the issue does not ask for it, and a filter can come later.
 - Retrying a failed Bot means selecting it again; no separate retry action.
 - The team default model (for new Bots) stays on the General page.
+- **Replace model** also lets the user move every Bot explicitly set to one source
+  model to a chosen target, without selecting the Bots individually. The source
+  list comes from saved Bot picks and includes refs no longer served, so an
+  outdated model can still be replaced. A Bot with no saved pick is left alone,
+  even if its last applied model matches; the team default is never changed by
+  this action. The target must be in DS Bot's current model catalog. It uses the
+  same one-at-a-time update and per-Bot result reporting as the selection flow.
 
 ## Out of scope
 

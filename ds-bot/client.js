@@ -2258,6 +2258,12 @@ var init_zh = __esm({
       "Failed": "失败",
       "Bot models": "Bot 模型",
       "Change several Bots": "批量更换 Bot 模型",
+      "Replace model": "替换模型",
+      "From model": "源模型",
+      "To model": "目标模型",
+      "Replace {count} Bots": "替换 {count} 个 Bot",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "只会更改明确设置为源模型的 Bot。新 Bot 的默认模型仍在「常规」设置中。",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "选择源模型和替换模型，再点「替换」即可更新所有设置为该模型的 Bot。",
       "{selected} of {total} selected": "已选 {selected} / {total}",
       "Bots on a local agent keep their own model.": "跑在本地 Agent 上的 Bot 保持自己的模型。",
       "Select all": "全选",
@@ -5964,6 +5970,12 @@ var init_ja = __esm({
       "Couldn't reach the speech service": "音声認識サービスに接続できません",
       "Bot models": "Bot モデル",
       "Change several Bots": "複数の Bot をまとめて変更",
+      "Replace model": "モデルを置換",
+      "From model": "置換元モデル",
+      "To model": "置換先モデル",
+      "Replace {count} Bots": "Bot {count} 件を置き換え",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "変更されるのは、元のモデルを明示的に設定した Bot だけです。新しい Bot の既定モデルは「一般」にあります。",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "置換元モデルと置換先を選び、「置換」をクリックすると、そのモデルが設定されたすべての Bot を更新できます。",
       "{selected} of {total} selected": "{total} 件中 {selected} 件を選択",
       "Bots on a local agent keep their own model.": "ローカル Agent で動く Bot は自分のモデルのままです。",
       "Select all": "すべて選択",
@@ -10003,6 +10015,12 @@ var init_ko = __esm({
       "Couldn't reach the speech service": "음성 인식 서비스에 연결할 수 없습니다",
       "Bot models": "Bot 모델",
       "Change several Bots": "여러 Bot 모델 한 번에 변경",
+      "Replace model": "모델 바꾸기",
+      "From model": "원본 모델",
+      "To model": "대상 모델",
+      "Replace {count} Bots": "Bot {count}개 교체",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "원본 모델을 명시적으로 설정한 Bot만 변경됩니다. 새 Bot의 기본 모델은 일반 설정에서 유지됩니다.",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "원본 모델과 대체 모델을 선택한 다음 '교체'를 누르면 해당 모델로 설정된 모든 Bot이 업데이트됩니다.",
       "{selected} of {total} selected": "{total}개 중 {selected}개 선택됨",
       "Bots on a local agent keep their own model.": "로컬 에이전트에서 실행되는 Bot은 자체 모델을 유지합니다.",
       "Select all": "모두 선택",
@@ -14043,6 +14061,12 @@ var init_es = __esm({
       "Couldn't reach the speech service": "No se pudo conectar con el servicio de voz",
       "Bot models": "Modelos de los Bots",
       "Change several Bots": "Cambiar varios Bots",
+      "Replace model": "Reemplazar modelo",
+      "From model": "Modelo de origen",
+      "To model": "Modelo de destino",
+      "Replace {count} Bots": "Reemplazar {count} Bots",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "Solo cambian los Bots configurados explícitamente con el modelo de origen. El modelo predeterminado de los Bots nuevos sigue en General.",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "Elige el modelo de origen y el nuevo; pulsa «Reemplazar» para actualizar todos los Bots configurados con ese modelo.",
       "{selected} of {total} selected": "{selected} de {total} seleccionados",
       "Bots on a local agent keep their own model.": "Los Bots en un agente local mantienen su propio modelo.",
       "Select all": "Seleccionar todos",
@@ -18039,6 +18063,12 @@ var init_fr = __esm({
       "Couldn't reach the speech service": "Impossible de joindre le service vocal",
       "Bot models": "Modèles des Bots",
       "Change several Bots": "Changer plusieurs Bots",
+      "Replace model": "Remplacer un modèle",
+      "From model": "Modèle source",
+      "To model": "Nouveau modèle",
+      "Replace {count} Bots": "Remplacer {count} Bots",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "Seuls les Bots explicitement configurés sur le modèle source seront modifiés. Le modèle par défaut des nouveaux Bots reste dans Général.",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "Choisissez le modèle source et le modèle cible, puis cliquez sur « Remplacer » pour mettre à jour tous les Bots qui utilisent ce modèle.",
       "{selected} of {total} selected": "{selected} sur {total} sélectionnés",
       "Bots on a local agent keep their own model.": "Les Bots sur un agent local gardent leur propre modèle.",
       "Select all": "Tout sélectionner",
@@ -22078,6 +22108,12 @@ var init_de = __esm({
       "Couldn't reach the speech service": "Sprachdienst nicht erreichbar",
       "Bot models": "Bot-Modelle",
       "Change several Bots": "Mehrere Bots ändern",
+      "Replace model": "Modell ersetzen",
+      "From model": "Quellmodell",
+      "To model": "Zielmodell",
+      "Replace {count} Bots": "{count} Bots ersetzen",
+      "Only Bots explicitly set to the source model change. The default for new Bots stays in General.": "Geändert werden nur Bots, die ausdrücklich auf das Quellmodell eingestellt sind. Das Standardmodell für neue Bots bleibt unter Allgemein.",
+      "Choose a source model and its replacement, then click Replace to update every Bot set to it.": "Wähle das Quell- und Zielmodell und klicke auf „Ersetzen“, um alle Bots mit diesem Modell umzustellen.",
       "{selected} of {total} selected": "{selected} von {total} ausgewählt",
       "Bots on a local agent keep their own model.": "Bots auf einem lokalen Agent behalten ihr eigenes Modell.",
       "Select all": "Alle auswählen",
@@ -57579,6 +57615,7 @@ var SECTION_TOURS = {
     { target: "provider-add", title: "Add a provider", cue: "Click here to add a known provider or a custom OpenAI, Anthropic, or Gemini endpoint." }
   ],
   "bot-models": [
+    { target: "bm-replace", title: "Replace model", cue: "Choose a source model and its replacement, then click Replace to update every Bot set to it." },
     { target: "bm-list", title: "Select Bots", cue: "Check the Bots whose model you want to switch together." },
     { target: "bm-bar", title: "Choose a model", cue: 'Click "Select all" or pick a model here to apply it in one click.' }
   ],
@@ -59623,6 +59660,18 @@ function ApiPage({ roster, actions, Section: Section2, Row: Row4 }) {
 var SKIP_LOCAL_AGENT = "local-agent";
 var SKIP_UNAVAILABLE = "unavailable";
 var modelRefOf = (bot) => bot?.model ?? bot?.appliedModel;
+function replacementSourceRefs(bots) {
+  const refs = /* @__PURE__ */ new Set();
+  for (const bot of bots ?? []) {
+    const ref = bot?.model;
+    if (typeof ref === "string" && ref !== "" && !isLocalRoute(ref)) refs.add(ref);
+  }
+  return [...refs];
+}
+function botsWithExplicitModel(bots, ref) {
+  if (typeof ref !== "string" || ref === "" || isLocalRoute(ref)) return [];
+  return (bots ?? []).filter((bot) => bot?.model === ref);
+}
 function planModelChange(bots, ref, models2) {
   const served = (models2 ?? []).some((model) => model.ref === ref);
   return (bots ?? []).map((bot) => {
@@ -59671,6 +59720,11 @@ var modelName = (entry, catalog) => {
   const twin = catalog.some((other) => other.ref !== entry.ref && (other.name ?? other.ref) === name);
   return twin ? `${name} · ${entry.providerName ?? entry.ref.split("/")[0]}` : name;
 };
+var replacementSourceLabel = (ref, catalog = []) => {
+  const sourceCatalog = catalog.filter((model) => !isLocalRoute(model.ref));
+  const entry = sourceCatalog.find((model) => model.ref === ref);
+  return entry ? `${modelName(entry, sourceCatalog)} · ${ref}` : t("{model} (not available)", { model: ref });
+};
 var resultLine = (entry) => {
   if (entry.status === "updated") return t("Changed");
   if (entry.status === "unchanged") return t("Already on this model");
@@ -59690,10 +59744,15 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
   const bots = roster.bots ?? [];
   const [selected, setSelected] = (0, import_react52.useState)(() => /* @__PURE__ */ new Set());
   const [target, setTarget] = (0, import_react52.useState)(void 0);
+  const [sourceModel, setSourceModel] = (0, import_react52.useState)("");
+  const [replacementTarget, setReplacementTarget] = (0, import_react52.useState)(void 0);
   const [results, setResults] = (0, import_react52.useState)(null);
   const [busy, setBusy] = (0, import_react52.useState)(false);
   const eligible = bots.filter((bot) => !isLocalRoute(modelRefOf(bot)));
   const hasLocal = eligible.length < bots.length;
+  const catalog = roster.models ?? [];
+  const sourceRefs = replacementSourceRefs(bots);
+  const replacementBots = botsWithExplicitModel(bots, sourceModel);
   const resultsById = new Map((results ?? []).map((entry) => [entry.id, entry]));
   const toggle = (id) => {
     if (busy || readOnly) return;
@@ -59715,9 +59774,18 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
     if (chosen.length === 0) return;
     setTarget(ref);
     setBusy(true);
-    void runModelChange({ bots: chosen, ref, models: roster.models, updateBot: actions.updateBot }).then((out) => {
+    void runModelChange({ bots: chosen, ref, models: catalog, updateBot: actions.updateBot }).then((out) => {
       setResults(out);
       setSelected(/* @__PURE__ */ new Set());
+    }).finally(() => setBusy(false));
+  };
+  const replace = () => {
+    if (busy || readOnly || !sourceModel || !replacementTarget || sourceModel === replacementTarget || replacementBots.length === 0) return;
+    setBusy(true);
+    void runModelChange({ bots: replacementBots, ref: replacementTarget, models: catalog, updateBot: actions.updateBot }).then((out) => {
+      setResults(out);
+      setSelected(/* @__PURE__ */ new Set());
+      setSourceModel("");
     }).finally(() => setBusy(false));
   };
   const picker = (0, import_react52.createElement)(ModelMenu, {
@@ -59747,6 +59815,58 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
         } }, t("Switch"))
       )
     ) : null,
+    (0, import_react52.createElement)(
+      "div",
+      { className: "bt-set-row bt-bm-replace", "data-tour": "bm-replace" },
+      (0, import_react52.createElement)(
+        "span",
+        { className: "bt-set-copy bt-bm-replace-copy" },
+        (0, import_react52.createElement)("span", null, t("Replace model")),
+        (0, import_react52.createElement)("span", { className: "bt-set-hint" }, t("Only Bots explicitly set to the source model change. The default for new Bots stays in General."))
+      ),
+      (0, import_react52.createElement)(
+        "div",
+        { className: "bt-set-control bt-bm-replace-controls" },
+        (0, import_react52.createElement)(
+          "label",
+          { className: "bt-bm-field" },
+          (0, import_react52.createElement)("span", null, t("From model")),
+          (0, import_react52.createElement)(
+            "select",
+            {
+              className: "bt-select bt-bm-replace-select",
+              value: sourceModel,
+              "aria-label": t("From model"),
+              disabled: readOnly || busy || sourceRefs.length === 0,
+              onChange: (event) => setSourceModel(event.target.value)
+            },
+            (0, import_react52.createElement)("option", { value: "" }, t("Choose a model")),
+            sourceRefs.map((ref) => (0, import_react52.createElement)("option", { key: ref, value: ref }, replacementSourceLabel(ref, catalog)))
+          )
+        ),
+        (0, import_react52.createElement)(
+          "div",
+          { className: "bt-bm-field bt-bm-target-field", role: "group", "aria-label": t("To model") },
+          (0, import_react52.createElement)("span", { "aria-hidden": true }, t("To model")),
+          (0, import_react52.createElement)(ModelMenu, {
+            bot: { id: "model-replacement", name: t("To model"), model: replacementTarget },
+            roster,
+            actions,
+            run: run2,
+            wide: true,
+            withEfforts: false,
+            disabled: readOnly || busy,
+            onPick: setReplacementTarget
+          })
+        ),
+        (0, import_react52.createElement)("button", {
+          type: "button",
+          className: "bt-send bt-soft-sm",
+          disabled: readOnly || busy || replacementBots.length === 0 || !replacementTarget || sourceModel === replacementTarget,
+          onClick: replace
+        }, t("Replace {count} Bots", { count: replacementBots.length }))
+      )
+    ),
     (0, import_react52.createElement)(
       "div",
       { className: "bt-set-row bt-bm-bar", "data-tour": "bm-bar" },
@@ -59810,6 +59930,15 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
   );
 }
 var BOT_MODELS_CSS = `
+.bt-bm-replace{flex-wrap:wrap;align-items:flex-start}
+.bt-bm-replace-copy{flex:1 1 100%}
+.bt-bm-replace-controls{flex:1 1 100%;max-width:100%;align-items:flex-end;justify-content:flex-start;flex-wrap:wrap}
+.bt-bm-field{display:flex;flex:1 1 220px;flex-direction:column;gap:4px;min-width:0}
+.bt-bm-field>span{font-size:11px;line-height:14px;font-weight:500;color:var(--bt-ink-3)}
+.bt-bm-replace-select{width:100%;min-width:0}
+.bt-bm-target-field>.bt-model-trigger[data-wide]{width:100%;max-width:340px;min-width:0}
+.bt-bm-replace-controls>.bt-send{flex:none}
+@container (max-width:440px){.bt-bm-replace-controls{align-items:stretch}.bt-bm-target-field>.bt-model-trigger[data-wide]{width:100%;max-width:100%}.bt-bm-replace-controls>.bt-send{align-self:flex-start}}
 .bt-bm-bar{flex-wrap:wrap}
 .bt-bm-actions{flex-wrap:wrap;justify-content:flex-end}
 .bt-bm-row{cursor:pointer;gap:10px}

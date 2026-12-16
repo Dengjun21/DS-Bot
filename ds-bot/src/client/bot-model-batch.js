@@ -9,6 +9,22 @@ export const SKIP_UNAVAILABLE = 'unavailable'
 // What a Bot runs on: its pick, else the model it last ran on.
 export const modelRefOf = bot => bot?.model ?? bot?.appliedModel
 
+// Replacement is deliberately based on saved picks, not the last applied model or the
+// team's default, so Bots that inherit a model keep inheriting it.
+export function replacementSourceRefs(bots) {
+  const refs = new Set()
+  for (const bot of bots ?? []) {
+    const ref = bot?.model
+    if (typeof ref === 'string' && ref !== '' && !isLocalRoute(ref)) refs.add(ref)
+  }
+  return [...refs]
+}
+
+export function botsWithExplicitModel(bots, ref) {
+  if (typeof ref !== 'string' || ref === '' || isLocalRoute(ref)) return []
+  return (bots ?? []).filter(bot => bot?.model === ref)
+}
+
 // One entry per Bot. `keep` means it already runs on the target, `skip` means a rule
 // leaves it alone, and `change` is what the user asked for.
 export function planModelChange(bots, ref, models) {

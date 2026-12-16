@@ -47,6 +47,7 @@ const SECTION_TOURS = {
     { target: 'provider-add', title: 'Add a provider', cue: 'Click here to add a known provider or a custom OpenAI, Anthropic, or Gemini endpoint.' },
   ],
   'bot-models': [
+    { target: 'bm-replace', title: 'Replace model', cue: 'Choose a source model and its replacement, then click Replace to update every Bot set to it.' },
     { target: 'bm-list', title: 'Select Bots', cue: 'Check the Bots whose model you want to switch together.' },
     { target: 'bm-bar', title: 'Choose a model', cue: 'Click "Select all" or pick a model here to apply it in one click.' },
   ],
