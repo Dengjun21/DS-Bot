@@ -94,12 +94,13 @@ function dockModel(sessionId, roster, work, computer) {
     if (busy.length === 0) return null
     const { waiting, doing } = summaryText(busy)
     const hasRoomApproval = roomApprovals(room, work, computer, roster).length > 0
-    // A capsule reading "Chief · Reading foo.ts…" is the run itself: it opens the steps.
+    const workers = busy.filter(item => item.state === 'work')
+    // A capsule reading "Chief · Reading foo.ts…" is the run itself when one member works.
+    // With several workers, open the roster so the user can choose the member's own work row.
     // An approval still comes first, since it waits on an answer only the user can give.
-    const worker = busy.find(item => item.state === 'work')
     return {
       open: hasRoomApproval ? { approval: room.id, details: room.id }
-        : worker ? { watch: { roomId: room.id, botId: worker.id } }
+        : workers.length === 1 ? { watch: { roomId: room.id, botId: workers[0].id } }
           : { details: room.id },
       faces: busy.slice(0, FACES_MAX).map(entry => ({ id: entry.id, ask: entry.state === 'ask', state: workState(entry.doing) })),
       waiting, doing,
