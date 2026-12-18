@@ -158,6 +158,37 @@ test('one capsule names who works and opens that member\'s run', () => {
   })
 })
 
+test('the capsule opens the group roster when several Bots work so the user can choose one', () => {
+  const work = {
+    bots: {},
+    rooms: { r1: [
+      { botId: 'a', since: 1, tool: 'read' },
+      { botId: 'b', since: 1, tool: 'edit' },
+      { botId: 'd', since: 1, speaking: true },
+    ] },
+    approvals: [],
+  }
+  assert.deepEqual(plain(dock('r1', work)), {
+    label: 'Anvil · Opening a file… +1',
+    calls: [['details', 'r1']],
+  })
+})
+
+test('a member work line opens that member\'s own watch', () => {
+  const calls = []
+  const bot = team.byId.b
+  const room = team.roomsById.r1
+  const button = MemberState({
+    entry: { state: 'work', doing: { roomId: 'r1', tool: 'edit', since: 1 } },
+    bot,
+    room,
+    onWatch: () => calls.push([room.id, bot.id]),
+  })
+  assert.equal(button.type, 'button')
+  button.props.onClick()
+  assert.deepEqual(calls, [['r1', 'b']])
+})
+
 test('an approval the user can answer still comes first on the capsule', () => {
   const work = { bots: {}, rooms: { r1: [{ botId: 'a', since: 1, tool: 'write' }] }, approvals: [{ botId: 'a', roomId: 'r1', answerable: true, at: 1 }] }
   const calls = []

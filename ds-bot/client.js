@@ -77054,9 +77054,9 @@ function dockModel(sessionId, roster, work, computer) {
     if (busy.length === 0) return null;
     const { waiting, doing } = summaryText(busy);
     const hasRoomApproval = roomApprovals(room2, work, computer, roster).length > 0;
-    const worker = busy.find((item) => item.state === "work");
+    const workers = busy.filter((item) => item.state === "work");
     return {
-      open: hasRoomApproval ? { approval: room2.id, details: room2.id } : worker ? { watch: { roomId: room2.id, botId: worker.id } } : { details: room2.id },
+      open: hasRoomApproval ? { approval: room2.id, details: room2.id } : workers.length === 1 ? { watch: { roomId: room2.id, botId: workers[0].id } } : { details: room2.id },
       faces: busy.slice(0, FACES_MAX2).map((entry) => ({ id: entry.id, ask: entry.state === "ask", state: workState(entry.doing) })),
       waiting,
       doing
