@@ -1,6 +1,6 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react'
 import { isMainOf } from './sources.js'
-import { PlusIcon, ChevronRightIcon, PencilIcon } from './icons.js'
+import { CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon } from './icons.js'
 import { AdminStar, BotAvatar, BotMark, RoomAvatar } from './mark.js'
 import { AvatarEditor, Card, Row, InlineText, SwitchRow } from './bot-settings.js'
 import { Segmented, useLinger } from './motion.js'
@@ -73,6 +73,8 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const [editorShown, editorLeaving] = useLinger(editing && !readOnly, 120)
   const closeEditor = useCallback(() => setEditing(false), [])
   const [adding, setAdding] = useState(false)
+  const [addSelection, setAddSelection] = useState(() => new Set())
+  const [addingBusy, setAddingBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!confirming) return undefined
@@ -81,11 +83,41 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   }, [confirming])
   const members = room.members.map(id => roster.byId[id]).filter(Boolean)
   const outside = roster.bots.filter(bot => !room.members.includes(bot.id))
+  const selectedAdds = outside.filter(bot => addSelection.has(bot.id)).map(bot => bot.id)
   const admin = roster.byId[room.admin]
   const mode = shownMode(room, roster)
   const modeHint = ROOM_MODES.find(([id]) => id === mode)?.[2] ?? ''
   const update = patch => (readOnly ? undefined : run(actions.updateRoom(room.id, patch)))
   const openBot = (id) => { actions.closeSettings(); actions.openSession(id) }
+  const toggleAdd = id => setAddSelection(current => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  const startAdding = () => {
+    if (readOnly || addingBusy) return
+    setAddSelection(new Set())
+    setAdding(true)
+  }
+  const cancelAdding = () => {
+    if (addingBusy) return
+    setAddSelection(new Set())
+    setAdding(false)
+  }
+  const addSelected = async () => {
+    if (readOnly || addingBusy || selectedAdds.length === 0) return
+    setAddingBusy(true)
+    try {
+      const done = await update({ add: selectedAdds })
+      if (done !== false) {
+        setAddSelection(new Set())
+        setAdding(false)
+      }
+    } finally {
+      setAddingBusy(false)
+    }
+  }
   const remove = () => {
     if (readOnly) return
     if (!confirming) { setConfirming(true); return }
@@ -141,13 +173,25 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
           members.length > 2 ? h('button', { type: 'button', className: 'bt-x', disabled: readOnly, 'aria-label': t('Remove {name} from the group', { name: member.name }), title: t('Remove from group'), onClick: () => update({ remove: [member.id] }) }, '×') : null)
       }),
       adding && !readOnly
-        ? [...outside.map(bot => h('button', { key: bot.id, type: 'button', className: 'bt-set-row bt-bs-row bt-gs-pick', onClick: () => { setAdding(false); void update({ add: [bot.id] }) } },
-            h(BotMark, { bot, size: 22 }),
-            h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, bot.name)),
-            h('span', { className: 'bt-set-hint' }, t('Add')))),
-          h('button', { key: 'cancel', type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', onClick: () => setAdding(false) }, t('Cancel'))]
+        ? [
+          h('div', { key: 'picks', className: 'bt-gs-add-picks', role: 'group', 'aria-label': t('Select Bots') },
+            outside.map(bot => {
+              const selected = addSelection.has(bot.id)
+              return h('button', {
+                key: bot.id, type: 'button', role: 'checkbox', className: 'bt-set-row bt-bs-row bt-gs-pick',
+                'aria-checked': selected, disabled: addingBusy, onClick: () => toggleAdd(bot.id),
+              },
+              h(BotMark, { bot, size: 22 }),
+              h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, bot.name)),
+              h('span', { className: 'bt-gs-pick-mark', 'aria-hidden': true }, selected ? h(CheckIcon) : h(PlusIcon)))
+            })),
+          h('div', { key: 'actions', className: 'bt-set-row bt-bs-row bt-gs-add-actions' },
+            h('span', { className: 'bt-set-hint', 'aria-live': 'polite' }, t('{count} selected', { count: selectedAdds.length })),
+            h('div', { className: 'bt-gs-add-buttons' },
+              h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: addingBusy, onClick: cancelAdding }, t('Cancel')),
+              h('button', { type: 'button', className: 'bt-send bt-soft-sm bt-gs-add-submit', disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t('Add'))))]
         : outside.length > 0
-          ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly, onClick: () => { if (!readOnly) setAdding(true) } }, h(PlusIcon), t('Add member'))
+          ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly, onClick: startAdding }, h(PlusIcon), t('Add member'))
           : null,
       h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' },
         // The host checks for two members on every change, even a rename.
@@ -220,7 +264,16 @@ export const GROUP_SETTINGS_CSS = `
 .bt-gs-who .bt-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-gs-who:hover .bt-row-title{text-decoration:underline;text-underline-offset:2px}
 .bt-gs-add{gap:8px;color:var(--bt-ink-2)}
-.bt-gs-pick{gap:10px;animation:bt-rise .16s ease-out}
+.bt-gs-add-picks{display:flex;flex-direction:column;gap:2px}
+.bt-gs-pick{gap:10px;width:100%;text-align:left;cursor:pointer;animation:bt-rise .16s ease-out}
+.bt-gs-pick[aria-checked=true]{background:var(--bt-active);border-color:var(--bt-line-2);color:var(--bt-ink)}
+.bt-gs-pick:disabled{cursor:default;opacity:.7}
+.bt-gs-pick-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;color:var(--bt-ink-3)}
+.bt-gs-pick[aria-checked=true] .bt-gs-pick-mark{color:var(--bt-accent)}
+.bt-gs-pick-mark svg{width:14px;height:14px}
+.bt-gs-add-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bt-gs-add-actions>.bt-set-hint{flex:1;min-width:110px}
+.bt-gs-add-buttons{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .bt-bs-stack .bt-seg{align-self:stretch}
 .bt-gt{display:flex;flex-direction:column;gap:4px}
 .bt-gt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}

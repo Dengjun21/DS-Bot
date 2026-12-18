@@ -62331,6 +62331,8 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const [editorShown, editorLeaving] = useLinger(editing && !readOnly, 120);
   const closeEditor = (0, import_react59.useCallback)(() => setEditing(false), []);
   const [adding, setAdding] = (0, import_react59.useState)(false);
+  const [addSelection, setAddSelection] = (0, import_react59.useState)(() => /* @__PURE__ */ new Set());
+  const [addingBusy, setAddingBusy] = (0, import_react59.useState)(false);
   const [confirming, setConfirming] = (0, import_react59.useState)(false);
   (0, import_react59.useEffect)(() => {
     if (!confirming) return void 0;
@@ -62339,6 +62341,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   }, [confirming]);
   const members = room2.members.map((id) => roster.byId[id]).filter(Boolean);
   const outside = roster.bots.filter((bot) => !room2.members.includes(bot.id));
+  const selectedAdds = outside.filter((bot) => addSelection.has(bot.id)).map((bot) => bot.id);
   const admin = roster.byId[room2.admin];
   const mode = shownMode(room2, roster);
   const modeHint = ROOM_MODES.find(([id]) => id === mode)?.[2] ?? "";
@@ -62346,6 +62349,35 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const openBot = (id) => {
     actions.closeSettings();
     actions.openSession(id);
+  };
+  const toggleAdd = (id) => setAddSelection((current2) => {
+    const next = new Set(current2);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const startAdding = () => {
+    if (readOnly || addingBusy) return;
+    setAddSelection(/* @__PURE__ */ new Set());
+    setAdding(true);
+  };
+  const cancelAdding = () => {
+    if (addingBusy) return;
+    setAddSelection(/* @__PURE__ */ new Set());
+    setAdding(false);
+  };
+  const addSelected = async () => {
+    if (readOnly || addingBusy || selectedAdds.length === 0) return;
+    setAddingBusy(true);
+    try {
+      const done = await update({ add: selectedAdds });
+      if (done !== false) {
+        setAddSelection(/* @__PURE__ */ new Set());
+        setAdding(false);
+      }
+    } finally {
+      setAddingBusy(false);
+    }
   };
   const remove = () => {
     if (readOnly) return;
@@ -62452,20 +62484,40 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         );
       }),
       adding && !readOnly ? [
-        ...outside.map((bot) => (0, import_react59.createElement)(
-          "button",
-          { key: bot.id, type: "button", className: "bt-set-row bt-bs-row bt-gs-pick", onClick: () => {
-            setAdding(false);
-            void update({ add: [bot.id] });
-          } },
-          (0, import_react59.createElement)(BotMark, { bot, size: 22 }),
-          (0, import_react59.createElement)("span", { className: "bt-set-copy" }, (0, import_react59.createElement)("span", { className: "bt-bs-label" }, bot.name)),
-          (0, import_react59.createElement)("span", { className: "bt-set-hint" }, t("Add"))
-        )),
-        (0, import_react59.createElement)("button", { key: "cancel", type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => setAdding(false) }, t("Cancel"))
-      ] : outside.length > 0 ? (0, import_react59.createElement)("button", { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", disabled: readOnly, onClick: () => {
-        if (!readOnly) setAdding(true);
-      } }, (0, import_react59.createElement)(PlusIcon), t("Add member")) : null,
+        (0, import_react59.createElement)(
+          "div",
+          { key: "picks", className: "bt-gs-add-picks", role: "group", "aria-label": t("Select Bots") },
+          outside.map((bot) => {
+            const selected = addSelection.has(bot.id);
+            return (0, import_react59.createElement)(
+              "button",
+              {
+                key: bot.id,
+                type: "button",
+                role: "checkbox",
+                className: "bt-set-row bt-bs-row bt-gs-pick",
+                "aria-checked": selected,
+                disabled: addingBusy,
+                onClick: () => toggleAdd(bot.id)
+              },
+              (0, import_react59.createElement)(BotMark, { bot, size: 22 }),
+              (0, import_react59.createElement)("span", { className: "bt-set-copy" }, (0, import_react59.createElement)("span", { className: "bt-bs-label" }, bot.name)),
+              (0, import_react59.createElement)("span", { className: "bt-gs-pick-mark", "aria-hidden": true }, selected ? (0, import_react59.createElement)(CheckIcon) : (0, import_react59.createElement)(PlusIcon))
+            );
+          })
+        ),
+        (0, import_react59.createElement)(
+          "div",
+          { key: "actions", className: "bt-set-row bt-bs-row bt-gs-add-actions" },
+          (0, import_react59.createElement)("span", { className: "bt-set-hint", "aria-live": "polite" }, t("{count} selected", { count: selectedAdds.length })),
+          (0, import_react59.createElement)(
+            "div",
+            { className: "bt-gs-add-buttons" },
+            (0, import_react59.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: addingBusy, onClick: cancelAdding }, t("Cancel")),
+            (0, import_react59.createElement)("button", { type: "button", className: "bt-send bt-soft-sm bt-gs-add-submit", disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t("Add"))
+          )
+        )
+      ] : outside.length > 0 ? (0, import_react59.createElement)("button", { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", disabled: readOnly, onClick: startAdding }, (0, import_react59.createElement)(PlusIcon), t("Add member")) : null,
       (0, import_react59.createElement)("div", { className: "bt-set-row bt-gs-note" }, (0, import_react59.createElement)(
         "span",
         { className: "bt-set-hint" },
@@ -62579,7 +62631,16 @@ var GROUP_SETTINGS_CSS = `
 .bt-gs-who .bt-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-gs-who:hover .bt-row-title{text-decoration:underline;text-underline-offset:2px}
 .bt-gs-add{gap:8px;color:var(--bt-ink-2)}
-.bt-gs-pick{gap:10px;animation:bt-rise .16s ease-out}
+.bt-gs-add-picks{display:flex;flex-direction:column;gap:2px}
+.bt-gs-pick{gap:10px;width:100%;text-align:left;cursor:pointer;animation:bt-rise .16s ease-out}
+.bt-gs-pick[aria-checked=true]{background:var(--bt-active);border-color:var(--bt-line-2);color:var(--bt-ink)}
+.bt-gs-pick:disabled{cursor:default;opacity:.7}
+.bt-gs-pick-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;color:var(--bt-ink-3)}
+.bt-gs-pick[aria-checked=true] .bt-gs-pick-mark{color:var(--bt-accent)}
+.bt-gs-pick-mark svg{width:14px;height:14px}
+.bt-gs-add-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bt-gs-add-actions>.bt-set-hint{flex:1;min-width:110px}
+.bt-gs-add-buttons{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .bt-bs-stack .bt-seg{align-self:stretch}
 .bt-gt{display:flex;flex-direction:column;gap:4px}
 .bt-gt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
