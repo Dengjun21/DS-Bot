@@ -305,6 +305,56 @@ test('group settings distinguish user mentions from admin assignments', async ()
   })
 })
 
+test('group settings add several selected Bots in one update', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const calls = []
+    const bots = [...baseRoster.bots, { id: 'editor', name: 'Editor' }, { id: 'reviewer', name: 'Reviewer' }]
+    const room = { ...baseRoster.rooms[0], members: ['chief', 'writer'], admin: 'chief', mode: 'admin', notice: '' }
+    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(bot => [bot.id, bot])), rooms: [room], roomsById: { r1: room } }
+    const actions = {
+      updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() },
+      setFlags: () => Promise.resolve(),
+    }
+    const render = () => harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster, actions, run: promise => Promise.resolve(promise).then(() => true, () => false),
+    }))
+    try {
+      let tree = render()
+      findAll(tree, node => node.type === 'button' && textOf(node) === 'Add member')[0].props.onClick()
+      tree = render()
+      const candidates = () => findAll(tree, node => node.type === 'button' && node.props?.role === 'checkbox' && node.props?.className === 'bt-set-row bt-bs-row bt-gs-pick')
+      const editor = candidates().find(node => textOf(node).includes('Editor'))
+      const reviewer = candidates().find(node => textOf(node).includes('Reviewer'))
+      assert.ok(editor)
+      assert.ok(reviewer)
+      editor.props.onClick()
+      tree = render()
+      assert.equal(candidates().find(node => textOf(node).includes('Editor')).props['aria-checked'], true)
+      assert.deepEqual(calls, [], 'selecting a Bot does not add it immediately')
+      candidates().find(node => textOf(node).includes('Reviewer')).props.onClick()
+      tree = render()
+      assert.equal(candidates().find(node => textOf(node).includes('Reviewer')).props['aria-checked'], true)
+      assert.deepEqual(calls, [], 'all chosen Bots wait for one confirmation')
+      const add = findAll(tree, node => node.type === 'button' && node.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0]
+      assert.equal(add.props.disabled, false)
+      await add.props.onClick()
+      assert.deepEqual(calls, [['r1', { add: ['editor', 'reviewer'] }]])
+      tree = render()
+      assert.equal(findAll(tree, node => node.props?.role === 'checkbox' && node.props?.className === 'bt-set-row bt-bs-row bt-gs-pick').length, 0)
+      assert.ok(findAll(tree, node => node.type === 'button' && textOf(node) === 'Add member').length > 0)
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
 test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {
