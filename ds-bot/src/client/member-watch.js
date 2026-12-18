@@ -9,7 +9,8 @@ import { t } from './i18n.js'
 // the same way a run you open shows what it did. The Session stays hidden and read-only:
 // this pane never writes a message into a member's work.
 const SHEET_EXIT_MS = 220
-const POLL_MS = 1500
+const POLL_MS = 500
+const POLL_IDLE_MS = 3000
 const POLL_HIDDEN_MS = 6000
 const EMPTY_STEPS = []
 
@@ -20,7 +21,7 @@ const phraseOf = (step) => step.kind === 'note' || step.kind === 'thought'
   ? step.text
   : workPhrase({ tool: step.name, ...(step.target === undefined ? {} : { target: step.target }) })
 
-const stateOf = (step) => step.kind === 'note' ? 'thinking' : toolState(step.name ?? '')
+const stateOf = (step) => step.kind === 'note' || step.kind === 'thought' ? 'thinking' : toolState(step.name ?? '')
 
 const msLabel = (ms) => (ms === undefined ? null : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`)
 
@@ -50,17 +51,27 @@ export function MemberWatchDialog({ target, paneLeft, roster, actions }) {
   const botId = target?.botId
   const [trace, setTrace] = useState(null)
   const [leaving, setLeaving] = useState(false)
+  const [stopping, setStopping] = useState(false)
   const log = useRef(null)
   const atEnd = useRef(true)
   const steps = trace?.steps ?? EMPTY_STEPS
+  const working = trace?.working === true
   // Follow the newest step while the work runs, unless the user scrolled back to read.
   useLayoutEffect(() => {
     if (atEnd.current && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [steps.length, trace?.working])
+  }, [steps, trace?.working])
   const close = () => {
     if (leaving) return
     setLeaving(true)
     setTimeout(() => (actions.closeMemberWatch ?? actions.closeOverlay)?.(), SHEET_EXIT_MS)
+  }
+  const stopWork = () => {
+    if (stopping || working === false || typeof actions.stopMemberWork !== 'function') return
+    setStopping(true)
+    void Promise.resolve()
+      .then(() => actions.stopMemberWork(roomId, botId))
+      .catch(error => actions.reportError?.(error, 'stop'))
+      .finally(() => setStopping(false))
   }
   useEscape(close)
   useEffect(() => {
@@ -80,8 +91,8 @@ export function MemberWatchDialog({ target, paneLeft, roster, actions }) {
       // should show up without the user reopening the pane.
       const key = JSON.stringify(result ?? null)
       if (key !== seen) { seen = key; setTrace(result ?? null) }
-      const slow = document.hidden || result?.working !== true
-      timer = setTimeout(load, slow ? (document.hidden ? POLL_HIDDEN_MS : POLL_MS * 2) : POLL_MS)
+      const delay = document.hidden ? POLL_HIDDEN_MS : result?.working === true ? POLL_MS : POLL_IDLE_MS
+      timer = setTimeout(load, delay)
     }
     void load()
     return () => { stop = true; clearTimeout(timer) }
@@ -89,7 +100,6 @@ export function MemberWatchDialog({ target, paneLeft, roster, actions }) {
   const bot = roster.byId?.[botId]
   const name = trace?.name ?? bot?.name ?? ''
   const roomName = trace?.roomName
-  const working = trace?.working === true
   return h('div', { className: 'bt-pane bt-member-watch', style: { left: paneLeft }, 'data-leaving': leaving || undefined },
     h('div', { className: 'bt-dialog', role: 'dialog', 'aria-label': t('{name} at work', { name }) },
       h('div', { className: 'bt-head' },
@@ -110,6 +120,12 @@ export function MemberWatchDialog({ target, paneLeft, roster, actions }) {
             trace.cut === true ? h('div', { className: 'bt-hint' }, t('Earliest steps are left out')) : null,
             steps.map(step => h(Step, { key: step.id, step })))),
       h('div', { className: 'bt-dialog-foot' },
+        working && typeof actions.stopMemberWork === 'function'
+          ? h('button', {
+            type: 'button', className: 'bt-member-stop', disabled: stopping,
+            'aria-label': `${t('Stop')} · ${name}`, onClick: stopWork,
+          }, stopping ? t('Stopping…') : t('Stop'))
+          : null,
         h('button', { type: 'button', className: 'bt-soft', onClick: close }, t('Close')))),
   )
 }

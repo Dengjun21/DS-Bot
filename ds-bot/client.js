@@ -35907,7 +35907,7 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-dialog .bt-head{height:62px}
 .bt-dialog-log{flex:1;overflow-y:auto;padding:8px 16px 20px;width:100%;max-width:var(--bt-chat-w,748px);margin:0 auto;box-sizing:border-box}
 .bt-clean-history .bt-dialog-log{max-height:55vh}
-.bt-dialog-foot{display:flex;justify-content:center;padding:10px 10px 16px}
+.bt-dialog-foot{display:flex;justify-content:center;gap:8px;padding:10px 10px 16px}
 .bt-exchange{animation:bt-sheet-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} both,bt-veil-in .24s ease-out both}
 .bt-exchange[data-leaving]{animation:bt-sheet-out .22s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 @keyframes bt-sheet-in{from{transform:translateY(24px)}}
@@ -35929,6 +35929,7 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-mw-step[data-state=failed] .bt-mw-step-dot{background:var(--bt-danger)}
 .bt-mw-step[data-kind=note] .bt-mw-step-dot{background:transparent;border:1px solid var(--bt-ink-3)}
 .bt-mw-step[data-kind=thought] .bt-mw-step-dot{width:5px;height:5px;margin-top:8px;background:transparent;border:1px solid var(--bt-ink-3)}
+.bt-mw-step[data-kind=thought][data-state=running] .bt-mw-step-dot{border-color:var(--bt-accent);animation:bt-mw-pulse 1.1s ease-in-out infinite}
 .bt-mw-step[data-kind=thought] .bt-mw-step-line{color:var(--bt-ink-3);font-size:12px;font-style:italic}
 .bt-mw-step-body{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-mw-step-line{overflow-wrap:anywhere}
@@ -81524,11 +81525,12 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
 // src/client/member-watch.js
 var import_react99 = require("react");
 var SHEET_EXIT_MS2 = 220;
-var POLL_MS3 = 1500;
+var POLL_MS3 = 500;
+var POLL_IDLE_MS = 3e3;
 var POLL_HIDDEN_MS = 6e3;
 var EMPTY_STEPS = [];
 var phraseOf = (step) => step.kind === "note" || step.kind === "thought" ? step.text : workPhrase({ tool: step.name, ...step.target === void 0 ? {} : { target: step.target } });
-var stateOf2 = (step) => step.kind === "note" ? "thinking" : toolState(step.name ?? "");
+var stateOf2 = (step) => step.kind === "note" || step.kind === "thought" ? "thinking" : toolState(step.name ?? "");
 var msLabel = (ms) => ms === void 0 ? null : ms < 1e3 ? `${ms}ms` : `${(ms / 1e3).toFixed(ms < 1e4 ? 1 : 0)}s`;
 function Step({ step }) {
   const failed = step.status === "failed";
@@ -81562,16 +81564,23 @@ function MemberWatchDialog({ target, paneLeft, roster, actions }) {
   const botId = target?.botId;
   const [trace, setTrace] = (0, import_react99.useState)(null);
   const [leaving, setLeaving] = (0, import_react99.useState)(false);
+  const [stopping, setStopping] = (0, import_react99.useState)(false);
   const log = (0, import_react99.useRef)(null);
   const atEnd = (0, import_react99.useRef)(true);
   const steps = trace?.steps ?? EMPTY_STEPS;
+  const working = trace?.working === true;
   (0, import_react99.useLayoutEffect)(() => {
     if (atEnd.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [steps.length, trace?.working]);
+  }, [steps, trace?.working]);
   const close = () => {
     if (leaving) return;
     setLeaving(true);
     setTimeout(() => (actions.closeMemberWatch ?? actions.closeOverlay)?.(), SHEET_EXIT_MS2);
+  };
+  const stopWork = () => {
+    if (stopping || working === false || typeof actions.stopMemberWork !== "function") return;
+    setStopping(true);
+    void Promise.resolve().then(() => actions.stopMemberWork(roomId, botId)).catch((error) => actions.reportError?.(error, "stop")).finally(() => setStopping(false));
   };
   useEscape(close);
   (0, import_react99.useEffect)(() => {
@@ -81594,8 +81603,8 @@ function MemberWatchDialog({ target, paneLeft, roster, actions }) {
         seen = key;
         setTrace(result ?? null);
       }
-      const slow = document.hidden || result?.working !== true;
-      timer2 = setTimeout(load, slow ? document.hidden ? POLL_HIDDEN_MS : POLL_MS3 * 2 : POLL_MS3);
+      const delay = document.hidden ? POLL_HIDDEN_MS : result?.working === true ? POLL_MS3 : POLL_IDLE_MS;
+      timer2 = setTimeout(load, delay);
     };
     void load();
     return () => {
@@ -81606,7 +81615,6 @@ function MemberWatchDialog({ target, paneLeft, roster, actions }) {
   const bot = roster.byId?.[botId];
   const name = trace?.name ?? bot?.name ?? "";
   const roomName = trace?.roomName;
-  const working = trace?.working === true;
   return (0, import_react99.createElement)(
     "div",
     { className: "bt-pane bt-member-watch", style: { left: paneLeft }, "data-leaving": leaving || void 0 },
@@ -81643,6 +81651,13 @@ function MemberWatchDialog({ target, paneLeft, roster, actions }) {
       (0, import_react99.createElement)(
         "div",
         { className: "bt-dialog-foot" },
+        working && typeof actions.stopMemberWork === "function" ? (0, import_react99.createElement)("button", {
+          type: "button",
+          className: "bt-member-stop",
+          disabled: stopping,
+          "aria-label": `${t("Stop")} · ${name}`,
+          onClick: stopWork
+        }, stopping ? t("Stopping…") : t("Stop")) : null,
         (0, import_react99.createElement)("button", { type: "button", className: "bt-soft", onClick: close }, t("Close"))
       )
     )
