@@ -6,9 +6,9 @@
 // is on — each tool call with the file, command or query it works on — so the user can watch
 // the work itself.
 //
-// Nothing here is stored. The steps come from the member's Session as DSH already keeps it,
-// so there is no second copy of the work and nothing to clean up. A Session the host has
-// not loaded answers with no steps: the trace follows the live work, it does not archive it.
+// Nothing is persisted here. Saved steps come from the member's Session; live model deltas
+// stay in a small bounded process-memory buffer and disappear at the turn boundary. A Session
+// the host has not loaded answers with no steps: the trace follows work, it does not archive it.
 
 import { stripReasoning } from './text.js'
 
@@ -24,16 +24,43 @@ const THOUGHT_MAX = 400
 // goes through the host's own stripReasoning.
 const THINK_SPAN = /<think\b[^>]*>([\s\S]*?)<\/think\s*>/gi
 
-const thoughtsOf = (text) => {
+const STREAM_THINK_SPAN = /<think\b[^>]*>([\s\S]*?)(?:<\/think\s*>|$)/gi
+const STREAM_ATTEMPTS_MAX = 12
+const STREAM_BLOCKS_MAX = 16
+const STREAM_BLOCK_TEXT_MAX = 800
+
+// A signature block is for the model, not the reader. Match the Bot chat's treatment,
+// including an unfinished opening tag while the provider is still streaming it.
+const visibleReasoning = (text) => {
+  if (text[0] !== '<') return text
+  if ('<signature>'.startsWith(text)) return ''
+  if (!text.startsWith('<signature>')) return text
+  const end = text.indexOf('</signature>')
+  return end === -1 ? '' : text.slice(end + '</signature>'.length).replace(/^(\r?\n)+/, '')
+}
+
+const thoughtsOf = (text, { partial = false } = {}) => {
   const out = []
-  for (const match of String(text ?? '').matchAll(THINK_SPAN)) {
-    const said = match[1].trim()
+  const pattern = partial ? STREAM_THINK_SPAN : THINK_SPAN
+  for (const match of String(text ?? '').matchAll(pattern)) {
+    // A stream can end this poll halfway through a closing tag; do not show that
+    // protocol fragment as if it were part of the thought.
+    const said = match[1].replace(partial ? /<\/?think\b[^>]*$/i : /$^/, '').trim()
     if (said !== '') out.push(said.slice(0, THOUGHT_MAX))
   }
   return out
 }
 
 const blocksOf = (content) => (Array.isArray(content) ? content : [])
+
+const thoughtsOfBlocks = (content) => blocksOf(content).flatMap(block => {
+  if (block?.type === 'reasoning') {
+    const text = typeof block.text === 'string' ? block.text : typeof block.thinking === 'string' ? block.thinking : ''
+    const said = visibleReasoning(text).trim()
+    return said === '' ? [] : [said.slice(0, THOUGHT_MAX)]
+  }
+  return block?.type === 'text' && typeof block.text === 'string' ? thoughtsOf(block.text) : []
+})
 
 // The narration a message carries, reasoning markup aside.
 const textOfBlocks = (content) => blocksOf(content)
@@ -99,18 +126,21 @@ export function traceOfEvents(events, { working = false, max = STEP_MAX } = {}) 
         since ??= time
         break
       case 'assistant/message': {
-        const raw = textOfBlocks(event.data?.message?.content)
-        if (raw === '') break
+        const content = event.data?.message?.content
+        const raw = textOfBlocks(content)
+        const thoughts = thoughtsOfBlocks(content)
+        if (raw === '' && thoughts.length === 0) break
+        const messageStep = Number.isInteger(event.data?.step) ? event.data.step : undefined
         // Reasoning first, then what the message actually says: it thought before it spoke.
-        for (const thought of thoughtsOf(raw)) {
-          steps.push({ kind: 'thought', id: `think-${steps.length}`, text: thought, ...(time === undefined ? {} : { time }) })
+        for (const thought of thoughts) {
+          steps.push({ kind: 'thought', id: `think-${steps.length}`, text: thought, ...(time === undefined ? {} : { time }), ...(messageStep === undefined ? {} : { step: messageStep }) })
         }
         const text = stripReasoning(raw).trim()
         if (text === '') break
         current = text.slice(0, TEXT_MAX)
         // A message that also calls a tool narrates what it is about to do: it stays the
         // step until its calls answer, then the calls speak for themselves.
-        steps.push({ kind: 'note', id: `note-${steps.length}`, text: current, ...(time === undefined ? {} : { time }) })
+        steps.push({ kind: 'note', id: `note-${steps.length}`, text: current, ...(time === undefined ? {} : { time }), ...(messageStep === undefined ? {} : { step: messageStep }) })
         break
       }
       case 'tool/call': {
@@ -162,6 +192,68 @@ export function traceOfEvents(events, { working = false, max = STEP_MAX } = {}) 
   }
 }
 
+const streamStepsOf = (stream) => {
+  const out = []
+  for (const attempt of stream?.attempts ?? []) {
+    const blocks = [...attempt.blocks.entries()].sort(([a], [b]) => a - b)
+    for (const [index, block] of blocks) {
+      const time = block.time ?? attempt.startedAt
+      const meta = {
+        ...(time === undefined ? {} : { time }),
+        ...(attempt.step === undefined ? {} : { step: attempt.step }),
+        ...(attempt.active ? { status: 'running' } : {}),
+      }
+      if (block.kind === 'reasoning') {
+        const text = visibleReasoning(block.text).trim().slice(0, THOUGHT_MAX)
+        if (text !== '') out.push({
+          step: { kind: 'thought', id: `stream-${attempt.key}-${index}-thought`, text, ...meta },
+          attempt,
+        })
+        continue
+      }
+      if (block.kind !== 'text') continue
+      const thoughts = thoughtsOf(block.text, { partial: true })
+      for (const [thoughtIndex, text] of thoughts.entries()) out.push({
+        step: { kind: 'thought', id: `stream-${attempt.key}-${index}-think-${thoughtIndex}`, text, ...meta },
+        attempt,
+      })
+      const text = stripReasoning(block.text).trim().slice(0, TEXT_MAX)
+      if (text !== '') out.push({
+        step: { kind: 'note', id: `stream-${attempt.key}-${index}-note`, text, ...meta },
+        attempt,
+      })
+    }
+  }
+  return out
+}
+
+const samePrefix = (a, b) => typeof a === 'string' && typeof b === 'string'
+  && a !== '' && b !== '' && (a.startsWith(b) || b.startsWith(a))
+
+const withStreamSteps = (trace, stream) => {
+  const merged = (trace.steps ?? []).map(step => ({ step, source: 'event' }))
+  for (const item of streamStepsOf(stream)) {
+    const duplicate = merged.some(({ step, source }) => source === 'event'
+      && step.kind === item.step.kind
+      && ((typeof step.time === 'number' && step.time >= item.attempt.startedAt)
+        || (step.time === undefined && item.attempt.step !== undefined && step.step === item.attempt.step))
+      && samePrefix(step.text, item.step.text))
+    if (duplicate) continue
+    const next = merged.findIndex(({ step, source }) => {
+      if (typeof step.time !== 'number' || typeof item.step.time !== 'number') return false
+      return step.time > item.step.time || (step.time === item.step.time && source === 'event')
+    })
+    merged.splice(next === -1 ? merged.length : next, 0, { step: item.step, source: 'stream' })
+  }
+  const steps = merged.map(item => item.step)
+  const cut = trace.cut === true || steps.length > STEP_MAX
+  return {
+    ...trace,
+    steps: steps.length > STEP_MAX ? steps.slice(-STEP_MAX) : steps,
+    ...(cut ? { cut: true } : {}),
+  }
+}
+
 const sessionOf = (rt, roomId, botId) => {
   const room = rt.roomOf?.(roomId)
   if (room === undefined || room === null) return { room: undefined, sessionId: undefined }
@@ -170,6 +262,104 @@ const sessionOf = (rt, roomId, botId) => {
 }
 
 export function install(rt) {
+  // Reasoning/text deltas are transient DSH stream frames, not Session events. Keep a
+  // bounded, per-group-Session view so the polling trace can show them before a tool runs.
+  // Nothing is persisted, and a turn boundary or released Session drops the copy.
+  const streams = new Map()
+  let nextAttemptKey = 0
+  const groupSession = id => typeof id === 'string' && id !== '' && rt.groupOwners?.has?.(id) === true
+  const clearStream = id => { if (typeof id === 'string') streams.delete(id) }
+  const kindOfBlock = type => type === 'reasoning' ? 'reasoning' : type === 'text' ? 'text' : undefined
+  const blockIndex = (chunk, kind) => Number.isInteger(chunk?.index) && chunk.index >= 0
+    ? chunk.index
+    : kind === 'text' ? 1 : 0
+  const ensureBlock = (attempt, index) => {
+    let block = attempt.blocks.get(index)
+    if (block === undefined) {
+      if (attempt.blocks.size >= STREAM_BLOCKS_MAX) return undefined
+      block = { text: '', kind: undefined }
+      attempt.blocks.set(index, block)
+    }
+    return block
+  }
+  const onAssistantStream = ({ agent, frame } = {}) => {
+    const id = agent?.id ?? agent?.session?.id
+    if (!groupSession(id) || frame === null || typeof frame !== 'object') return
+    if (frame.type === 'start') {
+      const turn = Number.isInteger(frame.turn) ? frame.turn : undefined
+      let stream = streams.get(id)
+      if (stream === undefined || (turn !== undefined && stream.turn !== undefined && turn !== stream.turn)) {
+        stream = { turn, attempts: [] }
+      } else if (turn !== undefined) {
+        stream.turn = turn
+      }
+      const previous = stream.attempts.at(-1)
+      if (previous !== undefined) previous.active = false
+      const attempt = {
+        key: ++nextAttemptKey,
+        attemptId: frame.attemptId,
+        turn: turn ?? stream.turn,
+        step: Number.isInteger(frame.step) ? frame.step : undefined,
+        startedAt: Date.now(),
+        active: true,
+        blocks: new Map(),
+      }
+      stream.attempts.push(attempt)
+      if (stream.attempts.length > STREAM_ATTEMPTS_MAX) stream.attempts.shift()
+      streams.set(id, stream)
+      return
+    }
+    const stream = streams.get(id)
+    if (stream === undefined) return
+    const attempt = frame.attemptId === undefined
+      ? stream.attempts.at(-1)
+      : stream.attempts.findLast(item => item.attemptId === frame.attemptId)
+    if (attempt === undefined || (Number.isInteger(frame.turn) && attempt.turn !== undefined && frame.turn !== attempt.turn)) return
+    if (frame.type === 'end') {
+      attempt.active = false
+      return
+    }
+    if (frame.type !== 'chunk' || frame.chunk === null || typeof frame.chunk !== 'object') return
+    const chunk = frame.chunk
+    if (chunk.type === 'block-start') {
+      const kind = kindOfBlock(chunk.blockType)
+      if (kind === undefined) return
+      const block = ensureBlock(attempt, blockIndex(chunk, kind))
+      if (block !== undefined) block.kind = kind
+      return
+    }
+    if (chunk.type === 'block-end') {
+      const kind = kindOfBlock(chunk.block?.type)
+      if (kind === undefined) return
+      const block = ensureBlock(attempt, blockIndex(chunk, kind))
+      if (block === undefined) return
+      block.kind = kind
+      const text = typeof chunk.block?.text === 'string' ? chunk.block.text : ''
+      if (text !== '') {
+        block.text = text.slice(0, STREAM_BLOCK_TEXT_MAX)
+        block.time ??= Date.now()
+      }
+      return
+    }
+    const kind = chunk.type === 'reasoning-delta' ? 'reasoning' : chunk.type === 'text-delta' ? 'text' : undefined
+    if (kind === undefined || typeof chunk.text !== 'string' || chunk.text === '') return
+    const block = ensureBlock(attempt, blockIndex(chunk, kind))
+    if (block === undefined) return
+    block.kind = kind
+    block.time ??= Date.now()
+    const room = STREAM_BLOCK_TEXT_MAX - block.text.length
+    if (room > 0) block.text += chunk.text.slice(0, room)
+  }
+  const onSessionEvent = (session, event) => {
+    const id = session?.id
+    if (typeof id !== 'string' || id === '') return
+    if (event?.type === 'turn/start' || event?.type === 'turn/end') clearStream(id)
+  }
+  rt.ctx?.on?.('agent/assistant-stream', onAssistantStream)
+  rt.ctx?.on?.('session/event', onSessionEvent)
+  rt.ctx?.on?.('agent/disposed', ({ agent } = {}) => clearStream(agent?.id ?? agent?.session?.id))
+  rt.onSessionReleased?.(clearStream)
+
   // A group member's trace: who it is, whether it is working, and the steps of its turn.
   rt.memberTrace = (roomId, botId) => {
     const { room, sessionId } = sessionOf(rt, roomId, botId)
@@ -184,9 +374,12 @@ export function install(rt) {
       steps: [],
     }
     if (sessionId === undefined) return base
-    const working = rt.live?.get?.(sessionId)?.turn !== undefined
+    const stream = member && groupSession(sessionId) ? streams.get(sessionId) : undefined
+    const streamWorking = stream?.attempts.at(-1)?.active === true
+    const working = rt.live?.get?.(sessionId)?.turn !== undefined || streamWorking
     const agent = rt.ctx?.get?.('agents')?.get?.(sessionId)
     const events = agent?.session?.snapshotEvents?.() ?? agent?.session?.events
-    return { ...base, sessionId, working, ...traceOfEvents(events, { working }) }
+    const trace = traceOfEvents(events, { working })
+    return { ...base, sessionId, working, ...(stream === undefined ? trace : withStreamSteps(trace, stream)) }
   }
 }
