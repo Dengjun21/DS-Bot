@@ -35937,7 +35937,7 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-mw-step-note{font-size:12px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-mw-step-tag{margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:11px;font-weight:600;white-space:nowrap}
 .bt-mw-step-ms{margin-left:auto;padding-left:8px;flex:none;font-size:11px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
-.bt-member-watch-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bt-member-watch-open{display:block;width:calc(100% - 42px);margin-left:42px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .bt-member-watch-open:hover .bt-member-what,.bt-member-watch-open:focus-visible .bt-member-what{text-decoration:underline;text-underline-offset:2px}
 @keyframes bt-mw-pulse{50%{opacity:.35}}
 @keyframes bt-mw-step-in{from{opacity:0;transform:translateY(3px)}}
@@ -77312,13 +77312,14 @@ var MEMBER_CSS = `
 .bt-member{display:flex;flex-direction:column;border-radius:12px;animation:bt-rise .18s ease-out backwards}
 .bt-member-row{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px;border-radius:12px;transition:background-color .12s ease}
 .bt-member-row:hover{background:var(--bt-hover)}
-.bt-member-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 0;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
+.bt-member-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:4px 0}
+.bt-member-open{width:100%;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 .bt-member-open>.bt-mark{flex:none}
 .bt-member-text{display:flex;flex-direction:column;min-width:0;gap:1px}
 .bt-member-line{display:flex;align-items:center;gap:6px;min-width:0}
 .bt-member-name{min-width:0;font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-member-line>.bt-tag{font-size:11px;line-height:15px;padding:0 5px}
-.bt-member-state{display:flex;min-width:0;font-size:12px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
+.bt-member-state{display:flex;min-width:0;margin-left:42px;font-size:12px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
 .bt-member-what{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bt-member-time{flex:none;margin-left:.3em;font-variant-numeric:tabular-nums}
 .bt-member-state.bt-mw-ask{color:var(--bt-warn)}
@@ -83194,26 +83195,30 @@ function MemberRow({ member, entry, room: room2, roster, actions }) {
       "div",
       { className: "bt-member-row" },
       (0, import_react104.createElement)(
-        "button",
-        { type: "button", className: "bt-member-open", title: t("Open {name}'s chat", { name: member.name }), onClick: () => actions.openSession(member.id) },
-        (0, import_react104.createElement)(BotMark, { bot: member, size: 32, state: markOf(entry) }),
+        "div",
+        { className: "bt-member-main" },
         (0, import_react104.createElement)(
-          "span",
-          { className: "bt-member-text" },
+          "button",
+          { type: "button", className: "bt-member-open", title: t("Open {name}'s chat", { name: member.name }), onClick: () => actions.openSession(member.id) },
+          (0, import_react104.createElement)(BotMark, { bot: member, size: 32, state: markOf(entry) }),
           (0, import_react104.createElement)(
             "span",
-            { className: "bt-member-line" },
-            (0, import_react104.createElement)("span", { className: "bt-member-name" }, member.name),
-            room2.admin === member.id ? (0, import_react104.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
-          ),
-          (0, import_react104.createElement)(MemberState, {
-            entry,
-            bot: member,
-            room: room2,
-            roster,
-            ...entry?.state === "work" && entry.here ? { onWatch: () => actions.openMemberWatch?.(room2.id, member.id) } : {}
-          })
-        )
+            { className: "bt-member-text" },
+            (0, import_react104.createElement)(
+              "span",
+              { className: "bt-member-line" },
+              (0, import_react104.createElement)("span", { className: "bt-member-name" }, member.name),
+              room2.admin === member.id ? (0, import_react104.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
+            )
+          )
+        ),
+        (0, import_react104.createElement)(MemberState, {
+          entry,
+          bot: member,
+          room: room2,
+          roster,
+          ...entry?.state === "work" && entry.here ? { onWatch: () => actions.openMemberWatch?.(room2.id, member.id) } : {}
+        })
       ),
       (0, import_react104.createElement)(StopMemberWork, { entry, bot: member, room: room2, actions })
     ),
