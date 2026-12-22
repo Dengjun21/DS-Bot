@@ -226,15 +226,18 @@ test('a stuck worker times out and later work gets a new process', async t => {
   assert.equal((await worker.embed(['retry']))[0][0], 1)
 })
 
-test('DSH entry forwards semantic opt-in without loading the model when no vectors exist', async t => {
-  const { home } = fixture(t)
-  const mount = hostFor(home)
-  t.after(() => mount.dispose())
-  let descriptor
-  entry.apply({ dsBotPlugins: { registerPlugin: value => { descriptor = value; return () => {} } }, effect() {} }, { embeddings: true })
-  await descriptor.mount(mount.host)
-  const answer = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
-  assert.equal(answer.semantic.status, 'no_vectors')
+test('DSH entry enables semantic queries by default, supports opt-out, and does not load a model without vectors', async t => {
+  for (const [config, expected] of [[undefined, 'no_vectors'], [{ embeddings: true }, 'no_vectors'], [{ embeddings: false }, 'disabled']]) {
+    const { home } = fixture(t)
+    const mount = hostFor(home)
+    t.after(() => mount.dispose())
+    let descriptor
+    entry.apply({ dsBotPlugins: { registerPlugin: value => { descriptor = value; return () => {} } }, effect() {} }, config)
+    await descriptor.mount(mount.host)
+    const answer = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
+    assert.equal(answer.mode, 'lexical')
+    assert.equal(answer.semantic.status, expected)
+  }
 })
 
 test('index command rejects a store with an incompatible model before loading any weights', async t => {
