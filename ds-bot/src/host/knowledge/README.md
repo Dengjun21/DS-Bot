@@ -51,8 +51,9 @@ This first slice is **opt-in**, alongside DS Bot's existing About/instructions,
 personal memory, and group context. It provides a Bot with `knowledge_search`
 and `knowledge_propose_lesson`. It does not create teams automatically, change
 personal memory, or automatically insert knowledge into every conversation.
-The Bot must call search to retrieve its own synced copy. Search is lexical by
-default; the optional CPU embedding path is described below.
+The Bot must call search to retrieve its own synced copy. The registered DSH
+plugin enables semantic queries by default, but search remains lexical until the
+owner indexes documents and syncs vectors. The CPU embedding path is described below.
 
 To register it with a DSH profile using this checkout, add the following entry
 to the profile's `cordis.patch.yml` alongside the existing `ds-bot` entry and
@@ -77,8 +78,9 @@ plugin. Choosing a Markdown folder imports it immediately; manually entered path
 use **Import / reimport folder**. Browse categories and files, search document text,
 select a Bot, add or remove claims, and sync that Bot. Check individual files to claim
 up to 1000 together; selection persists across pages and categories within one imported
-folder. Use the numbered pages or enter a page number to move through files, reviewed
-lessons, and pending proposals. Search still returns at most 50 results without pages.
+folder. The file list scrolls within a fixed window; **Select all files on this page**
+includes items outside the visible part of that window. Use the numbered pages or enter
+a page number to move through files, reviewed lessons, and pending proposals. Search still returns at most 50 results without pages.
 A multi-file selection is one claim, so removing it removes the whole selection
 on the next sync. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
@@ -126,18 +128,21 @@ for larger libraries. Moving the root folder creates a new root ID. Reimport rep
 `remove --home "$HOME_DIR" --id CARD_ID` and sync affected Bots. To remove a
 claim, use `unclaim --home "$HOME_DIR" --id CLAIM_ID` and sync that Bot.
 
-### Optional semantic search
+### Semantic search
 
-The optional `@huggingface/transformers` dependency and the model weights must be
-available on the machine. Nothing is downloaded by registering the plugin or by
-lexical search. To enable semantic search, add `config` to the profile entry:
+Semantic queries are enabled by default for the registered DSH plugin. The optional
+`@huggingface/transformers` dependency and the model weights must be available on
+the machine, and the owner must index documents and sync each Bot before semantic
+search can return results. Registering the plugin does not itself download a model
+or start indexing. To disable semantic queries, set `embeddings: false` in the
+profile entry:
 
 ```yaml
 - insert:
     - id: ds-bot-knowledge
       name: ds-bot/knowledge-plugin
       config:
-        embeddings: true
+        embeddings: false
 ```
 
 After importing documents, an owner can explicitly build vectors, then sync each

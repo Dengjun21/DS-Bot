@@ -1,4 +1,4 @@
-import { createElement as h, useCallback, useEffect, useState } from 'react'
+import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
 import { FolderMenu } from './folder-menu.js'
 
 const lastPageOffset = (total, size) => total > 0 ? Math.floor((total - 1) / size) * size : 0
@@ -13,6 +13,7 @@ export function KnowledgePage({ roster, actions }) {
   const [files, setFiles] = useState({ items: [], total: 0 })
   const [selectedFiles, setSelectedFiles] = useState([])
   const [fileOffset, setFileOffset] = useState(0)
+  const fileWindow = useRef(null)
   const [pageInputs, setPageInputs] = useState({})
   const [pageErrors, setPageErrors] = useState({})
   const [card, setCard] = useState(null)
@@ -37,6 +38,7 @@ export function KnowledgePage({ roster, actions }) {
   const refreshClaims = useCallback(async () => { if (bot) setClaims(await call('claims', { botId: bot })); else setClaims({ claims: [] }) }, [call, bot])
   useEffect(() => { let live = true; Promise.all([call('roots'), call('drafts', { offset: draftOffset }), call('lessons', { offset: lessonOffset })]).then(([list, pending, notes]) => { if (!live) return; setRoots(list); setRoot(current => list.some(row => row.id === current) ? current : list[0]?.id ?? ''); setDrafts(pending); setLessons(notes); if (draftOffset > 0 && draftOffset >= pending.total) setDraftOffset(lastPageOffset(pending.total, 25)); if (lessonOffset > 0 && lessonOffset >= notes.total) setLessonOffset(lastPageOffset(notes.total, 100)) }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, draftOffset, lessonOffset])
   useEffect(() => { let live = true; setFolders([]); setFiles({ items: [], total: 0 }); setCard(null); if (root) call('folders', { root }).then(list => { if (live) { setFolders(list); setCategory(current => list.some(row => row.category === current) ? current : list[0]?.category ?? '.') } }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, root])
+  useEffect(() => { if (fileWindow.current) fileWindow.current.scrollTop = 0 }, [root, category, fileOffset])
   useEffect(() => { let live = true; setFiles({ items: [], total: 0 }); setCard(null); if (root && folders.some(row => row.category === category)) call('files', { root, category, offset: fileOffset }).then(value => { if (live) { setFiles(value); if (fileOffset > 0 && fileOffset >= value.total) setFileOffset(lastPageOffset(value.total, 100)) } }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, root, category, fileOffset, folders])
   useEffect(() => { let live = true; if (!bot) { setClaims({ claims: [] }); return () => { live = false } } call('claims', { botId: bot }).then(value => { if (live) setClaims(value) }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, bot])
   const run = async (fn) => { setBusy(true); setError(''); setNotice(''); try { await fn() } catch (e) { setError(e?.message ?? String(e)) } finally { setBusy(false) } }
@@ -98,7 +100,7 @@ export function KnowledgePage({ roster, actions }) {
       pageErrors[key] ? h('span', { className: 'bt-error', role: 'alert' }, pageErrors[key]) : null)
   }
   return h('div', { className: 'kn-page', 'aria-busy': busy || undefined },
-    h('style', null, '.kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}'),
+    h('style', null, '.kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}'),
     h('h2', null, 'Knowledge library'),
     h('p', { className: 'kn-muted' }, 'Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Changes reach a Bot only after sync.'),
     readOnly ? h('p', { role: 'status' }, 'Knowledge management is unavailable while DS Bot is read-only.') : null,
@@ -113,10 +115,11 @@ export function KnowledgePage({ roster, actions }) {
       button('Claim this category for selected Bot', async () => { await call('claim', { botId: bot, root, category }); await refreshClaims(); setNotice('Category claimed. Sync the Bot to update its copy.') }, !bot || !root || folders.length === 0),
       h('p', { className: 'kn-muted' }, `${selectedFiles.length} ${selectedFiles.length === 1 ? 'file' : 'files'} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),
       h('div', { className: 'kn-row' },
-        button('Select visible files', async () => { const next = [...new Set([...selectedFiles, ...files.items.map(item => item.id)])]; if (next.length > 1000) throw new Error('At most 1000 files can be selected.'); setSelectedFiles(next) }, files.items.length === 0),
+        button('Select all files on this page', async () => { const next = [...new Set([...selectedFiles, ...files.items.map(item => item.id)])]; if (next.length > 1000) throw new Error('At most 1000 files can be selected.'); setSelectedFiles(next) }, files.items.length === 0),
         button('Clear selection', async () => setSelectedFiles([]), selectedFiles.length === 0),
         button('Claim selected files for selected Bot', async () => { await call('claim-files', { botId: bot, root, cardIds: selectedFiles }); await refreshClaims(); setNotice(`${selectedFiles.length} selected files claimed together. Sync the Bot to update its copy.`); setSelectedFiles([]) }, !bot || !root || selectedFiles.length === 0)),
-      h('div', { className: 'kn-list' }, ...files.items.map(item => h('div', { className: 'kn-item', key: item.id }, h('label', null, h('input', { type: 'checkbox', checked: selectedFiles.includes(item.id), disabled: busy || readOnly || (selectedFiles.length >= 1000 && !selectedFiles.includes(item.id)), onChange: e => toggleFile(item.id, e.target.checked) }), ' ', item.source.replace(/^markdown:[a-f0-9]+:/, '')), button(`View ${item.title}`, async () => openCard(item.id))))),
+      h('p', { className: 'kn-muted' }, 'Scroll the file list; page controls stay below it.'),
+      h('div', { className: 'kn-list kn-file-window', ref: fileWindow, role: 'region', 'aria-label': 'Files on this page', tabIndex: 0 }, ...files.items.map(item => h('div', { className: 'kn-item', key: item.id }, h('label', null, h('input', { type: 'checkbox', checked: selectedFiles.includes(item.id), disabled: busy || readOnly || (selectedFiles.length >= 1000 && !selectedFiles.includes(item.id)), onChange: e => toggleFile(item.id, e.target.checked) }), ' ', item.source.replace(/^markdown:[a-f0-9]+:/, '')), button(`View ${item.title}`, async () => openCard(item.id))))),
       page('files', 'Files', fileOffset, files.total, 100, setFileOffset)),
     h('section', null, h('h3', null, 'Bot knowledge'),
       h('label', null, 'Bot ', h('select', { value: bot, disabled: busy || readOnly, onChange: e => setBot(e.target.value) }, h('option', { value: '' }, 'Select Bot'), ...(roster?.bots ?? []).map(item => h('option', { key: item.id, value: item.id }, item.name ?? item.id)))),

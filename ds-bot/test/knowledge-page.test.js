@@ -7,13 +7,14 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, draftCount = 1, lessonCount = 0 } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, draftCount = 1, lessonCount = 0 } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
     useState(init) { const n = i++; if (!(n in states)) states[n] = typeof init === 'function' ? init() : init; return [states[n], next => { states[n] = typeof next === 'function' ? next(states[n]) : next }] },
+    useRef(init) { const n = i++; if (!(n in states)) states[n] = { current: init }; return states[n] },
     useCallback(fn, deps) { const n = i++; if (!same(memos[n]?.deps, deps)) memos[n] = { deps, fn }; return memos[n].fn },
     useEffect(fn, deps) { const n = i++; if (!same(effects[n]?.deps, deps)) { effects[n]?.cleanup?.(); effects[n] = { deps, cleanup: fn() } } },
   }
@@ -29,7 +30,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
       if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
       if (action === 'roots') return [{ id: 'abcd', path: '/knowledge' }]
       if (action === 'folders') return [{ category: '.', files: 2 }, { category: 'child', files: 1 }]
-      if (action === 'files' && pagedFiles) { const number = Math.floor((body.offset ?? 0) / 100) + 1; return { total: fileCount, items: fileCount && (body.offset ?? 0) < fileCount ? [{ id: `c${number}`, title: `File ${number}`, source: `markdown:abcd:file-${number}.md` }] : [] } }
+      if (action === 'files' && pagedFiles) { const offset = body.offset ?? 0; const count = fullPages ? Math.min(100, Math.max(0, fileCount - offset)) : Number(fileCount > offset); const first = fullPages ? offset + 1 : Math.floor(offset / 100) + 1; return { total: fileCount, items: Array.from({ length: count }, (_, i) => ({ id: `c${first + i}`, title: `File ${first + i}`, source: `markdown:abcd:file-${first + i}.md` })) } }
       if (action === 'files') return body.category === 'child' ? { total: 1, items: [{ id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] } : { total: 2, items: [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }, { id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] }
       if (action === 'card') return { id: 'c1', title: 'Vue', text: 'Document text', source: 'vue.md' }
       if (action === 'drafts') { const total = published ? 0 : pendingTotal; const onLastPage = (body.offset ?? 0) === Math.floor(Math.max(0, total - 1) / 25) * 25; return { total, items: total && onLastPage ? [pending] : [] } }
@@ -120,10 +121,10 @@ test('selected files survive category changes and are claimed together for the s
   assert.match(ui.text(tree), /0 files selected/)
 })
 
-test('select visible and clear selection affect files without claiming them', async () => {
+test('select all files on the page and clear selection do not claim them', async () => {
   const ui = setup()
   let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
-  ui.click(tree, 'Select visible files'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Select all files on this page'); await ui.flush(); tree = ui.draw()
   assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox').filter(n => n.props.checked).length, 2)
   assert.equal(ui.calls.some(([action]) => action === 'claim-files'), false)
   ui.click(tree, 'Clear selection'); await ui.flush(); tree = ui.draw()
@@ -235,4 +236,39 @@ test('empty and read-only lists disable their pagination controls', async () => 
     assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.disabled, true)
     assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Go to files page')[0].props.disabled, true)
   }
+})
+
+
+test('file list uses a stable keyboard-accessible scroll window and resets its scroll on navigation', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 201 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const window = ui.find(tree, n => n.props?.['aria-label'] === 'Files on this page')[0]
+  assert.equal(window.props.role, 'region')
+  assert.equal(window.props.tabIndex, 0)
+  assert.match(window.props.className, /kn-file-window/)
+  const css = ui.text(ui.find(tree, n => n.type === 'style')[0])
+  assert.match(css, /\.kn-file-window\{height:clamp\(12rem,35vh,22rem\)/)
+  assert.match(css, /overflow-y:auto/)
+  const section = ui.find(tree, n => n.type === 'section' && ui.find(n, child => child === window).length)[0]
+  assert.ok(section.children.indexOf(window) < section.children.findIndex(n => n?.props?.['aria-label'] === 'Files pages'), 'pager is outside and below the scrolling window')
+  const element = { scrollTop: 200 }
+  window.props.ref.current = element
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page 2')[0].props.onClick(); tree = ui.draw()
+  assert.equal(element.scrollTop, 0)
+  await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  element.scrollTop = 100
+  ui.find(tree, n => n.type === 'select' && n.props.value === '.')[0].props.onChange({ target: { value: 'child' } }); tree = ui.draw()
+  assert.equal(element.scrollTop, 0)
+})
+
+
+test('selecting all files on a long page includes items outside the scroll window', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 101, fullPages: true })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Select all files on this page'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /100 files selected/)
+  assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox' && n.props.checked).length, 100)
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page 2')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Select all files on this page'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /101 files selected/)
 })

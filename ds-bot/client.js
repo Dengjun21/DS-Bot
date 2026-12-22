@@ -57430,6 +57430,7 @@ function KnowledgePage({ roster, actions }) {
   const [files, setFiles] = (0, import_react47.useState)({ items: [], total: 0 });
   const [selectedFiles, setSelectedFiles] = (0, import_react47.useState)([]);
   const [fileOffset, setFileOffset] = (0, import_react47.useState)(0);
+  const fileWindow = (0, import_react47.useRef)(null);
   const [pageInputs, setPageInputs] = (0, import_react47.useState)({});
   const [pageErrors, setPageErrors] = (0, import_react47.useState)({});
   const [card, setCard] = (0, import_react47.useState)(null);
@@ -57501,6 +57502,9 @@ function KnowledgePage({ roster, actions }) {
       live = false;
     };
   }, [call2, root]);
+  (0, import_react47.useEffect)(() => {
+    if (fileWindow.current) fileWindow.current.scrollTop = 0;
+  }, [root, category, fileOffset]);
   (0, import_react47.useEffect)(() => {
     let live = true;
     setFiles({ items: [], total: 0 });
@@ -57628,7 +57632,7 @@ function KnowledgePage({ roster, actions }) {
   return (0, import_react47.createElement)(
     "div",
     { className: "kn-page", "aria-busy": busy || void 0 },
-    (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
+    (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
     (0, import_react47.createElement)("h2", null, "Knowledge library"),
     (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Changes reach a Bot only after sync."),
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, "Knowledge management is unavailable while DS Bot is read-only.") : null,
@@ -57662,7 +57666,7 @@ function KnowledgePage({ roster, actions }) {
       (0, import_react47.createElement)(
         "div",
         { className: "kn-row" },
-        button("Select visible files", async () => {
+        button("Select all files on this page", async () => {
           const next = [.../* @__PURE__ */ new Set([...selectedFiles, ...files.items.map((item) => item.id)])];
           if (next.length > 1e3) throw new Error("At most 1000 files can be selected.");
           setSelectedFiles(next);
@@ -57675,7 +57679,8 @@ function KnowledgePage({ roster, actions }) {
           setSelectedFiles([]);
         }, !bot || !root || selectedFiles.length === 0)
       ),
-      (0, import_react47.createElement)("div", { className: "kn-list" }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Scroll the file list; page controls stay below it."),
+      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": "Files on this page", tabIndex: 0 }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
       page("files", "Files", fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
