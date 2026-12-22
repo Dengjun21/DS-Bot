@@ -46584,6 +46584,7 @@ function FolderMenu({
   maxExtra = MAX_EXTRA_DIRS,
   group = false,
   team = false,
+  standalone = false,
   multiple = false,
   actions,
   run: run2,
@@ -46617,7 +46618,7 @@ function FolderMenu({
   (0, import_react28.useEffect)(() => {
     rememberEntries([...committedSel.workDir ? [committedSel.workDir] : [], ...committedSel.extraDirs]);
   }, [committedKey]);
-  const teamPath = !group && !team && info?.team ? info.team : "";
+  const teamPath = !standalone && !group && !team && info?.team ? info.team : "";
   (0, import_react28.useEffect)(() => {
     if (typeof actions?.folders !== "function") return void 0;
     let live = true;
@@ -46659,7 +46660,7 @@ function FolderMenu({
   const { isOpen, shownPlace, leaving, button, menu, open, close } = useAnchoredMenu(240, "right", handleDismiss);
   const menuSel = activeRef.current || leaving ? draftSel : committedSel;
   const multi = allowMultiple && multiMode;
-  const fallback = group ? t("Each Bot's own folder") : t("Team workspace");
+  const fallback = standalone ? t("Choose a folder…") : group ? t("Each Bot's own folder") : t("Team workspace");
   const menuUsingDefault = !menuSel.workDir;
   const defaultChecked = multi ? menuUsingDefault || Boolean(teamPath) && menuSel.extraDirs.includes(teamPath) : menuUsingDefault;
   const menuExtraCount = menuSel.extraDirs.length;
@@ -46673,7 +46674,7 @@ function FolderMenu({
     return false;
   };
   const snapshotFolders = (latestInfo, sel) => {
-    const skip = !group && !team && latestInfo?.team ? latestInfo.team : "";
+    const skip = !standalone && !group && !team && latestInfo?.team ? latestInfo.team : "";
     const pickedNow = [...sel.workDir ? [sel.workDir] : [], ...sel.extraDirs];
     return mergeFolderEntries([], [...pickedNow, ...latestInfo?.folders ?? [], ...rememberedRef.current], skip);
   };
@@ -46693,7 +46694,7 @@ function FolderMenu({
         if (!next) return;
         rememberEntries(next.folders ?? []);
         setInfo(next);
-        const skip = !group && !team && next.team ? next.team : "";
+        const skip = !standalone && !group && !team && next.team ? next.team : "";
         setSessionFolders((prev) => mergeFolderEntries(prev, next.folders ?? [], skip));
       }).catch(() => setInfo((last) => last ?? { team: null, picker: null, folders: [] }));
     }
@@ -46825,7 +46826,7 @@ function FolderMenu({
   };
   const folders = teamPath ? sessionFolders.filter((folder) => folder.path !== teamPath) : sessionFolders;
   const parsedDraft = multi ? parsePathLines(typedDraft) : [];
-  const hasTopItems = !team || folders.length > 0;
+  const hasTopItems = !team && !standalone || folders.length > 0;
   const modeBar = allowMultiple ? (0, import_react28.createElement)(
     import_react28.Fragment,
     null,
@@ -46858,7 +46859,7 @@ function FolderMenu({
     "div",
     { key: "list", className: "bt-folder-view" },
     modeBar,
-    team ? null : (0, import_react28.createElement)(
+    team || standalone ? null : (0, import_react28.createElement)(
       "button",
       {
         type: "button",
@@ -47030,7 +47031,7 @@ function FolderMenu({
   const committedExtraCount = committedExtras.length;
   const triggerName = committedExtraCount > 0 ? `${committedSel.workDir ? folderName(committedSel.workDir) : fallback} +${committedExtraCount}` : committedSel.workDir ? folderName(committedSel.workDir) : fallback;
   const triggerSub = committedExtraCount > 0 ? committedExtras.map(folderName).join(", ") : committedSel.workDir || null;
-  const triggerTitle = committedExtraCount > 0 ? [committedSel.workDir || info?.team || fallback, ...committedExtras].join("\n") : committedSel.workDir || (!group && !team ? info?.team : void 0) || void 0;
+  const triggerTitle = committedExtraCount > 0 ? [committedSel.workDir || info?.team || fallback, ...committedExtras].join("\n") : committedSel.workDir || (!standalone && !group && !team ? info?.team : void 0) || void 0;
   return (0, import_react28.createElement)(
     import_react28.Fragment,
     null,
@@ -47043,7 +47044,7 @@ function FolderMenu({
         "data-wide": wide || void 0,
         "aria-haspopup": "menu",
         "aria-expanded": isOpen,
-        "aria-label": team ? t("Team workspace: {folder}", { folder: value ?? "" }) : t("Working folder: {folder}", { folder: triggerName }),
+        "aria-label": standalone ? t("Folder: {folder}", { folder: triggerName }) : team ? t("Team workspace: {folder}", { folder: value ?? "" }) : t("Working folder: {folder}", { folder: triggerName }),
         title: triggerTitle,
         onClick: toggle,
         disabled
@@ -47058,7 +47059,7 @@ function FolderMenu({
     ),
     shownPlace ? (0, import_react_dom4.createPortal)((0, import_react28.createElement)(
       "div",
-      { ref: menu, className: `bt-menu bt-model-menu bt-folder-menu${shownPlace.bottom !== void 0 ? " bt-menu-up" : ""}`, role: "menu", "aria-label": team ? t("Team workspace") : t("Working folder"), style: shownPlace, "data-leaving": leaving || void 0 },
+      { ref: menu, className: `bt-menu bt-model-menu bt-folder-menu${shownPlace.bottom !== void 0 ? " bt-menu-up" : ""}`, role: "menu", "aria-label": standalone ? t("Folder") : team ? t("Team workspace") : t("Working folder"), style: shownPlace, "data-leaving": leaving || void 0 },
       shownView,
       problem ? (0, import_react28.createElement)("div", { className: "bt-folder-error", role: "alert" }, problem) : null
     ), document.body) : null
@@ -57546,10 +57547,7 @@ function KnowledgePage({ roster, actions }) {
       (0, import_react47.createElement)("h3", null, "Import and browse"),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, "Imports Markdown without changing the source files. Reimport to pick up changes; missing files are reported, not removed."),
       (0, import_react47.createElement)("label", null, "Folder path ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, onChange: (e) => setFolderPath(e.target.value), placeholder: "Absolute path on this computer" })),
-      (0, import_react47.createElement)("div", { className: "kn-row" }, button("Choose folder", async () => {
-        const path2 = await actions.folderPick();
-        if (path2) setFolderPath(path2);
-      }), button("Import folder", async () => {
+      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: setFolderPath, disabled: busy || readOnly }), button("Import folder", async () => {
         const result = await call2("import", { path: folderPath });
         await refreshRoots();
         setRoot(result.rootId);

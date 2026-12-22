@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 
 const { outputFiles } = await build({
   entryPoints: ['src/client/knowledge-page.js'], bundle: true, format: 'cjs', platform: 'browser',
-  external: ['react'], write: false, logLevel: 'silent',
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
 function setup(readOnly = false) {
@@ -57,7 +57,9 @@ function setup(readOnly = false) {
 test('knowledge page browses, claims and syncs, and explicitly reviews edits before approval', async () => {
   const ui = setup()
   let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
-  ui.click(tree, 'Choose folder'); await ui.flush(); tree = ui.draw()
+  const folderMenu = ui.find(tree, n => n.type?.name === 'FolderMenu')[0]
+  assert.equal(folderMenu.props.standalone, true)
+  folderMenu.props.onPick('/knowledge'); tree = ui.draw()
   ui.click(tree, 'Import folder'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.ok(ui.calls.some(([action, body]) => action === 'import' && body.path === '/knowledge'))
   const botSelect = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child) === 'Ada'))[0]
@@ -82,4 +84,16 @@ test('knowledge page disables owner controls in read-only mode', async () => {
   let tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /unavailable while DS Bot is read-only/)
   assert.ok(ui.find(tree, n => n.type === 'button').every(node => node.props.disabled))
+  assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.disabled, true)
+})
+
+
+test('manually entering a path still enables import without selecting a folder', async () => {
+  const ui = setup()
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const input = ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0]
+  input.props.onChange({ target: { value: '/manual/path' } }); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.value, '/manual/path')
+  ui.click(tree, 'Import folder'); await ui.flush()
+  assert.ok(ui.calls.some(([action, body]) => action === 'import' && body.path === '/manual/path'))
 })
