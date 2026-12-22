@@ -250,6 +250,61 @@ const named = (node, name, expand = false, out = []) => {
   for (const child of node.children ?? []) named(child, name, expand, out)
   return out
 }
+const byClass = (node, name) => {
+  if (Array.isArray(node)) return node.map(child => byClass(child, name)).find(found => found !== null) ?? null
+  if (node === null || typeof node !== 'object') return null
+  if (node.props?.className === name) return node
+  for (const child of node.children ?? []) {
+    const found = byClass(child, name)
+    if (found) return found
+  }
+  return null
+}
+
+test('each working member has a separate button for its chat and its work trace', () => {
+  const bots = {
+    a: { id: 'a', name: 'Anvil', sessionId: 'a' },
+    b: { id: 'b', name: 'Flint', sessionId: 'b' },
+  }
+  const group = { id: 'g', name: 'Writers', named: true, members: ['a', 'b'], admin: 'a' }
+  const liveRoster = { ...roster, byId: bots, roomsById: { g: group }, bots: Object.values(bots) }
+  const work = {
+    bots: {},
+    rooms: { g: [
+      { botId: 'a', since: 1, tool: 'read' },
+      { botId: 'b', since: 2, tool: 'edit' },
+    ] },
+    approvals: [],
+  }
+  const calls = []
+  const tree = DetailsDrawer({
+    sessionId: 'g', roster: liveRoster,
+    actions: {
+      openSession: id => calls.push(['chat', id]),
+      openMemberWatch: (roomId, botId) => calls.push(['watch', roomId, botId]),
+    },
+    useSessions: hook({ byId: {} }), useSessionStatus: hook(new Map()), useActivity: hook({}),
+    useWork: hook(work), useComputer: hook({ asks: {} }),
+    useBrowserTabs: hook({}), useBrowserPages: hook({}), useBrowserHolds: hook({}),
+  })
+  const [overview] = named(tree, 'GroupOverview')
+  const rows = named(overview.type(overview.props), 'MemberRow')
+  assert.equal(rows.length, 2)
+  for (const rowVNode of rows) {
+    const member = rowVNode.props.member
+    const row = rowVNode.type(rowVNode.props)
+    const chatButton = byClass(row, 'bt-member-open')
+    const [stateVNode] = named(row, 'MemberState')
+    const watchButton = stateVNode.type(stateVNode.props)
+    assert.equal(watchButton.type, 'button')
+    assert.equal(watchButton.props.className, 'bt-member-watch-open')
+    assert.deepEqual(named(chatButton, 'MemberState'), [], 'the trace action must not be nested inside the chat button')
+    chatButton.props.onClick()
+    watchButton.props.onClick()
+    assert.deepEqual(calls.slice(-2), [['chat', member.id], ['watch', 'g', member.id]])
+  }
+})
+
 const hostStrings = (node, out = []) => {
   if (Array.isArray(node)) { for (const child of node) hostStrings(child, out); return out }
   if (typeof node === 'string') { out.push(node); return out }

@@ -433,7 +433,7 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-mw-step-note{font-size:12px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-mw-step-tag{margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:11px;font-weight:600;white-space:nowrap}
 .bt-mw-step-ms{margin-left:auto;padding-left:8px;flex:none;font-size:11px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
-.bt-member-watch-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bt-member-watch-open{display:block;width:calc(100% - 42px);margin-left:42px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .bt-member-watch-open:hover .bt-member-what,.bt-member-watch-open:focus-visible .bt-member-what{text-decoration:underline;text-underline-offset:2px}
 @keyframes bt-mw-pulse{50%{opacity:.35}}
 @keyframes bt-mw-step-in{from{opacity:0;transform:translateY(3px)}}
