@@ -11,6 +11,7 @@ export function KnowledgePage({ roster, actions }) {
   const [folders, setFolders] = useState([])
   const [category, setCategory] = useState('.')
   const [files, setFiles] = useState({ items: [], total: 0 })
+  const [indexStatus, setIndexStatus] = useState(null)
   const [selectedFiles, setSelectedFiles] = useState([])
   const [fileOffset, setFileOffset] = useState(0)
   const fileWindow = useRef(null)
@@ -40,6 +41,7 @@ export function KnowledgePage({ roster, actions }) {
   useEffect(() => { let live = true; setFolders([]); setFiles({ items: [], total: 0 }); setCard(null); if (root) call('folders', { root }).then(list => { if (live) { setFolders(list); setCategory(current => list.some(row => row.category === current) ? current : list[0]?.category ?? '.') } }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, root])
   useEffect(() => { if (fileWindow.current) fileWindow.current.scrollTop = 0 }, [root, category, fileOffset])
   useEffect(() => { let live = true; setFiles({ items: [], total: 0 }); setCard(null); if (root && folders.some(row => row.category === category)) call('files', { root, category, offset: fileOffset }).then(value => { if (live) { setFiles(value); if (fileOffset > 0 && fileOffset >= value.total) setFileOffset(lastPageOffset(value.total, 100)) } }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, root, category, fileOffset, folders])
+  useEffect(() => { let live = true; setIndexStatus(null); if (!root) return () => { live = false }; const refresh = () => call('index-status', { root }).then(value => { if (live && value?.state) setIndexStatus(value) }).catch(() => {}); void refresh(); const timer = setInterval(refresh, 2000); return () => { live = false; clearInterval(timer) } }, [call, root])
   useEffect(() => { let live = true; if (!bot) { setClaims({ claims: [] }); return () => { live = false } } call('claims', { botId: bot }).then(value => { if (live) setClaims(value) }).catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [call, bot])
   const run = async (fn) => { setBusy(true); setError(''); setNotice(''); try { await fn() } catch (e) { setError(e?.message ?? String(e)) } finally { setBusy(false) } }
   const button = (label, fn, disabled = false) => h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: busy || readOnly || disabled, onClick: () => void run(fn) }, label)
@@ -49,6 +51,7 @@ export function KnowledgePage({ roster, actions }) {
     const result = await call('import', { path })
     await refreshRoots()
     setRoot(result.rootId)
+    setIndexStatus(result.index ?? null)
     setCategory('.')
     setFileOffset(0)
     clearPageInput('files')
@@ -111,6 +114,7 @@ export function KnowledgePage({ roster, actions }) {
       h('label', null, 'Folder path ', h('input', { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: e => setFolderPath(e.target.value), placeholder: 'Absolute path on this computer' })),
       h('div', { className: 'kn-row' }, h(FolderMenu, { value: folderPath, standalone: true, actions, run: promise => run(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button('Import / reimport folder', () => importFolder(folderPath), !folderPath.trim())),
       h('label', null, 'Imported folder ', h('select', { value: root, disabled: busy || readOnly, onChange: e => { setRoot(e.target.value); setCategory('.'); setFileOffset(0); clearPageInput('files'); setSelectedFiles([]) } }, h('option', { value: '' }, 'Select folder'), ...roots.map(row => h('option', { key: row.id, value: row.id }, row.path)))),
+      indexStatus ? h('div', { className: 'kn-index-status', role: 'status' }, indexStatus.state === 'disabled' ? 'Semantic indexing is disabled.' : `Semantic indexing: ${indexStatus.state.startsWith('error:') ? 'failed — ' + indexStatus.state.slice(6) : indexStatus.state} · ${indexStatus.embedded} / ${indexStatus.total} chunks indexed. Sync your Bot after indexing to copy vectors.`, indexStatus.state !== 'disabled' && !readOnly ? h('div', { className: 'kn-row' }, indexStatus.state === 'running' || indexStatus.state === 'queued' ? button('Pause indexing', async () => setIndexStatus(await call('index-pause', { root }))) : indexStatus.pending ? button('Start / resume indexing', async () => setIndexStatus(await call('index-resume', { root }))) : null) : null) : null,
       h('label', null, 'Category ', h('select', { value: category, onChange: e => { setCategory(e.target.value); setFileOffset(0); clearPageInput('files') }, disabled: busy || readOnly || !root }, ...folders.map(row => h('option', { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
       button('Claim this category for selected Bot', async () => { await call('claim', { botId: bot, root, category }); await refreshClaims(); setNotice('Category claimed. Sync the Bot to update its copy.') }, !bot || !root || folders.length === 0),
       h('p', { className: 'kn-muted' }, `${selectedFiles.length} ${selectedFiles.length === 1 ? 'file' : 'files'} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),

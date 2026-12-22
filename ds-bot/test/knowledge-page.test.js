@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, draftCount = 1, lessonCount = 0 } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, draftCount = 1, lessonCount = 0 } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -22,12 +22,15 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
   new Function('module', 'exports', 'require', outputFiles[0].text)(mod, mod.exports, () => React)
   const calls = []
   const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s' }
-  let published = false, pendingTotal = draftCount
+  let published = false, pendingTotal = draftCount, currentIndex = indexState
   const actions = {
     folderPick: async () => '/knowledge',
     knowledge: async (action, body = {}) => {
       calls.push([action, body])
       if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
+      if (action === 'index-status') return currentIndex ?? {}
+      if (action === 'index-pause') return (currentIndex = { ...currentIndex, state: 'paused' })
+      if (action === 'index-resume') return (currentIndex = { ...currentIndex, state: 'queued' })
       if (action === 'roots') return [{ id: 'abcd', path: '/knowledge' }]
       if (action === 'folders') return [{ category: '.', files: 2 }, { category: 'child', files: 1 }]
       if (action === 'files' && pagedFiles) { const offset = body.offset ?? 0; const count = fullPages ? Math.min(100, Math.max(0, fileCount - offset)) : Number(fileCount > offset); const first = fullPages ? offset + 1 : Math.floor(offset / 100) + 1; return { total: fileCount, items: Array.from({ length: count }, (_, i) => ({ id: `c${first + i}`, title: `File ${first + i}`, source: `markdown:abcd:file-${first + i}.md` })) } }
@@ -271,4 +274,17 @@ test('selecting all files on a long page includes items outside the scroll windo
   ui.find(tree, n => n.props?.['aria-label'] === 'Files page 2')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   ui.click(tree, 'Select all files on this page'); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /101 files selected/)
+})
+
+
+test('indexing progress and pause/resume controls are shown for the selected root', async () => {
+  const ui = setup(false, { indexState: { state: 'running', total: 20, embedded: 8, pending: 12 } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Semantic indexing: running · 8 \/ 20 chunks indexed/)
+  ui.click(tree, 'Pause indexing'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'index-pause' && body.root === 'abcd'))
+  assert.match(ui.text(tree), /Semantic indexing: paused/)
+  ui.click(tree, 'Start / resume indexing'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'index-resume' && body.root === 'abcd'))
+  assert.match(ui.text(tree), /Semantic indexing: queued/)
 })

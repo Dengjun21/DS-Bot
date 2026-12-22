@@ -52,8 +52,8 @@ personal memory, and group context. It provides a Bot with `knowledge_search`
 and `knowledge_propose_lesson`. It does not create teams automatically, change
 personal memory, or automatically insert knowledge into every conversation.
 The Bot must call search to retrieve its own synced copy. The registered DSH
-plugin enables semantic queries by default, but search remains lexical until the
-owner indexes documents and syncs vectors. The CPU embedding path is described below.
+plugin enables semantic queries by default, but search remains lexical until documents
+are indexed and the owner syncs vectors to the Bot. The CPU embedding path is described below.
 
 To register it with a DSH profile using this checkout, add the following entry
 to the profile's `cordis.patch.yml` alongside the existing `ds-bot` entry and
@@ -78,7 +78,10 @@ plugin. Choosing a Markdown folder imports it immediately; manually entered path
 use **Import / reimport folder**. Browse categories and files, search document text,
 select a Bot, add or remove claims, and sync that Bot. Check individual files to claim
 up to 1000 together; selection persists across pages and categories within one imported
-folder. The file list scrolls within a fixed window; **Select all files on this page**
+folder. Importing or reimporting a folder queues its unindexed chunks for background
+indexing; progress and pause/resume controls appear for the selected folder. Existing
+folders can be started from those controls. After indexing, sync the Bot again.
+The file list scrolls within a fixed window; **Select all files on this page**
 includes items outside the visible part of that window. Use the numbered pages or enter
 a page number to move through files, reviewed lessons, and pending proposals. Search still returns at most 50 results without pages.
 A multi-file selection is one claim, so removing it removes the whole selection
@@ -134,7 +137,8 @@ Semantic queries are enabled by default for the registered DSH plugin. The optio
 `@huggingface/transformers` dependency and the model weights must be available on
 the machine, and the owner must index documents and sync each Bot before semantic
 search can return results. Registering the plugin does not itself download a model
-or start indexing. To disable semantic queries, set `embeddings: false` in the
+or start indexing until a folder is imported or the owner starts indexing. To disable
+semantic queries and background indexing, set `embeddings: false` in the
 profile entry:
 
 ```yaml
@@ -145,9 +149,14 @@ profile entry:
         embeddings: false
 ```
 
-After importing documents, an owner can explicitly build vectors, then sync each
-Bot's copy. The default is EmbeddingGemma 2, the same `pipe`/q8/768-dimensional
-configuration used by `embed:check`:
+Folder imports start a resumable background job for that folder, and the UI can
+pause or resume it. Existing vectors are retained. An in-flight batch may finish
+after pausing; interrupted queued jobs resume when the plugin starts. Indexing
+uses CPU, memory and disk, and may download the model. Avoid running the CLI
+indexer concurrently with the background job. Sync each affected Bot after indexing.
+Alternatively, an owner can explicitly build vectors using the CLI. The default is
+EmbeddingGemma 2, the same `pipe`/q8/768-dimensional configuration used by
+`embed:check`:
 
 ```sh
 node src/host/knowledge/cli.js embed-status --home "$HOME_DIR"
@@ -158,7 +167,7 @@ node src/host/knowledge/cli.js sync --home "$HOME_DIR" --bot BOT_ID
 node src/host/knowledge/cli.js status --home "$HOME_DIR" --bot BOT_ID
 ```
 
-The command indexes pending chunks across the whole central store, not just one
+The CLI command indexes pending chunks across the whole central store, not just one
 category. Repeat `embed` until `pending` is zero, then sync affected Bots. An interrupted
 job can be resumed. Updates to a Markdown file need reimport, indexing, and
 another sync; existing Bot copies do not change automatically. The command loads
@@ -170,9 +179,10 @@ cache inside its installed package location. The CLI and worker can share it
 when they resolve the same installation, but another installation may download
 another copy; no existing model cache is moved or deleted automatically.
 
-For Bot searches, the model loads **lazily in a separate child process** the
-first time a compatible vector query needs it, and remains in memory until the
-plugin is disabled. If the worker exits or times out, the search falls back to
+The model loads **lazily in a separate child process** when background indexing
+or a compatible vector query first needs it, and remains in memory until the plugin
+is disabled. Background indexing and Bot queries share this serialized worker, so
+queries can wait for the current indexing batch. If the worker exits or times out, the search falls back to
 lexical and reports `semantic.status: unavailable`. This protects the DS Bot
 host from a worker crash, not the disk from a possible OS core dump. A model
 identity is stored with each Bot copy; unknown or different models report

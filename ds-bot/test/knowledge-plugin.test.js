@@ -34,7 +34,7 @@ function hostFor(home) {
       onDispose: fn => disposers.push(fn),
       addSystemPrompt: text => prompts.push(text),
     },
-    dispose() { for (const fn of disposers.reverse()) fn() },
+    async dispose() { for (const fn of disposers.reverse()) await fn() },
   }
 }
 
@@ -157,6 +157,8 @@ test('worker runs lazily, handles a crash separately, and can start again', asyn
   assert.equal((await worker.embed(['query']))[0].length, 768)
   await assert.rejects(worker.embed(['crash']), /worker exited/)
   assert.equal((await worker.embed(['retry']))[0][0], 1)
+  await assert.rejects(worker.embed(['failure']), /model failed/)
+  assert.equal((await worker.embed(['retry after error']))[0][0], 1)
   worker.close()
   await assert.rejects(worker.embed(['after close']), /closed/)
 })
@@ -250,4 +252,27 @@ test('index command rejects a store with an incompatible model before loading an
   let loads = 0
   await assert.rejects(run(['embed', '--home', home], { providerFactory: async () => { loads++; return fakeEmbedding } }), /another or unknown model/)
   assert.equal(loads, 0)
+})
+
+
+test('owner folder import schedules scoped background indexing and still requires Bot sync', async t => {
+  const { home, folder } = fixture(t)
+  let calls = 0
+  const mount = hostFor(home)
+  t.after(() => mount.dispose())
+  const handle = await knowledgePlugin({ embeddings: true }, { workerFactory: () => ({ ...fakeEmbedding, async embed(texts) { calls++; return fakeEmbedding.embed(texts) }, close() {} }) }).mount(mount.host)
+  const imported = await handle.owner('import', { path: folder })
+  assert.equal(imported.index.state, 'queued')
+  await handle.owner('claim', { root: imported.rootId, category: '.', botId: 'bot-a' })
+  for (let i = 0; i < 100 && (await handle.owner('index-status', { root: imported.rootId })).state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  const status = await handle.owner('index-status', { root: imported.rootId })
+  assert.equal(status.pending, 0)
+  assert.equal(status.state, 'complete')
+  assert.ok(calls > 0)
+  const before = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
+  assert.equal(before.semantic.status, 'no_vectors')
+  await handle.owner('sync', { botId: 'bot-a' })
+  const after = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
+  assert.equal(after.semantic.status, 'ready')
+  assert.equal(after.mode, 'hybrid')
 })

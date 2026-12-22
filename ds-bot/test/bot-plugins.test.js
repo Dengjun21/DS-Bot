@@ -1460,7 +1460,10 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   t.after(stop)
   await rt.load()
   const { knowledgePlugin } = await import('../src/host/knowledge/plugin.js')
-  const unregister = rt.plugins.registerNative(knowledgePlugin({ embeddings: true }))
+  const { DEFAULT_PROVIDER_NAME } = await import('../src/host/knowledge/worker-provider.js')
+  const unregister = rt.plugins.registerNative(knowledgePlugin({ embeddings: true }, {
+    workerFactory: () => ({ name: DEFAULT_PROVIDER_NAME, dim: 768, async embed(texts) { return texts.map(() => new Float32Array(768).fill(0.1)) }, close() {} }),
+  }))
   await rt.reconcilePlugins()
   assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_search'))
   assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_propose_lesson'))
@@ -1476,6 +1479,8 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   writeFileSync(join(folder, 'frontend', 'vue.md'), '# Vue\nComponents work together.')
   const imported = await invoke('import', { path: folder })
   assert.equal(imported.files, 1)
+  assert.equal(imported.index.state, 'queued')
+  assert.ok(['queued', 'running', 'complete'].includes((await invoke('index-status', { root: imported.rootId })).state))
   assert.equal((await invoke('roots'))[0].path, folder)
   assert.equal((await invoke('folders', { root: imported.rootId })).find(row => row.category === 'frontend').files, 1)
   const files = await invoke('files', { root: imported.rootId, category: 'frontend' })
@@ -1513,6 +1518,7 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   await invoke('unclaim', { botId: 'bot-a', id: fileClaim.id })
   const readOnly = rt.readOnly
   rt.readOnly = () => 'read only'
+  assert.equal((await call('plugins-knowledge', { action: 'index-resume', root: imported.rootId })).ok, false)
   assert.equal((await call('plugins-knowledge', { action: 'reject', id: draft.id })).ok, false)
   assert.equal((await call('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] })).ok, false)
   rt.readOnly = readOnly

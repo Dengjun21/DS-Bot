@@ -33,7 +33,15 @@ export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000 
       if (!item) return
       pending.delete(message.id)
       clearTimeout(item.timer)
-      if (message.error) return item.reject(new Error(message.error))
+      if (message.error) {
+        // A failed model load leaves the child provider promise rejected. Kill
+        // that child so an explicit retry can really start a fresh process.
+        if (child === running) child = null
+        running.kill()
+        item.reject(new Error(message.error))
+        rejectAll(new Error('Embedding worker restarted after a failure'), running)
+        return
+      }
       if (message.name !== DEFAULT_PROVIDER_NAME || !Array.isArray(message.vectors) || message.vectors.length !== item.count || !message.vectors.every(vector => Array.isArray(vector) && vector.length === 768 && vector.every(Number.isFinite))) {
         return item.reject(new Error('Embedding worker returned an incompatible model or invalid output'))
       }
