@@ -425,7 +425,7 @@ test('group settings add several selected Bots in one update', async () => {
   })
 })
 
-test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
+test('SettingsDialog opens on Overview, lists 11 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
@@ -446,6 +446,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       folders: () => Promise.resolve({ team: '/work' }),
       schedules: () => Promise.resolve({ available: true, tasks: [] }),
       diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
+      knowledge: action => Promise.resolve(action === 'roots' ? [] : { items: [], total: 0 }),
       repoStars: () => Promise.resolve(null),
       setPrefs: () => Promise.resolve(),
     }
@@ -462,12 +463,15 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About DS Bot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Knowledge', 'Plugins', 'Usage', 'About DS Bot'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
     assert.equal(findAll(home, n => n.type === 'section' && n.props?.className === 'bt-ov-tiles').length, 1)
     assert.equal(findAll(home, n => n.props?.className === 'bt-ov-team').length, 1)
+    const knowledge = renderPage('knowledge')
+    assert.ok(findAll(knowledge, n => n.type === 'h2' && textOf(n) === 'Knowledge library').length > 0)
+    assert.equal(textOf(findAll(findAll(knowledge, n => n.type === 'button' && n.props['aria-current'] === 'page')[0], n => n.props?.className === 'bt-settings-label')[0]), 'Knowledge')
     // The legacy `guide` landing resolves to Overview.
     assert.equal(textOf(findAll(renderPage('guide'), n => n.type === 'h2')[0]), 'Overview')
 

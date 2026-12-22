@@ -443,3 +443,139 @@ test('documents are embedded with their title, queries with the task prefix', as
   await botSearch(kb, 'ada', { q: 'refund time', provider: spy })
   assert.ok(seen.some(text => text.startsWith('task: search result | query: refund time')), 'queries carry the task prefix')
 })
+
+test('vector cache follows same-connection and external syncs even when the count stays the same', async t => {
+  const { kb, home } = await plane(t)
+  const a = putCard(kb.db, { title: 'Refunds', text: 'Refunds take three days.' })
+  const b = putCard(kb.db, { title: 'Delivery', text: 'Shipping takes one day.' })
+  const claim = putClaim(kb.db, { botId: 'ada', scope: { cardIds: [a.id] } })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  assert.equal((await botSearch(kb, 'ada', { q: 'money', provider: fakeProvider })).picked[0].title, 'Refunds')
+  const initialMatrix = kb.bot('ada').__vectorMatrix
+  await botSearch(kb, 'ada', { q: 'money', provider: fakeProvider })
+  assert.equal(kb.bot('ada').__vectorMatrix, initialMatrix, 'unchanged vectors reuse the matrix')
+
+  putClaim(kb.db, { id: claim.id, botId: 'ada', scope: { cardIds: [b.id] } })
+  syncBot(kb, 'ada')
+  assert.equal((await botSearch(kb, 'ada', { q: 'parcel', provider: fakeProvider })).picked[0].title, 'Delivery')
+  assert.notEqual(kb.bot('ada').__vectorMatrix, initialMatrix)
+  const beforeExternal = kb.bot('ada').__vectorMatrix
+
+  const other = await openKnowledge(home)
+  try {
+    putClaim(other.db, { id: claim.id, botId: 'ada', scope: { cardIds: [a.id] } })
+    syncBot(other, 'ada')
+    assert.equal((await botSearch(kb, 'ada', { q: 'money', provider: fakeProvider })).picked[0].title, 'Refunds')
+    assert.notEqual(kb.bot('ada').__vectorMatrix, beforeExternal)
+  } finally { other.close() }
+})
+
+test('semantic search refuses unlabelled or different-model Bot vectors without running inference', async t => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'Refunds', text: 'Refunds take three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  let calls = 0
+  const other = { ...fakeProvider, name: 'other:model', async embed() { calls++; throw new Error('must not run') } }
+  const mismatched = await botSearch(kb, 'ada', { q: 'refund', provider: other })
+  assert.equal(mismatched.mode, 'lexical')
+  assert.equal(mismatched.semantic.status, 'model_mismatch')
+  assert.equal(mismatched.picked.length, 1)
+  assert.equal(calls, 0)
+  kb.bot('ada').prepare("DELETE FROM meta WHERE key = 'embed_model'").run()
+  const unknown = await botSearch(kb, 'ada', { q: 'refund', provider: fakeProvider })
+  assert.equal(unknown.semantic.status, 'model_mismatch')
+  assert.equal(unknown.semantic.model, null)
+})
+
+test('sync during model inference cannot return chunks from the old claim', async t => {
+  const { kb, home } = await plane(t)
+  const a = putCard(kb.db, { title: 'Old', text: 'Refunds are available.' })
+  const b = putCard(kb.db, { title: 'New', text: 'Refunds are reviewed.' })
+  const claim = putClaim(kb.db, { botId: 'ada', scope: { cardIds: [a.id] } })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  let release, entered
+  const started = new Promise(resolve => { entered = resolve })
+  const wait = new Promise(resolve => { release = resolve })
+  const slow = { ...fakeProvider, async embed(texts) { entered(); await wait; return fakeProvider.embed(texts) } }
+  const pending = botSearch(kb, 'ada', { q: 'refund', provider: slow })
+  await started
+  const other = await openKnowledge(home)
+  try {
+    putClaim(other.db, { id: claim.id, botId: 'ada', scope: { cardIds: [b.id] } })
+    syncBot(other, 'ada')
+  } finally { other.close() }
+  release()
+  const answer = await pending
+  assert.ok(answer.picked.length > 0)
+  assert.ok(answer.picked.every(row => row.title === 'New'))
+})
+
+test('interrupted indexing records the model, rejects mixing, and skips a chunk edited during inference', async t => {
+  const { kb } = await plane(t)
+  const card = putCard(kb.db, { title: 'A', text: 'Refunds take three days.' })
+  putCard(kb.db, { title: 'B', text: 'Shipping takes one day.' })
+  let calls = 0
+  const intermittent = { ...fakeProvider, async embed(texts) { if (++calls === 2) throw new Error('interrupted'); return fakeProvider.embed(texts) } }
+  await assert.rejects(embedPending(kb.db, intermittent, { batch: 1 }), /interrupted/)
+  assert.equal(embedStats(kb.db).model, fakeProvider.name)
+  assert.equal(embedStats(kb.db).embedded, 1)
+  await assert.rejects(embedPending(kb.db, { ...fakeProvider, name: 'other' }), /holds vectors from/)
+
+  // Complete other work, then change this card before its new inference ends.
+  await embedPending(kb.db, fakeProvider)
+  putCard(kb.db, { id: card.id, title: 'A', text: 'Refunds take four days.' })
+  let release, entered
+  const started = new Promise(resolve => { entered = resolve })
+  const wait = new Promise(resolve => { release = resolve })
+  const slow = { ...fakeProvider, async embed(texts) { entered(); await wait; return fakeProvider.embed(texts) } }
+  const indexing = embedPending(kb.db, slow, { batch: 1, limit: 1 })
+  await started
+  putCard(kb.db, { id: card.id, title: 'A', text: 'Refunds take five days.' })
+  release()
+  const result = await indexing
+  assert.equal(result.processed, 0)
+  assert.ok(result.pending > 0)
+  assert.equal(kb.db.prepare('SELECT vector FROM chunks WHERE card_id = ?').get(card.id).vector, null)
+  await assert.rejects(embedPending(kb.db, fakeProvider, { batch: 0 }), /batch/)
+})
+
+test('a model change during query inference falls back instead of comparing different vectors', async t => {
+  const { kb, home } = await plane(t)
+  putCard(kb.db, { title: 'Refunds', text: 'Refunds take three days.' })
+  putClaim(kb.db, { botId: 'ada', scope: {} })
+  await embedPending(kb.db, fakeProvider)
+  syncBot(kb, 'ada')
+  let release, entered
+  const started = new Promise(resolve => { entered = resolve })
+  const wait = new Promise(resolve => { release = resolve })
+  const slow = { ...fakeProvider, async embed(texts) { entered(); await wait; return fakeProvider.embed(texts) } }
+  const pending = botSearch(kb, 'ada', { q: 'refund', provider: slow })
+  await started
+  const other = await openKnowledge(home)
+  try {
+    await embedPending(other.db, { ...fakeProvider, name: 'other:model' }, { reembed: true })
+    syncBot(other, 'ada')
+  } finally { other.close() }
+  release()
+  const answer = await pending
+  assert.equal(answer.mode, 'lexical')
+  assert.equal(answer.semantic.status, 'model_mismatch')
+  assert.equal(answer.semantic.model, 'other:model')
+  assert.equal(answer.picked[0].title, 'Refunds')
+})
+
+test('invalid embedding batches do not write vectors and legacy unlabelled vectors are not mixed', async t => {
+  const { kb } = await plane(t)
+  putCard(kb.db, { title: 'A', text: 'Refunds take three days.' })
+  const invalid = { ...fakeProvider, async embed() { return [Float32Array.from([NaN])] } }
+  await assert.rejects(embedPending(kb.db, invalid), /invalid vector/)
+  assert.equal(embedStats(kb.db).embedded, 0)
+  await embedPending(kb.db, fakeProvider)
+  kb.db.prepare("DELETE FROM meta WHERE key = 'embed_model'").run()
+  await assert.rejects(embedPending(kb.db, fakeProvider), /unknown model/)
+  assert.equal(embedStats(kb.db).embedded, 1)
+})

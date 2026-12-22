@@ -1,5 +1,17 @@
 # 本地知识平面：实现与下一步
 
+> **Direction update:** The owner now prefers an opt-in plugin and compatibility
+> where practical. Existing personal memory and About/instructions should remain;
+> the proposed replacement and migration of `MEMORY.md` below are superseded.
+> Human approval applies to publishing shared knowledge; tool-level draft-only
+> access is not an OS sandbox. For the current prototype and its limitations,
+> see `ds-bot/src/host/knowledge/README.md`.
+>
+> The owner ran the EmbeddingGemma 2 smoke test on their own machine: 768
+> dimensions, 80,063 ms load, 127 ms for one query, and the expected passage
+> ranked first. Hardware, memory consumption and whether loading included a
+> download were not recorded; this is not a full retrieval benchmark.
+
 - 日期：2026-12-09
 - 相关：[每个员工的记忆库](2026-12-09-memory-index.md)（前一份设计，方向已被本文取代）、[记忆的四种读法](2026-11-09-memory-layers.md)、聊天索引 `src/host/chat-index.js`
 - 代码：`src/host/knowledge/`（`store.js`、`search.js`、`text.js`、`api.js`、`server.js`），测试 `test/knowledge.test.js`（19 项）
