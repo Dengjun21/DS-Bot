@@ -81,8 +81,9 @@ separate from the existing personal-memory interface. Reimport changed folders a
 then sync Bots manually. Imports report missing files but do not delete them; approved
 lessons are stored in SQLite and are not exported to the original Markdown folder.
 The screen uses lexical search only; model indexing remains an explicit CLI operation.
-Folders imported before this screen may show their root ID until reimported. You may enter an absolute path if the host has no native folder picker. The UI is experimental and has not yet
-been verified in a live DSH profile or desktop application.
+Folders imported before this screen may show their root ID until reimported. Use the
+folder menu to browse in DSH Web, use the native chooser where available, or enter an
+absolute path. The UI remains experimental; real profile and desktop testing is limited.
 
 The operations use DS Bot's local `plugins-knowledge` channel and require an active
 plugin. Paired phones and remote browsers are refused; read-only profiles refuse the
