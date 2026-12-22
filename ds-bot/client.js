@@ -38856,23 +38856,32 @@ function redactSecretsForLog(text) {
 var import_react6 = require("react");
 var NAMES = 3;
 function ChangesCard({ changes, actions }) {
-  if (changes === null || typeof changes !== "object") return null;
-  const files = Array.isArray(changes.files) ? changes.files : [];
-  if (files.length === 0) return null;
+  const hasChanges = changes !== null && typeof changes === "object" && Array.isArray(changes.files) && changes.files.length > 0;
+  const sessionId = hasChanges ? changes.sessionId : void 0;
+  const seq = hasChanges ? changes.seq : void 0;
+  const cardKey = hasChanges ? `${sessionId ?? ""}:${seq ?? ""}` : "";
+  const checkChanges = actions?.checkChanges;
+  const [unavailableKey, setUnavailableKey] = (0, import_react6.useState)(null);
+  const unavailable = unavailableKey === cardKey;
+  (0, import_react6.useEffect)(() => {
+    if (!hasChanges || typeof checkChanges !== "function") return;
+    let current2 = true;
+    Promise.resolve(checkChanges(changes)).then((available) => {
+      if (current2 && available === false) setUnavailableKey(cardKey);
+    }).catch(() => {
+    });
+    return () => {
+      current2 = false;
+    };
+  }, [checkChanges, hasChanges, sessionId, seq]);
+  if (!hasChanges) return null;
+  const files = changes.files;
   const total = Number.isInteger(changes.total) ? changes.total : files.length;
   const added = Number.isInteger(changes.added) ? changes.added : 0;
   const deleted = Number.isInteger(changes.deleted) ? changes.deleted : 0;
   const shown = files.slice(0, NAMES);
   const rest = total - shown.length;
-  return (0, import_react6.createElement)(
-    "button",
-    {
-      type: "button",
-      className: "bt-changes",
-      "data-bt-changes": "",
-      title: t("Review these changes"),
-      onClick: () => actions.openChanges?.(changes)
-    },
+  const content = [
     (0, import_react6.createElement)(
       "span",
       { className: "bt-changes-head" },
@@ -38887,12 +38896,41 @@ function ChangesCard({ changes, actions }) {
       shown.map((file, index) => (0, import_react6.createElement)("span", { key: index, className: "bt-changes-file" }, file.path)),
       rest > 0 ? (0, import_react6.createElement)("span", { className: "bt-changes-file bt-changes-more" }, t("and {count} more", { count: rest })) : null
     )
-  );
+  ];
+  if (unavailable) {
+    return (0, import_react6.createElement)(
+      "div",
+      {
+        className: "bt-changes bt-changes-unavailable",
+        "data-bt-changes": "",
+        role: "note",
+        "aria-label": t("These changes are no longer available")
+      },
+      ...content,
+      (0, import_react6.createElement)("span", { className: "bt-changes-status" }, t("These changes are no longer available"))
+    );
+  }
+  return (0, import_react6.createElement)("button", {
+    type: "button",
+    className: "bt-changes",
+    "data-bt-changes": "",
+    title: t("Review these changes"),
+    onClick: async () => {
+      try {
+        const result = await actions?.openChanges?.(changes);
+        if (result === "unavailable" || result === false) setUnavailableKey(cardKey);
+      } catch {
+      }
+    }
+  }, ...content);
 }
 var CHANGES_CSS = `
 .bt-changes{display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(560px,100%);box-sizing:border-box;margin:6px 0 0 30px;padding:7px 10px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-card);color:var(--bt-ink);font-size:12px;line-height:17px;text-align:left;cursor:pointer;font-family:inherit}
 .bt-changes:hover{border-color:var(--bt-accent);background:var(--bt-hover)}
 .bt-changes:focus-visible{outline:2px solid var(--bt-accent);outline-offset:1px}
+.bt-changes-unavailable{cursor:default;opacity:.78}
+.bt-changes-unavailable:hover{border-color:var(--bt-line-2);background:var(--bt-card)}
+.bt-changes-status{font-size:11px;line-height:15px;color:var(--bt-ink-3)}
 .bt-changes-head{display:flex;align-items:center;gap:6px;min-width:0}
 .bt-changes-ico{display:inline-flex;color:var(--bt-ink-2)}
 .bt-changes-label{font-weight:540;white-space:nowrap}
@@ -86951,29 +86989,36 @@ ${rules.join("\n")}` : rules.join("\n");
     ...nav.actions,
     ...updateCtrl.actions,
     ...browserCtrl.actions,
+    // Change cards check availability when shown, then check again on click to cover a
+    // Session released between render and use. An expired review is reflected on its card;
+    // transport errors remain retryable instead of being mislabeled as expired.
+    checkChanges: async (changes) => {
+      if (changes === null || typeof changes !== "object" || typeof changes.sessionId !== "string" || !Number.isInteger(changes.seq)) return null;
+      try {
+        return await call("changes-check", { sessionId: changes.sessionId, seq: changes.seq }) === true;
+      } catch {
+        return null;
+      }
+    },
     // The files a group row names open DSH's own review tab for that turn. The tab reads
     // the changes of the Session the shell shows, so that Session is opened first; the same
     // call then retries until its right column is mounted. This jump is the one place a
     // different place for the review (in the group, or a review that carries its Session)
-    // would replace. A summary the Host no longer serves, or a window without the column,
-    // says so instead of doing nothing.
+    // would replace.
     openChanges: async (changes) => {
       if (changes === null || typeof changes !== "object" || typeof changes.sessionId !== "string" || !Number.isInteger(changes.seq) || !Number.isInteger(changes.turn)) return;
-      let available = false;
-      try {
-        available = await call("changes-check", { sessionId: changes.sessionId, seq: changes.seq }) === true;
-      } catch {
-        available = false;
+      const available = await actions.checkChanges(changes);
+      if (available === null) {
+        actions.notice(t("This window cannot open the change review"));
+        return "retry";
       }
-      if (!available) {
-        actions.notice(t("These changes are no longer available"));
-        return;
-      }
+      if (!available) return "unavailable";
       if (openReview === void 0) {
         actions.notice(t("This window cannot open the change review"));
-        return;
+        return "retry";
       }
       openChangesReview(changes);
+      return "opened";
     },
     // The full-pane overlays sit above the conversation, so opening one must dismiss them
     // or the click appears to do nothing.
