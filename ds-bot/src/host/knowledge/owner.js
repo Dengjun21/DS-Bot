@@ -11,7 +11,7 @@ const field = (value, name, max = 1000) => {
 }
 const pageOffset = value => {
   const n = value ?? 0
-  if (!Number.isSafeInteger(n) || n < 0 || n > 1000000) throw invalid('Invalid offset')
+  if (!Number.isSafeInteger(n) || n < 0) throw invalid('Invalid offset')
   return n
 }
 

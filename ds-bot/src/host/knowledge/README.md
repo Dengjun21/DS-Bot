@@ -77,7 +77,9 @@ plugin. Choosing a Markdown folder imports it immediately; manually entered path
 use **Import / reimport folder**. Browse categories and files, search document text,
 select a Bot, add or remove claims, and sync that Bot. Check individual files to claim
 up to 1000 together; selection persists across pages and categories within one imported
-folder. A multi-file selection is one claim, so removing it removes the whole selection
+folder. Use the numbered pages or enter a page number to move through files, reviewed
+lessons, and pending proposals. Search still returns at most 50 results without pages.
+A multi-file selection is one claim, so removing it removes the whole selection
 on the next sync. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
 lessons appear under Reviewed lessons and can be claimed individually. The screen is
