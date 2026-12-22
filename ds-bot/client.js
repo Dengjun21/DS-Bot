@@ -57428,6 +57428,7 @@ function KnowledgePage({ roster, actions }) {
   const [folders, setFolders] = (0, import_react47.useState)([]);
   const [category, setCategory] = (0, import_react47.useState)(".");
   const [files, setFiles] = (0, import_react47.useState)({ items: [], total: 0 });
+  const [indexStatus, setIndexStatus] = (0, import_react47.useState)(null);
   const [selectedFiles, setSelectedFiles] = (0, import_react47.useState)([]);
   const [fileOffset, setFileOffset] = (0, import_react47.useState)(0);
   const fileWindow = (0, import_react47.useRef)(null);
@@ -57523,6 +57524,23 @@ function KnowledgePage({ roster, actions }) {
   }, [call2, root, category, fileOffset, folders]);
   (0, import_react47.useEffect)(() => {
     let live = true;
+    setIndexStatus(null);
+    if (!root) return () => {
+      live = false;
+    };
+    const refresh = () => call2("index-status", { root }).then((value) => {
+      if (live && value?.state) setIndexStatus(value);
+    }).catch(() => {
+    });
+    void refresh();
+    const timer2 = setInterval(refresh, 2e3);
+    return () => {
+      live = false;
+      clearInterval(timer2);
+    };
+  }, [call2, root]);
+  (0, import_react47.useEffect)(() => {
+    let live = true;
     if (!bot) {
       setClaims({ claims: [] });
       return () => {
@@ -57557,6 +57575,7 @@ function KnowledgePage({ roster, actions }) {
     const result = await call2("import", { path: path2 });
     await refreshRoots();
     setRoot(result.rootId);
+    setIndexStatus(result.index ?? null);
     setCategory(".");
     setFileOffset(0);
     clearPageInput("files");
@@ -57652,6 +57671,7 @@ function KnowledgePage({ roster, actions }) {
         clearPageInput("files");
         setSelectedFiles([]);
       } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
+      indexStatus ? (0, import_react47.createElement)("div", { className: "kn-index-status", role: "status" }, indexStatus.state === "disabled" ? "Semantic indexing is disabled." : `Semantic indexing: ${indexStatus.state.startsWith("error:") ? "failed — " + indexStatus.state.slice(6) : indexStatus.state} · ${indexStatus.embedded} / ${indexStatus.total} chunks indexed. Sync your Bot after indexing to copy vectors.`, indexStatus.state !== "disabled" && !readOnly ? (0, import_react47.createElement)("div", { className: "kn-row" }, indexStatus.state === "running" || indexStatus.state === "queued" ? button("Pause indexing", async () => setIndexStatus(await call2("index-pause", { root }))) : indexStatus.pending ? button("Start / resume indexing", async () => setIndexStatus(await call2("index-resume", { root }))) : null) : null) : null,
       (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
