@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, draftCount = 1, lessonCount = 0 } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -21,7 +21,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false } = {}
   new Function('module', 'exports', 'require', outputFiles[0].text)(mod, mod.exports, () => React)
   const calls = []
   const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s' }
-  let published = false
+  let published = false, pendingTotal = draftCount
   const actions = {
     folderPick: async () => '/knowledge',
     knowledge: async (action, body = {}) => {
@@ -29,13 +29,14 @@ function setup(readOnly = false, { importError = null, pagedFiles = false } = {}
       if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
       if (action === 'roots') return [{ id: 'abcd', path: '/knowledge' }]
       if (action === 'folders') return [{ category: '.', files: 2 }, { category: 'child', files: 1 }]
-      if (action === 'files' && pagedFiles) return { total: 101, items: body.offset === 100 ? [{ id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] : [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }] }
+      if (action === 'files' && pagedFiles) { const number = Math.floor((body.offset ?? 0) / 100) + 1; return { total: fileCount, items: fileCount && (body.offset ?? 0) < fileCount ? [{ id: `c${number}`, title: `File ${number}`, source: `markdown:abcd:file-${number}.md` }] : [] } }
       if (action === 'files') return body.category === 'child' ? { total: 1, items: [{ id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] } : { total: 2, items: [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }, { id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] }
       if (action === 'card') return { id: 'c1', title: 'Vue', text: 'Document text', source: 'vue.md' }
-      if (action === 'drafts') return { total: published ? 0 : 1, items: published ? [] : [pending] }
-      if (action === 'lessons') return { total: 0, items: [] }
+      if (action === 'drafts') { const total = published ? 0 : pendingTotal; const onLastPage = (body.offset ?? 0) === Math.floor(Math.max(0, total - 1) / 25) * 25; return { total, items: total && onLastPage ? [pending] : [] } }
+      if (action === 'lessons') return { total: lessonCount, items: [] }
       if (action === 'claims') return { claims: [] }
       if (action === 'approve') { published = true; return {} }
+      if (action === 'reject') { pendingTotal = Math.max(0, pendingTotal - 1); return {} }
       if (action === 'sync') return { cards: 1, chunks: 2 }
       return {}
     },
@@ -155,4 +156,83 @@ test('file selections persist between result pages', async () => {
   assert.match(ui.text(tree), /2 files selected/)
   ui.click(tree, 'Previous'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.checked, true)
+})
+
+
+test('files can be selected across direct numbered page clicks and manual page jumps', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 1001 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.find(tree, n => n.props?.['aria-label'] === 'Files page 2').length)
+  assert.ok(ui.find(tree, n => n.props?.['aria-label'] === 'Files page 11').length)
+  ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page 2')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'files' && body.offset === 100))
+  assert.match(ui.text(tree), /1 file selected/)
+  const input = ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0]
+  input.props.onChange({ target: { value: '11' } }); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Go to files page')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'files' && body.offset === 1000))
+  assert.match(ui.text(tree), /1001–1001 of 1001/)
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page 11')[0].props['aria-current'], 'page')
+  assert.match(ui.text(tree), /1 file selected/)
+})
+
+test('invalid page jumps stay on the current page and show an accessible error', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 1001 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const before = ui.calls.filter(([action]) => action === 'files').length
+  for (const value of ['', '0', '12', '-1', '1.5', '1e2', '999999999999']) {
+    ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.onChange({ target: { value } }); tree = ui.draw()
+    let prevented = false
+    ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault() { prevented = true } }); tree = ui.draw()
+    assert.equal(prevented, true)
+    assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props['aria-invalid'], true)
+    assert.match(ui.text(tree), /Enter a page from 1 to 11/)
+  }
+  assert.equal(ui.calls.filter(([action]) => action === 'files').length, before)
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page 1')[0].props['aria-current'], 'page')
+})
+
+test('draft and reviewed-lesson pagination is independent of file pagination', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 201, draftCount: 51, lessonCount: 250 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Pending proposals page 3')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'drafts' && body.offset === 50))
+  ui.find(tree, n => n.props?.['aria-label'] === 'Reviewed lessons page number')[0].props.onChange({ target: { value: '3' } }); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Go to reviewed lessons page')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'lessons' && body.offset === 200))
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Pending proposals page 3')[0].props['aria-current'], 'page')
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page 1')[0].props['aria-current'], 'page')
+})
+
+test('rejecting the last proposal on a page returns to the previous valid page', async () => {
+  const ui = setup(false, { draftCount: 51 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Pending proposals page 3')[0].props.onClick(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Reject'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'drafts' && body.offset === 25))
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Pending proposals page 2')[0].props['aria-current'], 'page')
+})
+
+
+test('Enter navigates to a valid page and changing category resets the file pager', async () => {
+  const ui = setup(false, { pagedFiles: true, fileCount: 301 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.onChange({ target: { value: '3' } }); tree = ui.draw()
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.onKeyDown({ key: 'Enter', preventDefault() {} }); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'files' && body.offset === 200))
+  ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.onChange({ target: { value: '4' } }); tree = ui.draw()
+  ui.find(tree, n => n.type === 'select' && n.props.value === '.')[0].props.onChange({ target: { value: 'child' } }); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'files' && body.category === 'child' && body.offset === 0))
+  assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.value, '')
+})
+
+test('empty and read-only lists disable their pagination controls', async () => {
+  for (const [readOnly, count] of [[false, 0], [true, 201]]) {
+    const ui = setup(readOnly, { pagedFiles: true, fileCount: count })
+    let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+    assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Files page number')[0].props.disabled, true)
+    assert.equal(ui.find(tree, n => n.props?.['aria-label'] === 'Go to files page')[0].props.disabled, true)
+  }
 })

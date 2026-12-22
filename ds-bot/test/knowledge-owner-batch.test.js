@@ -44,3 +44,17 @@ test('owner batches only selected files, validates first, and reuses individual 
   const oldStyle = await knowledgeOwner(kb, rt, 'claim', { botId: 'alpha', cardId: ids[0] })
   assert.equal(single.id, oldStyle.id, 'single-file batch interoperates with existing owner claims')
 })
+
+
+test('owner pagination accepts large safe offsets and rejects invalid offsets', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'knowledge-owner-offset-'))
+  const kb = await openKnowledge(home)
+  t.after(async () => { kb.close(); await rm(home, { recursive: true, force: true }) })
+  for (const action of ['drafts', 'lessons']) {
+    const result = await knowledgeOwner(kb, {}, action, { offset: 1000100 })
+    assert.deepEqual(result, { total: 0, items: [] })
+    for (const offset of [-1, 1.5, '2', Number.MAX_SAFE_INTEGER + 1]) {
+      await assert.rejects(knowledgeOwner(kb, {}, action, { offset }), /Invalid offset/)
+    }
+  }
+})

@@ -57420,6 +57420,7 @@ var SIDEBAR_CSS = `
 
 // src/client/knowledge-page.js
 var import_react47 = require("react");
+var lastPageOffset = (total, size) => total > 0 ? Math.floor((total - 1) / size) * size : 0;
 function KnowledgePage({ roster, actions }) {
   const [roots, setRoots] = (0, import_react47.useState)([]);
   const [folderPath, setFolderPath] = (0, import_react47.useState)("");
@@ -57429,6 +57430,8 @@ function KnowledgePage({ roster, actions }) {
   const [files, setFiles] = (0, import_react47.useState)({ items: [], total: 0 });
   const [selectedFiles, setSelectedFiles] = (0, import_react47.useState)([]);
   const [fileOffset, setFileOffset] = (0, import_react47.useState)(0);
+  const [pageInputs, setPageInputs] = (0, import_react47.useState)({});
+  const [pageErrors, setPageErrors] = (0, import_react47.useState)({});
   const [card, setCard] = (0, import_react47.useState)(null);
   const [query, setQuery] = (0, import_react47.useState)("");
   const [results, setResults] = (0, import_react47.useState)(null);
@@ -57450,8 +57453,16 @@ function KnowledgePage({ roster, actions }) {
     setRoots(list);
     setRoot((current2) => list.some((row) => row.id === current2) ? current2 : list[0]?.id ?? "");
   }, [call2]);
-  const refreshDrafts = (0, import_react47.useCallback)(async () => setDrafts(await call2("drafts", { offset: draftOffset })), [call2, draftOffset]);
-  const refreshLessons = (0, import_react47.useCallback)(async () => setLessons(await call2("lessons", { offset: lessonOffset })), [call2, lessonOffset]);
+  const refreshDrafts = (0, import_react47.useCallback)(async () => {
+    const value = await call2("drafts", { offset: draftOffset });
+    setDrafts(value);
+    if (draftOffset > 0 && draftOffset >= value.total) setDraftOffset(lastPageOffset(value.total, 25));
+  }, [call2, draftOffset]);
+  const refreshLessons = (0, import_react47.useCallback)(async () => {
+    const value = await call2("lessons", { offset: lessonOffset });
+    setLessons(value);
+    if (lessonOffset > 0 && lessonOffset >= value.total) setLessonOffset(lastPageOffset(value.total, 100));
+  }, [call2, lessonOffset]);
   const refreshClaims = (0, import_react47.useCallback)(async () => {
     if (bot) setClaims(await call2("claims", { botId: bot }));
     else setClaims({ claims: [] });
@@ -57464,6 +57475,8 @@ function KnowledgePage({ roster, actions }) {
       setRoot((current2) => list.some((row) => row.id === current2) ? current2 : list[0]?.id ?? "");
       setDrafts(pending);
       setLessons(notes);
+      if (draftOffset > 0 && draftOffset >= pending.total) setDraftOffset(lastPageOffset(pending.total, 25));
+      if (lessonOffset > 0 && lessonOffset >= notes.total) setLessonOffset(lastPageOffset(notes.total, 100));
     }).catch((e) => {
       if (live) setError(e.message);
     });
@@ -57493,7 +57506,10 @@ function KnowledgePage({ roster, actions }) {
     setFiles({ items: [], total: 0 });
     setCard(null);
     if (root && folders.some((row) => row.category === category)) call2("files", { root, category, offset: fileOffset }).then((value) => {
-      if (live) setFiles(value);
+      if (live) {
+        setFiles(value);
+        if (fileOffset > 0 && fileOffset >= value.total) setFileOffset(lastPageOffset(value.total, 100));
+      }
     }).catch((e) => {
       if (live) setError(e.message);
     });
@@ -57539,6 +57555,7 @@ function KnowledgePage({ roster, actions }) {
     setRoot(result.rootId);
     setCategory(".");
     setFileOffset(0);
+    clearPageInput("files");
     setSelectedFiles([]);
     setFolders(await call2("folders", { root: result.rootId }));
     setNotice(`Imported ${result.files} files; ${result.created} new, ${result.updated} updated, ${result.missing.length} missing, ${result.skippedLinks} links skipped.${result.missing.length ? ` Missing: ${result.missing.slice(0, 10).map((item) => item.path).join(", ")}${result.missing.length > 10 ? " …" : ""}` : ""}`);
@@ -57551,11 +57568,67 @@ function KnowledgePage({ roster, actions }) {
   const toggleFile = (id, checked) => {
     setSelectedFiles((current2) => checked ? current2.includes(id) || current2.length >= 1e3 ? current2 : [...current2, id] : current2.filter((item) => item !== id));
   };
-  const page = (offset, total, size, set) => (0, import_react47.createElement)("div", { className: "kn-row" }, button("Previous", async () => set(Math.max(0, offset - size)), offset === 0), (0, import_react47.createElement)("span", null, `${total ? offset + 1 : 0}–${Math.min(offset + size, total)} of ${total}`), button("Next", async () => set(offset + size), offset + size >= total));
+  const clearPageInput = (key) => {
+    setPageInputs((current2) => ({ ...current2, [key]: "" }));
+    setPageErrors((current2) => ({ ...current2, [key]: "" }));
+  };
+  const page = (key, label, offset, total, size, set) => {
+    const pages = Math.max(1, Math.ceil(total / size));
+    const current2 = Math.min(pages, Math.floor(offset / size) + 1);
+    const numbers = [.../* @__PURE__ */ new Set([1, current2 - 1, current2, current2 + 1, pages])].filter((number) => number >= 1 && number <= pages).sort((a, b2) => a - b2);
+    const move = (number) => {
+      clearPageInput(key);
+      set((number - 1) * size);
+    };
+    const jump = () => {
+      const raw = (pageInputs[key] ?? "").trim();
+      const number = Number(raw);
+      if (!/^\d+$/.test(raw) || !Number.isSafeInteger(number) || number < 1 || number > pages) {
+        setPageErrors((currentErrors) => ({ ...currentErrors, [key]: `Enter a page from 1 to ${pages}.` }));
+        return;
+      }
+      move(number);
+    };
+    const disabled = busy || readOnly || total === 0;
+    const choices = [];
+    for (const [index, number] of numbers.entries()) {
+      if (index > 0 && number - numbers[index - 1] > 1) choices.push((0, import_react47.createElement)("span", { key: `gap-${number}`, "aria-hidden": true }, "…"));
+      choices.push((0, import_react47.createElement)("button", { key: number, type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || number === current2, "aria-current": number === current2 ? "page" : void 0, "aria-label": `${label} page ${number}`, onClick: () => move(number) }, String(number)));
+    }
+    return (0, import_react47.createElement)(
+      "nav",
+      { className: "kn-pager", "aria-label": `${label} pages` },
+      (0, import_react47.createElement)(
+        "div",
+        { className: "kn-row" },
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 <= 1, onClick: () => move(current2 - 1) }, "Previous"),
+        ...choices,
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 >= pages, onClick: () => move(current2 + 1) }, "Next"),
+        (0, import_react47.createElement)("span", null, `${total ? offset + 1 : 0}–${Math.min(offset + size, total)} of ${total}`)
+      ),
+      (0, import_react47.createElement)(
+        "div",
+        { className: "kn-row" },
+        (0, import_react47.createElement)("span", null, `Page ${total ? current2 : 0} of ${total ? pages : 0}`),
+        (0, import_react47.createElement)("input", { className: "kn-page-number", type: "text", inputMode: "numeric", pattern: "[0-9]*", maxLength: 16, placeholder: "Page", value: pageInputs[key] ?? "", disabled, "aria-label": `${label} page number`, "aria-invalid": Boolean(pageErrors[key]) || void 0, onChange: (e) => {
+          const value = e.target.value;
+          setPageInputs((previous) => ({ ...previous, [key]: value }));
+          setPageErrors((previous) => ({ ...previous, [key]: "" }));
+        }, onKeyDown: (e) => {
+          if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
+            e.preventDefault();
+            jump();
+          }
+        } }),
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled, "aria-label": `Go to ${label.toLowerCase()} page`, onClick: jump }, "Go")
+      ),
+      pageErrors[key] ? (0, import_react47.createElement)("span", { className: "bt-error", role: "alert" }, pageErrors[key]) : null
+    );
+  };
   return (0, import_react47.createElement)(
     "div",
     { className: "kn-page", "aria-busy": busy || void 0 },
-    (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}"),
+    (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
     (0, import_react47.createElement)("h2", null, "Knowledge library"),
     (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Changes reach a Bot only after sync."),
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, "Knowledge management is unavailable while DS Bot is read-only.") : null,
@@ -57572,11 +57645,13 @@ function KnowledgePage({ roster, actions }) {
         setRoot(e.target.value);
         setCategory(".");
         setFileOffset(0);
+        clearPageInput("files");
         setSelectedFiles([]);
       } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
       (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
+        clearPageInput("files");
       }, disabled: busy || readOnly || !root }, ...folders.map((row) => (0, import_react47.createElement)("option", { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
       button("Claim this category for selected Bot", async () => {
         await call2("claim", { botId: bot, root, category });
@@ -57601,7 +57676,7 @@ function KnowledgePage({ roster, actions }) {
         }, !bot || !root || selectedFiles.length === 0)
       ),
       (0, import_react47.createElement)("div", { className: "kn-list" }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
-      page(fileOffset, files.total, 100, setFileOffset)
+      page("files", "Files", fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
       "section",
@@ -57634,7 +57709,7 @@ function KnowledgePage({ roster, actions }) {
       (0, import_react47.createElement)("h3", null, "Reviewed lessons"),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, "Approved lessons live in the local knowledge store; they are not written back to Markdown files."),
       ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button(`View ${item.title}`, async () => openCard(item.id)))),
-      page(lessonOffset, lessons.total, 100, setLessonOffset)
+      page("lessons", "Reviewed lessons", lessonOffset, lessons.total, 100, setLessonOffset)
     ),
     card ? (0, import_react47.createElement)("section", { "aria-label": "Selected knowledge" }, (0, import_react47.createElement)("h3", null, card.title), (0, import_react47.createElement)("p", { className: "kn-muted" }, card.source), (0, import_react47.createElement)("div", { className: "kn-text" }, card.text), button("Claim this item", async () => {
       await call2("claim", { botId: bot, cardId: card.id });
@@ -57649,7 +57724,7 @@ function KnowledgePage({ roster, actions }) {
         setDraft({ ...item });
         setTags("");
       }))),
-      page(draftOffset, drafts2.total, 25, setDraftOffset),
+      page("drafts", "Pending proposals", draftOffset, drafts2.total, 25, setDraftOffset),
       draft ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("label", null, "Title ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })), (0, import_react47.createElement)("label", null, "Lesson ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })), (0, import_react47.createElement)("label", null, "Tags (comma-separated) ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })), (0, import_react47.createElement)("div", { className: "kn-row" }, button("Approve and publish", async () => {
         await call2("approve", { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(",").map((s) => s.trim()).filter(Boolean) });
         setDraft(null);
