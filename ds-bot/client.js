@@ -46721,7 +46721,7 @@ function FolderMenu({
       }
       return;
     }
-    if (path2 !== (value ?? "")) void onPick?.(path2);
+    if (standalone || path2 !== (value ?? "")) void onPick?.(path2);
   };
   const toggleMode = () => {
     if (!allowMultiple) return;
@@ -57427,6 +57427,7 @@ function KnowledgePage({ roster, actions }) {
   const [folders, setFolders] = (0, import_react47.useState)([]);
   const [category, setCategory] = (0, import_react47.useState)(".");
   const [files, setFiles] = (0, import_react47.useState)({ items: [], total: 0 });
+  const [selectedFiles, setSelectedFiles] = (0, import_react47.useState)([]);
   const [fileOffset, setFileOffset] = (0, import_react47.useState)(0);
   const [card, setCard] = (0, import_react47.useState)(null);
   const [query, setQuery] = (0, import_react47.useState)("");
@@ -57531,10 +57532,29 @@ function KnowledgePage({ roster, actions }) {
   };
   const button = (label, fn, disabled = false) => (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, label);
   const openCard = async (id) => setCard(await call2("card", { id }));
+  const importFolder = async (path2) => {
+    setNotice("Importing folder…");
+    const result = await call2("import", { path: path2 });
+    await refreshRoots();
+    setRoot(result.rootId);
+    setCategory(".");
+    setFileOffset(0);
+    setSelectedFiles([]);
+    setFolders(await call2("folders", { root: result.rootId }));
+    setNotice(`Imported ${result.files} files; ${result.created} new, ${result.updated} updated, ${result.missing.length} missing, ${result.skippedLinks} links skipped.${result.missing.length ? ` Missing: ${result.missing.slice(0, 10).map((item) => item.path).join(", ")}${result.missing.length > 10 ? " …" : ""}` : ""}`);
+  };
+  const pickFolder = (path2) => {
+    if (!path2 || busy || readOnly) return;
+    setFolderPath(path2);
+    return run2(() => importFolder(path2));
+  };
+  const toggleFile = (id, checked) => {
+    setSelectedFiles((current2) => checked ? current2.includes(id) || current2.length >= 1e3 ? current2 : [...current2, id] : current2.filter((item) => item !== id));
+  };
   const page = (offset, total, size, set) => (0, import_react47.createElement)("div", { className: "kn-row" }, button("Previous", async () => set(Math.max(0, offset - size)), offset === 0), (0, import_react47.createElement)("span", null, `${total ? offset + 1 : 0}–${Math.min(offset + size, total)} of ${total}`), button("Next", async () => set(offset + size), offset + size >= total));
   return (0, import_react47.createElement)(
     "div",
-    { className: "kn-page" },
+    { className: "kn-page", "aria-busy": busy || void 0 },
     (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}"),
     (0, import_react47.createElement)("h2", null, "Knowledge library"),
     (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Changes reach a Bot only after sync."),
@@ -57545,39 +57565,49 @@ function KnowledgePage({ roster, actions }) {
       "section",
       null,
       (0, import_react47.createElement)("h3", null, "Import and browse"),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Imports Markdown without changing the source files. Reimport to pick up changes; missing files are reported, not removed."),
-      (0, import_react47.createElement)("label", null, "Folder path ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, onChange: (e) => setFolderPath(e.target.value), placeholder: "Absolute path on this computer" })),
-      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: setFolderPath, disabled: busy || readOnly }), button("Import folder", async () => {
-        const result = await call2("import", { path: folderPath });
-        await refreshRoots();
-        setRoot(result.rootId);
-        setCategory(".");
-        setFileOffset(0);
-        setFolders(await call2("folders", { root: result.rootId }));
-        setNotice(`Imported ${result.files} files; ${result.created} new, ${result.updated} updated, ${result.missing.length} missing, ${result.skippedLinks} links skipped.${result.missing.length ? ` Missing: ${result.missing.slice(0, 10).map((item) => item.path).join(", ")}${result.missing.length > 10 ? " …" : ""}` : ""}`);
-      }, !folderPath.trim())),
-      (0, import_react47.createElement)("label", null, "Imported folder ", (0, import_react47.createElement)("select", { value: root, onChange: (e) => {
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed."),
+      (0, import_react47.createElement)("label", null, "Folder path ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: (e) => setFolderPath(e.target.value), placeholder: "Absolute path on this computer" })),
+      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button("Import / reimport folder", () => importFolder(folderPath), !folderPath.trim())),
+      (0, import_react47.createElement)("label", null, "Imported folder ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly, onChange: (e) => {
         setRoot(e.target.value);
         setCategory(".");
         setFileOffset(0);
+        setSelectedFiles([]);
       } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
       (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
-      }, disabled: !root }, ...folders.map((row) => (0, import_react47.createElement)("option", { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
+      }, disabled: busy || readOnly || !root }, ...folders.map((row) => (0, import_react47.createElement)("option", { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
       button("Claim this category for selected Bot", async () => {
         await call2("claim", { botId: bot, root, category });
         await refreshClaims();
         setNotice("Category claimed. Sync the Bot to update its copy.");
       }, !bot || !root || folders.length === 0),
-      (0, import_react47.createElement)("div", { className: "kn-list" }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("span", null, item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, `${selectedFiles.length} ${selectedFiles.length === 1 ? "file" : "files"} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),
+      (0, import_react47.createElement)(
+        "div",
+        { className: "kn-row" },
+        button("Select visible files", async () => {
+          const next = [.../* @__PURE__ */ new Set([...selectedFiles, ...files.items.map((item) => item.id)])];
+          if (next.length > 1e3) throw new Error("At most 1000 files can be selected.");
+          setSelectedFiles(next);
+        }, files.items.length === 0),
+        button("Clear selection", async () => setSelectedFiles([]), selectedFiles.length === 0),
+        button("Claim selected files for selected Bot", async () => {
+          await call2("claim-files", { botId: bot, root, cardIds: selectedFiles });
+          await refreshClaims();
+          setNotice(`${selectedFiles.length} selected files claimed together. Sync the Bot to update its copy.`);
+          setSelectedFiles([]);
+        }, !bot || !root || selectedFiles.length === 0)
+      ),
+      (0, import_react47.createElement)("div", { className: "kn-list" }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
       page(fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
       "section",
       null,
       (0, import_react47.createElement)("h3", null, "Bot knowledge"),
-      (0, import_react47.createElement)("label", null, "Bot ", (0, import_react47.createElement)("select", { value: bot, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, "Select Bot"), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
+      (0, import_react47.createElement)("label", null, "Bot ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, "Select Bot"), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
       button("Sync selected Bot", async () => {
         const result = await call2("sync", { botId: bot });
         await refreshClaims();

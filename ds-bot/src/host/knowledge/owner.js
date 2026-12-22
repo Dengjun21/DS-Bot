@@ -53,6 +53,20 @@ export async function knowledgeOwner(kb, rt, action, body = {}) {
       if (!card || card.deleted) throw invalid('Card not found')
       return card
     }
+    case 'claim-files': {
+      const botId = bot()
+      const root = field(body.root, 'Root ID', 16)
+      if (!/^[a-f0-9]{16}$/.test(root)) throw invalid('Invalid root ID')
+      if (!Array.isArray(body.cardIds) || body.cardIds.length === 0 || body.cardIds.length > 1000) throw invalid('Select between 1 and 1000 files')
+      const ids = [...new Set(body.cardIds.map(id => field(id, 'Card ID', 200)))].sort()
+      const find = kb.db.prepare("SELECT id, title, source FROM cards WHERE id = ? AND kind = 'markdown' AND deleted = 0")
+      const cards = ids.map(id => find.get(id))
+      if (cards.some(card => !card || !card.source.startsWith(`markdown:${root}:`))) throw invalid('One or more files are not available in this folder')
+      const label = ids.length === 1 ? cards[0].title : `Selected files (${ids.length}): ${cards.slice(0, 3).map(card => card.title).join(', ')}${ids.length > 3 ? ' …' : ''}`
+      const key = ids.length === 1 ? [botId, 'card', ids[0]] : [botId, 'files', ids]
+      const id = `claim_${createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0, 24)}`
+      return putClaim(kb.db, { id, botId, label, scope: { cardIds: ids } })
+    }
     case 'claim': {
       const botId = bot()
       let scope, label, key

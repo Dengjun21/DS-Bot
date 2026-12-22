@@ -73,8 +73,12 @@ not the knowledge data.
 ### Owner-operated prototype
 
 Open **Settings → Knowledge** on the computer after registering and enabling the
-plugin. You can choose a Markdown folder, browse its categories and files, search
-document text, select a Bot, add or remove claims, and sync that Bot. Review pending
+plugin. Choosing a Markdown folder imports it immediately; manually entered paths
+use **Import / reimport folder**. Browse categories and files, search document text,
+select a Bot, add or remove claims, and sync that Bot. Check individual files to claim
+up to 1000 together; selection persists across pages and categories within one imported
+folder. A multi-file selection is one claim, so removing it removes the whole selection
+on the next sync. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
 lessons appear under Reviewed lessons and can be claimed individually. The screen is
 separate from the existing personal-memory interface. Reimport changed folders and

@@ -1489,6 +1489,9 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   const remote = await rt.channelCall('plugins-knowledge', { action: 'roots' }, undefined, true)
   assert.equal(remote.ok, false)
   assert.equal(remote.error.code, 'bot/refused')
+  const remoteBatch = await rt.channelCall('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] }, undefined, true)
+  assert.equal(remoteBatch.ok, false)
+  assert.equal(remoteBatch.error.code, 'bot/refused')
   const { openKnowledge, putDraft } = await import('../src/host/knowledge/store.js')
   const kb = await openKnowledge(home)
   const draft = putDraft(kb.db, { botId: 'bot-a', title: 'Draft', text: 'Original', source: 'session:test' })
@@ -1504,9 +1507,14 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 2)
   await invoke('unclaim', { botId: 'bot-a', id: lessonClaim.id })
   assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 1)
+  const fileClaim = await invoke('claim-files', { botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] })
+  assert.deepEqual(fileClaim.scope.cardIds, [files.items[0].id])
+  assert.equal((await call('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [] })).ok, false)
+  await invoke('unclaim', { botId: 'bot-a', id: fileClaim.id })
   const readOnly = rt.readOnly
   rt.readOnly = () => 'read only'
   assert.equal((await call('plugins-knowledge', { action: 'reject', id: draft.id })).ok, false)
+  assert.equal((await call('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] })).ok, false)
   rt.readOnly = readOnly
   unregister()
   await rt.reconcilePlugins()

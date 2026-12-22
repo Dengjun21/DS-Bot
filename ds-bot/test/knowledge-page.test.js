@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false) {
+function setup(readOnly = false, { importError = null, pagedFiles = false } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -26,10 +26,11 @@ function setup(readOnly = false) {
     folderPick: async () => '/knowledge',
     knowledge: async (action, body = {}) => {
       calls.push([action, body])
-      if (action === 'import') return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 }
+      if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
       if (action === 'roots') return [{ id: 'abcd', path: '/knowledge' }]
-      if (action === 'folders') return [{ category: '.', files: 1 }]
-      if (action === 'files') return { total: 1, items: [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }] }
+      if (action === 'folders') return [{ category: '.', files: 2 }, { category: 'child', files: 1 }]
+      if (action === 'files' && pagedFiles) return { total: 101, items: body.offset === 100 ? [{ id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] : [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }] }
+      if (action === 'files') return body.category === 'child' ? { total: 1, items: [{ id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] } : { total: 2, items: [{ id: 'c1', title: 'Vue', source: 'markdown:abcd:vue.md' }, { id: 'c2', title: 'React', source: 'markdown:abcd:child/react.md' }] }
       if (action === 'card') return { id: 'c1', title: 'Vue', text: 'Document text', source: 'vue.md' }
       if (action === 'drafts') return { total: published ? 0 : 1, items: published ? [] : [pending] }
       if (action === 'lessons') return { total: 0, items: [] }
@@ -59,9 +60,8 @@ test('knowledge page browses, claims and syncs, and explicitly reviews edits bef
   let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   const folderMenu = ui.find(tree, n => n.type?.name === 'FolderMenu')[0]
   assert.equal(folderMenu.props.standalone, true)
-  folderMenu.props.onPick('/knowledge'); tree = ui.draw()
-  ui.click(tree, 'Import folder'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
-  assert.ok(ui.calls.some(([action, body]) => action === 'import' && body.path === '/knowledge'))
+  folderMenu.props.onPick('/knowledge'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.calls.filter(([action, body]) => action === 'import' && body.path === '/knowledge').length, 1, 'picking a folder imports it without another click')
   const botSelect = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child) === 'Ada'))[0]
   botSelect.props.onChange({ target: { value: 'b1' } }); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   ui.click(tree, 'Claim this category for selected Bot'); await ui.flush(); tree = ui.draw()
@@ -94,6 +94,65 @@ test('manually entering a path still enables import without selecting a folder',
   const input = ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0]
   input.props.onChange({ target: { value: '/manual/path' } }); tree = ui.draw()
   assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.value, '/manual/path')
-  ui.click(tree, 'Import folder'); await ui.flush()
+  ui.click(tree, 'Import / reimport folder'); await ui.flush()
   assert.ok(ui.calls.some(([action, body]) => action === 'import' && body.path === '/manual/path'))
+})
+
+
+test('selected files survive category changes and are claimed together for the selected Bot', async () => {
+  const ui = setup()
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const botSelect = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child) === 'Ada'))[0]
+  botSelect.props.onChange({ target: { value: 'b1' } }); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const boxes = ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')
+  assert.equal(boxes.length, 2)
+  boxes[0].props.onChange({ target: { checked: true } }); tree = ui.draw()
+  assert.match(ui.text(tree), /1 file selected/)
+  const category = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child).startsWith('child (')))[0]
+  category.props.onChange({ target: { value: 'child' } }); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /1 file selected/)
+  ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }); tree = ui.draw()
+  assert.match(ui.text(tree), /2 files selected/)
+  ui.click(tree, 'Claim selected files for selected Bot'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'claim-files' && body.botId === 'b1' && body.root === 'abcd' && JSON.stringify(body.cardIds) === '["c1","c2"]'))
+  assert.match(ui.text(tree), /2 selected files claimed together/)
+  assert.match(ui.text(tree), /0 files selected/)
+})
+
+test('select visible and clear selection affect files without claiming them', async () => {
+  const ui = setup()
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Select visible files'); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox').filter(n => n.props.checked).length, 2)
+  assert.equal(ui.calls.some(([action]) => action === 'claim-files'), false)
+  ui.click(tree, 'Clear selection'); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox').filter(n => n.props.checked).length, 0)
+})
+
+
+test('canceling folder selection does not import; a failed automatic import is shown and can be retried', async () => {
+  const ui = setup(false, { importError: 'Import is too large' })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  let menu = ui.find(tree, n => n.type?.name === 'FolderMenu')[0]
+  menu.props.onPick(null); await ui.flush()
+  assert.equal(ui.calls.some(([action]) => action === 'import'), false)
+  menu.props.onPick('/too-large'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Import is too large/)
+  assert.equal(ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0].props.value, '/too-large')
+  ui.click(tree, 'Import / reimport folder'); await ui.flush()
+  assert.equal(ui.calls.filter(([action]) => action === 'import').length, 2)
+})
+
+
+test('file selections persist between result pages', async () => {
+  const ui = setup(false, { pagedFiles: true })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }); tree = ui.draw()
+  ui.click(tree, 'Next'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /101–101 of 101/)
+  assert.match(ui.text(tree), /1 file selected/)
+  ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }); tree = ui.draw()
+  assert.match(ui.text(tree), /2 files selected/)
+  ui.click(tree, 'Previous'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.type === 'input' && n.props.type === 'checkbox')[0].props.checked, true)
 })

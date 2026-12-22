@@ -273,7 +273,9 @@ export function FolderMenu({
       }
       return
     }
-    if (path !== (value ?? '')) void onPick?.(path)
+    // Standalone pickers may act on a confirmed selection even when it is
+    // unchanged (for example, reimporting a knowledge folder).
+    if (standalone || path !== (value ?? '')) void onPick?.(path)
   }
 
   const toggleMode = () => {
