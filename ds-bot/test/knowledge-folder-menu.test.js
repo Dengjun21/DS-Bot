@@ -38,9 +38,9 @@ function setup(picker = 'browse') {
     folders: async () => ({ team: '/workspace', picker, folders: [{ path: '/workspace', title: 'Workspace' }] }),
     folderList: async path => {
       listed.push(path)
-      const current = path ?? '/home/deng'
-      if (current === '/home/deng') return { path: current, crumbs: [{ path: '/' }, { path: current }], entries: [{ path: '/home/deng/reference', name: 'reference' }] }
-      return { path: current, crumbs: [{ path: '/' }, { path: '/home/deng' }, { path: current }], entries: [] }
+      const current = path ?? '/example/library'
+      if (current === '/example/library') return { path: current, crumbs: [{ path: '/' }, { path: current }], entries: [{ path: '/example/library/reference', name: 'reference' }] }
+      return { path: current, crumbs: [{ path: '/' }, { path: '/example/library' }, { path: current }], entries: [] }
     },
     folderPick: async () => { nativeCalls++; return nativeResult },
   }
@@ -73,11 +73,14 @@ test('standalone folder menu browses the host and selects the exact folder, incl
   assert.deepEqual(ui.listed, [undefined])
   ui.click(tree, 'reference'); await ui.flush(); tree = ui.draw()
   ui.click(tree, 'Use this folder'); tree = ui.draw()
-  assert.deepEqual(ui.chosen, ['/home/deng/reference'])
+  assert.deepEqual(ui.chosen, ['/example/library/reference'])
   assert.equal(ui.calls(), 0, 'Web browsing must never call the native picker')
   ui.open(tree); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   ui.click(tree, 'Workspace/workspace'); tree = ui.draw()
-  assert.deepEqual(ui.chosen, ['/home/deng/reference', '/workspace'])
+  assert.deepEqual(ui.chosen, ['/example/library/reference', '/workspace'])
+  ui.open(tree); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'workspace/workspace')
+  assert.deepEqual(ui.chosen, ['/example/library/reference', '/workspace', '/workspace'], 'confirming the same folder again can trigger a reimport')
 })
 
 test('standalone menu uses native picker when available and cancellation does not clear selection', async () => {
