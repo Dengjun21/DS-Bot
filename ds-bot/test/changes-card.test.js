@@ -5,12 +5,21 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 import { stackReplies } from '../src/shared/group-replies.js'
 
+let hookState = []
+let hookCursor = 0
+let queuedEffects = []
 const react = {
   createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx },
   useContext: ctx => ctx.value, useId: () => 'dv-id',
   useSyncExternalStore: (subscribe, getSnapshot) => getSnapshot(),
   createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
-  useState: initial => [initial, () => {}], useEffect: () => {}, useRef: current => ({ current }),
+  useState: initial => {
+    const values = hookState
+    const index = hookCursor++
+    if (!(index in values)) values[index] = initial
+    return [values[index], next => { values[index] = typeof next === 'function' ? next(values[index]) : next }]
+  },
+  useEffect: effect => { queuedEffects.push(effect) }, useRef: current => ({ current }),
   useLayoutEffect: () => {}, useMemo: make => make(), useCallback: fn => fn, Fragment: 'fragment',
 }
 const require = (name) => {
@@ -33,9 +42,20 @@ const cells = await bundled('cells.js')
 const { ChangesCard } = card
 const { GroupMessage } = cells
 
+const renderCard = (props, reset = true) => {
+  if (reset) hookState = []
+  hookCursor = 0
+  queuedEffects = []
+  const node = ChangesCard(props)
+  const effects = queuedEffects
+  queuedEffects = []
+  for (const effect of effects) effect()
+  return node
+}
+
 const all = (node, cls, out = []) => {
   if (node === null || node === undefined || typeof node !== 'object') return out
-  if (typeof node.type === 'function') return all(node.type(node.props), cls, out)
+  if (typeof node.type === 'function') return all(node.type === ChangesCard ? renderCard(node.props) : node.type(node.props), cls, out)
   if ((node.props?.className ?? '').split(' ').includes(cls)) out.push(node)
   for (const child of node.children ?? []) all(child, cls, out)
   return out
@@ -43,7 +63,7 @@ const all = (node, cls, out = []) => {
 const text = (node) => {
   if (node === null || node === undefined || typeof node === 'boolean') return ''
   if (typeof node !== 'object') return String(node)
-  if (typeof node.type === 'function') return text(node.type(node.props))
+  if (typeof node.type === 'function') return text(node.type === ChangesCard ? renderCard(node.props) : node.type(node.props))
   return (node.children ?? []).map(text).join('')
 }
 
@@ -52,9 +72,9 @@ const row = {
   files: [{ path: 'src/a.js', added: 12, deleted: 4 }, { path: 'src/b.js', added: 1, deleted: 0 }],
 }
 
-test('the row names the files and counts, and opens the review with the same coordinates', () => {
+test('the row names the files and counts, and opens the review with the same coordinates', async () => {
   const opened = []
-  const node = ChangesCard({ changes: row, actions: { openChanges: changes => opened.push(changes) } })
+  const node = renderCard({ changes: row, actions: { openChanges: changes => opened.push(changes) } })
   const button = all(node, 'bt-changes')[0]
   assert.ok(button, 'the change line is a button')
   const shown = text(node)
@@ -63,13 +83,45 @@ test('the row names the files and counts, and opens the review with the same coo
   assert.match(shown, /−4/)
   assert.match(shown, /src\/a\.js/)
   assert.match(shown, /src\/b\.js/)
-  button.props.onClick()
+  await button.props.onClick()
   assert.deepEqual(opened, [row])
+})
+
+test('an expired review stays visible as a read-only file summary', async () => {
+  const actions = { checkChanges: async () => false, openChanges: async () => 'unavailable' }
+  const button = renderCard({ changes: row, actions })
+  assert.equal(button.type, 'button', 'availability starts as a background check')
+  await new Promise(resolve => setImmediate(resolve))
+  const expired = renderCard({ changes: row, actions }, false)
+  assert.equal(expired.type, 'div')
+  assert.equal(expired.props.role, 'note')
+  assert.equal(expired.props.onClick, undefined)
+  assert.match(text(expired), /2 files changed/)
+  assert.match(text(expired), /src\/a\.js/)
+  assert.match(text(expired), /These changes are no longer available/)
+})
+
+test('a review that expires between the background check and click becomes read-only', async () => {
+  const actions = { checkChanges: async () => true, openChanges: async () => 'unavailable' }
+  const button = renderCard({ changes: row, actions })
+  await Promise.resolve()
+  await button.props.onClick()
+  const expired = renderCard({ changes: row, actions }, false)
+  assert.equal(expired.type, 'div')
+  assert.match(text(expired), /These changes are no longer available/)
+})
+
+test('a failed availability check leaves the review available to retry', async () => {
+  const actions = { checkChanges: async () => null, openChanges: async () => 'retry' }
+  renderCard({ changes: row, actions })
+  await Promise.resolve()
+  const retryable = renderCard({ changes: row, actions }, false)
+  assert.equal(retryable.type, 'button')
 })
 
 test('the fourth name on is counted, not listed', () => {
   const many = { ...row, total: 6, files: Array.from({ length: 6 }, (_, index) => ({ path: `src/f${index}.js`, added: 1, deleted: 0 })) }
-  const shown = text(ChangesCard({ changes: many, actions: { openChanges: () => {} } }))
+  const shown = text(renderCard({ changes: many, actions: { openChanges: () => {} } }))
   assert.match(shown, /src\/f0\.js/)
   assert.match(shown, /src\/f2\.js/)
   assert.doesNotMatch(shown, /src\/f3\.js/)
@@ -77,8 +129,8 @@ test('the fourth name on is counted, not listed', () => {
 })
 
 test('a row with nothing to show draws nothing at all', () => {
-  assert.equal(ChangesCard({ changes: { files: [], total: 0 }, actions: { openChanges: () => {} } }), null)
-  assert.equal(ChangesCard({ changes: null, actions: { openChanges: () => {} } }), null)
+  assert.equal(renderCard({ changes: { files: [], total: 0 }, actions: { openChanges: () => {} } }), null)
+  assert.equal(renderCard({ changes: null, actions: { openChanges: () => {} } }), null)
 })
 
 test('a group message draws the change line under its bubbles, and none without changes', () => {

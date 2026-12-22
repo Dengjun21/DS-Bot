@@ -305,6 +305,76 @@ test('group settings distinguish user mentions from admin assignments', async ()
   })
 })
 
+test('group-wide permissions appear above Working folder in group settings', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], named: true, mode: 'admin', notice: '', workDir: '/work' }
+    const roster = {
+      ...baseRoster,
+      rooms: [room],
+      roomsById: { r1: room },
+      permissions: {
+        defaultPreset: 'workspace-write',
+        options: [
+          { value: 'read-only', name: 'Read only' },
+          { value: 'workspace-write', name: 'Workspace' },
+          { value: 'danger-full-access', name: 'Full access' },
+        ],
+      },
+    }
+    const calls = []
+    const tree = harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster,
+      actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } },
+      run: value => value,
+    }))
+    try {
+      const sections = findAll(tree, node => node.type === 'section' && node.props?.className === 'bt-set-section')
+      const titles = sections.map(section => textOf(section.children[0]))
+      assert.ok(titles.indexOf('Who answers') >= 0)
+      assert.ok(titles.indexOf('Permissions') > titles.indexOf('Who answers'))
+      assert.ok(titles.indexOf('Permissions') < titles.indexOf('Working folder'))
+      const shared = findAll(tree, node => node.type === 'button' && node.props?.role === 'switch' && node.props?.['aria-label'] === 'Same for every member')[0]
+      assert.ok(shared, 'the group-level permission control is visible')
+      shared.props.onClick()
+      assert.deepEqual(calls, [['r1', { permission: 'workspace-write' }]])
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
+test('group settings explain when the host has no permission presets', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], named: true, mode: 'admin', notice: '', workDir: '/work' }
+    const roster = { ...baseRoster, rooms: [room], roomsById: { r1: room } }
+    const tree = harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster, actions: {}, run: value => value,
+    }))
+    try {
+      const permissions = findAll(tree, node => node.type === 'section' && textOf(node.children[0]) === 'Permissions')[0]
+      assert.ok(permissions)
+      assert.match(textOf(permissions), /Permissions are not available in this DeepSeek Harness/)
+      assert.equal(findAll(permissions, node => node.type === 'button' && node.props?.role === 'switch').length, 0)
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
 test('group settings add several selected Bots in one update', async () => {
   const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
   await withGlobals(async () => {

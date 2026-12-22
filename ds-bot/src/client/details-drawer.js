@@ -171,16 +171,17 @@ const markOf = entry => (entry?.state === 'ask' ? 'alert' : entry?.state === 'wo
 function MemberRow({ member, entry, room, roster, actions }) {
   return h('div', { role: 'listitem', className: 'bt-member' },
     h('div', { className: 'bt-member-row' },
-      h('button', { type: 'button', className: 'bt-member-open', title: t("Open {name}'s chat", { name: member.name }), onClick: () => actions.openSession(member.id) },
-        h(BotMark, { bot: member, size: 32, state: markOf(entry) }),
-        h('span', { className: 'bt-member-text' },
-          h('span', { className: 'bt-member-line' },
-            h('span', { className: 'bt-member-name' }, member.name),
-            room.admin === member.id ? h('span', { className: 'bt-tag' }, t('Admin')) : null),
-          h(MemberState, {
-            entry, bot: member, room, roster,
-            ...(entry?.state === 'work' && entry.here ? { onWatch: () => actions.openMemberWatch?.(room.id, member.id) } : {}),
-          }))),
+      h('div', { className: 'bt-member-main' },
+        h('button', { type: 'button', className: 'bt-member-open', title: t("Open {name}'s chat", { name: member.name }), onClick: () => actions.openSession(member.id) },
+          h(BotMark, { bot: member, size: 32, state: markOf(entry) }),
+          h('span', { className: 'bt-member-text' },
+            h('span', { className: 'bt-member-line' },
+              h('span', { className: 'bt-member-name' }, member.name),
+              room.admin === member.id ? h('span', { className: 'bt-tag' }, t('Admin')) : null))),
+        h(MemberState, {
+          entry, bot: member, room, roster,
+          ...(entry?.state === 'work' && entry.here ? { onWatch: () => actions.openMemberWatch?.(room.id, member.id) } : {}),
+        })),
       h(StopMemberWork, { entry, bot: member, room, actions })),
     h(MemberApprovals, { entry, bot: member, actions, readOnly: Boolean(roster?.readOnly) }))
 }
