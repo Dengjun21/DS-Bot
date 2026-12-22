@@ -62300,7 +62300,17 @@ function roomSubtitle(room2, roster) {
   return [t("{count} members", { count: room2.members.length }), admin ? t("Admin {name}", { name: admin.name }) : t("No admin")].join(" · ");
 }
 function GroupPermission({ room: room2, catalog, update, disabled = false }) {
-  if (!catalog?.options?.length) return null;
+  if (!catalog?.options?.length) {
+    return (0, import_react59.createElement)(
+      Card2,
+      { title: t("Permissions") },
+      (0, import_react59.createElement)(
+        "div",
+        { className: "bt-set-row bt-bs-row", role: "note" },
+        (0, import_react59.createElement)("span", { className: "bt-set-copy" }, (0, import_react59.createElement)("span", { className: "bt-set-hint" }, t("Permissions are not available in this DeepSeek Harness")))
+      )
+    );
+  }
   const shared2 = room2.permission !== void 0;
   return (0, import_react59.createElement)(
     Card2,
@@ -62487,6 +62497,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         (0, import_react59.createElement)("span", { key: mode, className: "bt-set-hint bt-veil" }, `${t(modeHint)} ${t("Use @Name in your message to choose who answers.")}`)
       )
     ),
+    (0, import_react59.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }),
     (0, import_react59.createElement)(
       Card2,
       { title: t("Working folder") },
@@ -62501,7 +62512,6 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         onChange: (patch) => update(patch)
       })
     ),
-    (0, import_react59.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }),
     (0, import_react59.createElement)(ApprovalSettings, { target: room2, group: true, roster, Card: Card2 }),
     (0, import_react59.createElement)(
       Card2,

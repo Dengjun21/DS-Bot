@@ -26,7 +26,11 @@ export function roomSubtitle(room, roster) {
 // One preset for every member in the group, or each member's own. Turning it on starts
 // from DSH's default preset.
 function GroupPermission({ room, catalog, update, disabled = false }) {
-  if (!catalog?.options?.length) return null
+  if (!catalog?.options?.length) {
+    return h(Card, { title: t('Permissions') },
+      h('div', { className: 'bt-set-row bt-bs-row', role: 'note' },
+        h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-set-hint' }, t('Permissions are not available in this DeepSeek Harness')))))
+  }
   const shared = room.permission !== undefined
   return h(Card, { title: t('Permissions') },
     h(SwitchRow, {
@@ -146,6 +150,7 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
           onClick: () => { if (!readOnly && mode !== id) void update({ mode: id }) },
         }, t(label)))),
         h('span', { key: mode, className: 'bt-set-hint bt-veil' }, `${t(modeHint)} ${t('Use @Name in your message to choose who answers.')}`))),
+    h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }),
     h(Card, { title: t('Working folder') },
       h(WorkingFolders, {
         workDir: room.workDir,
@@ -157,7 +162,6 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
         disabled: readOnly,
         onChange: patch => update(patch),
       })),
-    h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }),
     h(ApprovalSettings, { target: room, group: true, roster, Card }),
     h(Card, { title: t('Members · {count}', { count: members.length }) },
       members.map((member) => {
