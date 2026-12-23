@@ -57556,6 +57556,17 @@ function KnowledgePage({ roster, actions }) {
       live = false;
     };
   }, [call2, bot]);
+  (0, import_react47.useEffect)(() => {
+    let live = true;
+    if (bot && indexStatus?.state === "complete" && indexStatus.lastSync?.at) call2("claims", { botId: bot }).then((value) => {
+      if (live) setClaims(value);
+    }).catch((e) => {
+      if (live) setError(e.message);
+    });
+    return () => {
+      live = false;
+    };
+  }, [call2, bot, indexStatus?.state, indexStatus?.lastSync?.at]);
   const run2 = async (fn) => {
     setBusy(true);
     setError("");
@@ -57653,7 +57664,7 @@ function KnowledgePage({ roster, actions }) {
     { className: "kn-page", "aria-busy": busy || void 0 },
     (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
     (0, import_react47.createElement)("h2", null, "Knowledge library"),
-    (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Changes reach a Bot only after sync."),
+    (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Finished indexing automatically syncs Bots with matching claims. Other claim changes still require sync."),
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, "Knowledge management is unavailable while DS Bot is read-only.") : null,
     error ? (0, import_react47.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
     notice ? (0, import_react47.createElement)("p", { role: "status" }, notice) : null,
@@ -57671,7 +57682,7 @@ function KnowledgePage({ roster, actions }) {
         clearPageInput("files");
         setSelectedFiles([]);
       } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
-      indexStatus ? (0, import_react47.createElement)("div", { className: "kn-index-status", role: "status" }, indexStatus.state === "disabled" ? "Semantic indexing is disabled." : `Semantic indexing: ${indexStatus.state.startsWith("error:") ? "failed — " + indexStatus.state.slice(6) : indexStatus.state} · ${indexStatus.embedded} / ${indexStatus.total} chunks indexed. Sync your Bot after indexing to copy vectors.`, indexStatus.state !== "disabled" && !readOnly ? (0, import_react47.createElement)("div", { className: "kn-row" }, indexStatus.state === "running" || indexStatus.state === "queued" ? button("Pause indexing", async () => setIndexStatus(await call2("index-pause", { root }))) : indexStatus.pending ? button("Start / resume indexing", async () => setIndexStatus(await call2("index-resume", { root }))) : null) : null) : null,
+      indexStatus ? (0, import_react47.createElement)("div", { className: "kn-index-status", role: "status" }, indexStatus.state === "disabled" ? "Semantic indexing is disabled." : `Semantic indexing: ${indexStatus.state.startsWith("error:") ? "failed — " + indexStatus.state.slice(6) : indexStatus.state} · ${indexStatus.embedded} / ${indexStatus.total} chunks indexed.${indexStatus.state === "complete" && indexStatus.lastSync ? ` Automatically synced ${indexStatus.lastSync.bots} ${indexStatus.lastSync.bots === 1 ? "Bot" : "Bots"}${indexStatus.lastSync.truncated ? " (claim limit reached)" : ""}.` : indexStatus.state === "complete" ? " No automatic sync recorded for this completed index." : " Matching Bots sync automatically after indexing."}`, indexStatus.state !== "disabled" && !readOnly ? (0, import_react47.createElement)("div", { className: "kn-row" }, ["running", "queued", "syncing"].includes(indexStatus.state) ? button("Pause indexing / sync", async () => setIndexStatus(await call2("index-pause", { root }))) : indexStatus.pending || indexStatus.state === "paused" || indexStatus.state.startsWith("error:") ? button("Start / resume indexing", async () => setIndexStatus(await call2("index-resume", { root }))) : null) : null) : null,
       (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
@@ -57713,7 +57724,7 @@ function KnowledgePage({ roster, actions }) {
         await refreshClaims();
         setNotice(`Sync complete: ${result.cards} cards, ${result.chunks} chunks${result.truncated ? " (claim limit reached)" : ""}.`);
       }, !bot),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "A claim selects content; sync materializes a local copy. Removing a claim takes effect after another sync."),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, "A claim selects content; sync materializes a local copy. Index completion automatically syncs matching Bots. After adding or removing a claim, sync to apply it immediately."),
       (0, import_react47.createElement)("div", { className: "kn-list" }, ...claims.claims.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.label} · ${item.cards} cards · ${item.synced ? `synced ${new Date(item.synced).toLocaleString()}` : "not yet synced"}`), button("Remove claim", async () => {
         await call2("unclaim", { botId: bot, id: item.id });
         await refreshClaims();

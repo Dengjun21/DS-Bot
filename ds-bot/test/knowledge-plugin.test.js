@@ -255,7 +255,7 @@ test('index command rejects a store with an incompatible model before loading an
 })
 
 
-test('owner folder import schedules scoped background indexing and still requires Bot sync', async t => {
+test('owner folder import indexes and automatically syncs a matching Bot', async t => {
   const { home, folder } = fixture(t)
   let calls = 0
   const mount = hostFor(home)
@@ -269,9 +269,7 @@ test('owner folder import schedules scoped background indexing and still require
   assert.equal(status.pending, 0)
   assert.equal(status.state, 'complete')
   assert.ok(calls > 0)
-  const before = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
-  assert.equal(before.semantic.status, 'no_vectors')
-  await handle.owner('sync', { botId: 'bot-a' })
+  assert.equal(status.lastSync.bots, 1)
   const after = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
   assert.equal(after.semantic.status, 'ready')
   assert.equal(after.mode, 'hybrid')
