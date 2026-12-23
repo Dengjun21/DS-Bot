@@ -281,10 +281,25 @@ test('indexing progress and pause/resume controls are shown for the selected roo
   const ui = setup(false, { indexState: { state: 'running', total: 20, embedded: 8, pending: 12 } })
   let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /Semantic indexing: running · 8 \/ 20 chunks indexed/)
-  ui.click(tree, 'Pause indexing'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Pause indexing / sync'); await ui.flush(); tree = ui.draw()
   assert.ok(ui.calls.some(([action, body]) => action === 'index-pause' && body.root === 'abcd'))
   assert.match(ui.text(tree), /Semantic indexing: paused/)
   ui.click(tree, 'Start / resume indexing'); await ui.flush(); tree = ui.draw()
   assert.ok(ui.calls.some(([action, body]) => action === 'index-resume' && body.root === 'abcd'))
   assert.match(ui.text(tree), /Semantic indexing: queued/)
+})
+
+
+test('automatic sync status and retry are visible even when indexing is already complete', async () => {
+  const ui = setup(false, { indexState: { state: 'error:copy failed', total: 20, embedded: 20, pending: 0, lastSync: null } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /failed — copy failed/)
+  ui.click(tree, 'Start / resume indexing'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action]) => action === 'index-resume'))
+})
+
+test('completed indexing reports the number of automatically synced Bots', async () => {
+  const ui = setup(false, { indexState: { state: 'complete', total: 20, embedded: 20, pending: 0, lastSync: { at: 1, bots: 2, truncated: false } } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Automatically synced 2 Bots/)
 })

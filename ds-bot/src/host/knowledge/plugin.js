@@ -18,7 +18,7 @@ export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = c
     async mount(host) {
       const kb = await openKnowledge(host.rt.home)
       const worker = embeddings ? workerFactory() : null
-      const jobs = worker && host.rt.readOnly?.() === undefined ? createIndexJobs(kb, worker, { allowed: () => host.rt.readOnly?.() === undefined }) : null
+      const jobs = worker && host.rt.readOnly?.() === undefined ? createIndexJobs(kb, worker, { allowed: () => host.rt.readOnly?.() === undefined, canSync: id => Boolean(host.rt.botOf(id)) }) : null
       host.onDispose(async () => { if (jobs) await jobs.close(); else worker?.close(); kb.close() })
       const caller = exec => {
         const session = exec?.agent?.id

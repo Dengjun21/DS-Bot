@@ -3,9 +3,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { importMarkdown } from '../src/host/knowledge/markdown.js'
+import { categoryTag, importMarkdown } from '../src/host/knowledge/markdown.js'
 import { createIndexJobs } from '../src/host/knowledge/index-job.js'
-import { openKnowledge } from '../src/host/knowledge/store.js'
+import { botVectorStats, deleteClaim, getCard, listClaims, openKnowledge, putCard, putClaim, setEmbedModel, syncBot } from '../src/host/knowledge/store.js'
 import { DEFAULT_PROVIDER_NAME } from '../src/host/knowledge/worker-provider.js'
 
 const tick = () => new Promise(resolve => setImmediate(resolve))
@@ -74,4 +74,132 @@ test('queued work resumes after reopening and failures need an explicit retry', 
   fail = false
   resumed.enqueue(first.rootId)
   await until(() => resumed.status(first.rootId).state === 'complete')
+})
+
+
+test('completed indexing automatically syncs only Bots with matching claims', async t => {
+  const { kb, first, second } = await setup(t)
+  const firstCard = kb.db.prepare('SELECT id FROM cards WHERE source LIKE ?').get(`markdown:${first.rootId}:%`).id
+  const secondCard = kb.db.prepare('SELECT id FROM cards WHERE source LIKE ?').get(`markdown:${second.rootId}:%`).id
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  putClaim(kb.db, { botId: 'bot-a', scope: { cardIds: [secondCard] } })
+  putClaim(kb.db, { botId: 'bot-b', scope: { cardIds: [firstCard] } })
+  putClaim(kb.db, { botId: 'bot-c', scope: { cardIds: [secondCard] } })
+  putClaim(kb.db, { botId: 'deleted-bot', scope: { cardIds: [firstCard] } })
+  const calls = []
+  const jobs = createIndexJobs(kb, worker(), { batch: 1, canSync: id => id !== 'deleted-bot', sync: (kb, id) => { calls.push(id); return syncBot(kb, id) } })
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  const done = await until(() => { const s = jobs.status(first.rootId); return s.state === 'complete' && s })
+  assert.deepEqual(calls, ['bot-a', 'bot-b'])
+  assert.equal(done.lastSync.bots, 2)
+  assert.equal(done.lastSync.truncated, false)
+  assert.ok(done.lastSync.at > 0)
+  assert.ok(botVectorStats(kb, 'bot-a').embedded > 0)
+  assert.ok(botVectorStats(kb, 'bot-b').embedded > 0)
+  assert.ok(botVectorStats(kb, 'bot-a').pending > 0, 'sync rebuilds all claims, including another unindexed folder')
+  assert.equal(listClaims(kb.db, 'bot-c')[0].synced, 0)
+  assert.equal(listClaims(kb.db, 'deleted-bot')[0].synced, 0)
+})
+
+test('sync failure is visible and can be retried even after all chunks are indexed', async t => {
+  const { kb, first } = await setup(t)
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  let fail = true
+  const jobs = createIndexJobs(kb, worker(), { sync: (kb, id) => { if (fail) throw new Error('copy failed'); return syncBot(kb, id) } })
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  const failed = await until(() => { const s = jobs.status(first.rootId); return s.state.startsWith('error:') && s })
+  assert.equal(failed.pending, 0)
+  assert.match(failed.state, /copy failed/)
+  assert.equal(failed.lastSync, null)
+  fail = false
+  jobs.enqueue(first.rootId)
+  const done = await until(() => { const s = jobs.status(first.rootId); return s.state === 'complete' && s })
+  assert.equal(done.lastSync.bots, 1)
+  assert.ok(botVectorStats(kb, 'bot-a').embedded > 0)
+})
+
+test('a claim removed before the automatic sync is not copied', async t => {
+  const { kb, first } = await setup(t)
+  const claim = putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  const calls = []
+  const jobs = createIndexJobs(kb, worker(), { batch: 1, sync: (kb, id) => { calls.push(id); return syncBot(kb, id) } })
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  await until(() => jobs.status(first.rootId).state === 'syncing')
+  deleteClaim(kb.db, claim.id)
+  const done = await until(() => { const s = jobs.status(first.rootId); return s.state === 'complete' && s })
+  assert.deepEqual(calls, [])
+  assert.equal(done.lastSync.bots, 0)
+})
+
+test('an interrupted syncing phase resumes on restart without re-embedding', async t => {
+  const { kb, first } = await setup(t)
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  const firstJob = createIndexJobs(kb, worker())
+  firstJob.enqueue(first.rootId)
+  await until(() => firstJob.status(first.rootId).state === 'syncing')
+  await firstJob.close()
+  assert.equal(firstJob.status(first.rootId).state, 'syncing')
+  let embeddings = 0
+  const resumed = createIndexJobs(kb, worker(async texts => { embeddings++; return texts.map(() => new Float32Array(768).fill(0.1)) }))
+  t.after(() => resumed.close())
+  const done = await until(() => { const s = resumed.status(first.rootId); return s.state === 'complete' && s })
+  assert.equal(embeddings, 0)
+  assert.equal(done.lastSync.bots, 1)
+  assert.ok(botVectorStats(kb, 'bot-a').embedded > 0)
+})
+
+
+test('a Bot that claims the folder during the syncing phase is included', async t => {
+  const { kb, first } = await setup(t)
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  const calls = []
+  const jobs = createIndexJobs(kb, worker(), { sync: (kb, id) => {
+    calls.push(id)
+    const result = syncBot(kb, id)
+    if (id === 'bot-a') putClaim(kb.db, { botId: 'bot-b', scope: { tags: [categoryTag(first.rootId)] } })
+    return result
+  } })
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  const done = await until(() => { const s = jobs.status(first.rootId); return s.state === 'complete' && s })
+  assert.deepEqual(calls, ['bot-a', 'bot-b'])
+  assert.equal(done.lastSync.bots, 2)
+})
+
+test('changes during syncing are re-indexed before the job completes', async t => {
+  const { kb, first } = await setup(t)
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  let calls = 0
+  const jobs = createIndexJobs(kb, worker(), { sync: (kb, id) => {
+    const result = syncBot(kb, id)
+    if (++calls === 1) {
+      const id = kb.db.prepare('SELECT id FROM cards WHERE source LIKE ?').get(`markdown:${first.rootId}:%`).id
+      const card = getCard(kb.db, id)
+      putCard(kb.db, { ...card, text: card.text + ' Updated.' })
+    }
+    return result
+  } })
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  const done = await until(() => { const s = jobs.status(first.rootId); return s.state === 'complete' && s })
+  assert.equal(done.pending, 0)
+  assert.equal(calls, 2)
+  assert.equal(botVectorStats(kb, 'bot-a').pending, 0)
+})
+
+test('incompatible pre-existing vectors do not trigger an automatic Bot sync', async t => {
+  const { kb, first } = await setup(t)
+  const jobs = createIndexJobs(kb, worker())
+  t.after(() => jobs.close())
+  jobs.enqueue(first.rootId)
+  await until(() => jobs.status(first.rootId).state === 'complete')
+  putClaim(kb.db, { botId: 'bot-a', scope: { tags: [categoryTag(first.rootId)] } })
+  setEmbedModel(kb.db, 'another:model')
+  jobs.enqueue(first.rootId)
+  const failed = await until(() => { const s = jobs.status(first.rootId); return s.state.startsWith('error:') && s })
+  assert.match(failed.state, /model mismatch/)
+  assert.equal(listClaims(kb.db, 'bot-a')[0].synced, 0)
 })

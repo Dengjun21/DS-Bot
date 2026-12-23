@@ -80,7 +80,10 @@ select a Bot, add or remove claims, and sync that Bot. Check individual files to
 up to 1000 together; selection persists across pages and categories within one imported
 folder. Importing or reimporting a folder queues its unindexed chunks for background
 indexing; progress and pause/resume controls appear for the selected folder. Existing
-folders can be started from those controls. After indexing, sync the Bot again.
+folders can be started from those controls. After a background job finishes, Bots
+whose existing claims match that folder are automatically synced. Syncing rebuilds
+each affected Bot’s copy from all its current claims, including previously unsynced
+claims outside that folder. The page shows the number of Bots synced and any errors.
 The file list scrolls within a fixed window; **Select all files on this page**
 includes items outside the visible part of that window. Use the numbered pages or enter
 a page number to move through files, reviewed lessons, and pending proposals. Search still returns at most 50 results without pages.
@@ -88,10 +91,11 @@ A multi-file selection is one claim, so removing it removes the whole selection
 on the next sync. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
 lessons appear under Reviewed lessons and can be claimed individually. The screen is
-separate from the existing personal-memory interface. Reimport changed folders and
-then sync Bots manually. Imports report missing files but do not delete them; approved
+separate from the existing personal-memory interface. Reimport changed folders to
+queue indexing and automatic sync. After adding or removing a claim, sync manually
+if no indexing job is running. Imports report missing files but do not delete them; approved
 lessons are stored in SQLite and are not exported to the original Markdown folder.
-The screen uses lexical search only; model indexing remains an explicit CLI operation.
+The library search on this screen uses lexical search; the Bot can use hybrid search.
 Folders imported before this screen may show their root ID until reimported. Use the
 folder menu to browse in DSH Web, use the native chooser where available, or enter an
 absolute path. The UI remains experimental; real profile and desktop testing is limited.
@@ -153,7 +157,11 @@ Folder imports start a resumable background job for that folder, and the UI can
 pause or resume it. Existing vectors are retained. An in-flight batch may finish
 after pausing; interrupted queued jobs resume when the plugin starts. Indexing
 uses CPU, memory and disk, and may download the model. Avoid running the CLI
-indexer concurrently with the background job. Sync each affected Bot after indexing.
+indexer concurrently with the background job. On successful completion the job
+syncs Bots whose existing claims match that folder. If sync fails, the page reports
+the error and offers a retry even if all chunks are already indexed. Interrupted
+syncs resume on plugin restart; retry may rebuild some Bot copies again. Existing
+completed indexes do not automatically sync retroactively on upgrade.
 Alternatively, an owner can explicitly build vectors using the CLI. The default is
 EmbeddingGemma 2, the same `pipe`/q8/768-dimensional configuration used by
 `embed:check`:
@@ -169,8 +177,8 @@ node src/host/knowledge/cli.js status --home "$HOME_DIR" --bot BOT_ID
 
 The CLI command indexes pending chunks across the whole central store, not just one
 category. Repeat `embed` until `pending` is zero, then sync affected Bots. An interrupted
-job can be resumed. Updates to a Markdown file need reimport, indexing, and
-another sync; existing Bot copies do not change automatically. The command loads
+job can be resumed. The CLI does not initiate automatic Bot sync. For UI imports,
+reimporting a changed Markdown file queues indexing and then automatic sync. The command loads
 the model in its own process, and avoids loading it if no chunks are pending.
 It can take substantial CPU, memory, time and disk space. The owner's earlier
 smoke test measured one query at 127 ms on their machine; that is not a throughput
