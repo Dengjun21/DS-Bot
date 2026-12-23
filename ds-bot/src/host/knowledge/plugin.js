@@ -1,13 +1,14 @@
 // Opt-in native DS Bot plugin. The agent receives only search and draft tools;
 // import, claims, synchronization and publication remain owner operations.
-import { botSearch, openKnowledge, putDraft } from './store.js'
+import { botSearch, openKnowledge, putDraft, syncBot } from './store.js'
 import { createWorkerProvider } from './worker-provider.js'
 import { knowledgeOwner } from './owner.js'
 import { createIndexJobs } from './index-job.js'
+import { createBotSyncQueue } from './bot-sync.js'
 
 export const KNOWLEDGE_PLUGIN_ID = 'local:knowledge'
 
-export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = createWorkerProvider } = {}) {
+export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = createWorkerProvider, botSyncFactory = createBotSyncQueue } = {}) {
   return {
     id: KNOWLEDGE_PLUGIN_ID,
     name: 'Knowledge library',
@@ -18,8 +19,15 @@ export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = c
     async mount(host) {
       const kb = await openKnowledge(host.rt.home)
       const worker = embeddings ? workerFactory() : null
-      const jobs = worker && host.rt.readOnly?.() === undefined ? createIndexJobs(kb, worker, { allowed: () => host.rt.readOnly?.() === undefined, canSync: id => Boolean(host.rt.botOf(id)) }) : null
-      host.onDispose(async () => { if (jobs) await jobs.close(); else worker?.close(); kb.close() })
+      const botSync = botSyncFactory(kb, { allowed: () => host.rt.readOnly?.() === undefined, canSync: id => Boolean(host.rt.botOf(id)) })
+      const syncIndexedBot = (store, id) => {
+        const observed = botSync.observed(id)
+        const result = syncBot(store, id)
+        botSync.completeManual(id, observed, result)
+        return result
+      }
+      const jobs = worker && host.rt.readOnly?.() === undefined ? createIndexJobs(kb, worker, { allowed: () => host.rt.readOnly?.() === undefined, canSync: id => Boolean(host.rt.botOf(id)), sync: syncIndexedBot }) : null
+      host.onDispose(async () => { botSync.close(); if (jobs) await jobs.close(); else worker?.close(); kb.close() })
       const caller = exec => {
         const session = exec?.agent?.id
         const bot = session && host.rt.botOf(host.rt.selfOf(session))
@@ -74,7 +82,12 @@ export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = c
         if (action === 'index-status') return jobs ? jobs.status(body.root) : { state: 'disabled' }
         if (action === 'index-resume') { if (host.rt.readOnly?.() !== undefined) throw new Error('DS Bot is read-only'); if (!jobs) throw new Error('Semantic indexing is disabled'); return jobs.enqueue(body.root) }
         if (action === 'index-pause') { if (host.rt.readOnly?.() !== undefined) throw new Error('DS Bot is read-only'); if (!jobs) throw new Error('Semantic indexing is disabled'); return jobs.pause(body.root) }
-        const result = await knowledgeOwner(kb, host.rt, action, body)
+        const botId = typeof body.botId === 'string' ? body.botId.trim() : body.botId
+        const observed = action === 'sync' ? botSync.observed(botId) : null
+        const result = await knowledgeOwner(kb, host.rt, action, body, { markSync: botSync.mark })
+        if (action === 'sync') botSync.completeManual(botId, observed, result)
+        if (action === 'claims') { botSync.kick(); result.autoSync = botSync.status(botId) }
+        if (action === 'claim' || action === 'claim-files' || (action === 'unclaim' && result.removed)) botSync.kick()
         if (action === 'import' && jobs) result.index = jobs.enqueue(result.rootId)
         return result
       } }

@@ -57439,6 +57439,7 @@ function KnowledgePage({ roster, actions }) {
   const [results, setResults] = (0, import_react47.useState)(null);
   const [bot, setBot] = (0, import_react47.useState)("");
   const [claims, setClaims] = (0, import_react47.useState)({ claims: [] });
+  const claimsGeneration = (0, import_react47.useRef)(0);
   const [drafts2, setDrafts] = (0, import_react47.useState)({ items: [], total: 0 });
   const [draftOffset, setDraftOffset] = (0, import_react47.useState)(0);
   const [lessonOffset, setLessonOffset] = (0, import_react47.useState)(0);
@@ -57466,8 +57467,17 @@ function KnowledgePage({ roster, actions }) {
     if (lessonOffset > 0 && lessonOffset >= value.total) setLessonOffset(lastPageOffset(value.total, 100));
   }, [call2, lessonOffset]);
   const refreshClaims = (0, import_react47.useCallback)(async () => {
-    if (bot) setClaims(await call2("claims", { botId: bot }));
-    else setClaims({ claims: [] });
+    const request2 = ++claimsGeneration.current;
+    if (!bot) {
+      setClaims({ claims: [] });
+      return;
+    }
+    try {
+      const value = await call2("claims", { botId: bot });
+      if (request2 === claimsGeneration.current) setClaims(value);
+    } catch (error2) {
+      if (request2 === claimsGeneration.current) throw error2;
+    }
   }, [call2, bot]);
   (0, import_react47.useEffect)(() => {
     let live = true;
@@ -57541,32 +57551,28 @@ function KnowledgePage({ roster, actions }) {
   }, [call2, root]);
   (0, import_react47.useEffect)(() => {
     let live = true;
-    if (!bot) {
-      setClaims({ claims: [] });
-      return () => {
-        live = false;
-      };
-    }
-    call2("claims", { botId: bot }).then((value) => {
-      if (live) setClaims(value);
-    }).catch((e) => {
-      if (live) setError(e.message);
-    });
+    const refresh = () => {
+      void refreshClaims().catch((e) => {
+        if (live) setError(e.message);
+      });
+    };
+    refresh();
+    const timer2 = bot ? setInterval(refresh, 2e3) : null;
     return () => {
       live = false;
+      claimsGeneration.current++;
+      if (timer2) clearInterval(timer2);
     };
-  }, [call2, bot]);
+  }, [bot, refreshClaims]);
   (0, import_react47.useEffect)(() => {
     let live = true;
-    if (bot && indexStatus?.state === "complete" && indexStatus.lastSync?.at) call2("claims", { botId: bot }).then((value) => {
-      if (live) setClaims(value);
-    }).catch((e) => {
+    if (bot && indexStatus?.state === "complete" && indexStatus.lastSync?.at) void refreshClaims().catch((e) => {
       if (live) setError(e.message);
     });
     return () => {
       live = false;
     };
-  }, [call2, bot, indexStatus?.state, indexStatus?.lastSync?.at]);
+  }, [bot, indexStatus?.state, indexStatus?.lastSync?.at, refreshClaims]);
   const run2 = async (fn) => {
     setBusy(true);
     setError("");
@@ -57664,7 +57670,7 @@ function KnowledgePage({ roster, actions }) {
     { className: "kn-page", "aria-busy": busy || void 0 },
     (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
     (0, import_react47.createElement)("h2", null, "Knowledge library"),
-    (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Finished indexing automatically syncs Bots with matching claims. Other claim changes still require sync."),
+    (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots."),
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, "Knowledge management is unavailable while DS Bot is read-only.") : null,
     error ? (0, import_react47.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
     notice ? (0, import_react47.createElement)("p", { role: "status" }, notice) : null,
@@ -57691,7 +57697,7 @@ function KnowledgePage({ roster, actions }) {
       button("Claim this category for selected Bot", async () => {
         await call2("claim", { botId: bot, root, category });
         await refreshClaims();
-        setNotice("Category claimed. Sync the Bot to update its copy.");
+        setNotice("Category claimed. Updating the Bot’s copy automatically.");
       }, !bot || !root || folders.length === 0),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, `${selectedFiles.length} ${selectedFiles.length === 1 ? "file" : "files"} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),
       (0, import_react47.createElement)(
@@ -57706,7 +57712,7 @@ function KnowledgePage({ roster, actions }) {
         button("Claim selected files for selected Bot", async () => {
           await call2("claim-files", { botId: bot, root, cardIds: selectedFiles });
           await refreshClaims();
-          setNotice(`${selectedFiles.length} selected files claimed together. Sync the Bot to update its copy.`);
+          setNotice(`${selectedFiles.length} selected files claimed together. Updating the Bot’s copy automatically.`);
           setSelectedFiles([]);
         }, !bot || !root || selectedFiles.length === 0)
       ),
@@ -57724,11 +57730,12 @@ function KnowledgePage({ roster, actions }) {
         await refreshClaims();
         setNotice(`Sync complete: ${result.cards} cards, ${result.chunks} chunks${result.truncated ? " (claim limit reached)" : ""}.`);
       }, !bot),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "A claim selects content; sync materializes a local copy. Index completion automatically syncs matching Bots. After adding or removing a claim, sync to apply it immediately."),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds."),
+      claims.autoSync?.state && claims.autoSync.state !== "idle" ? (0, import_react47.createElement)("p", { role: claims.autoSync.state.startsWith("error:") ? "alert" : "status", className: claims.autoSync.state.startsWith("error:") ? "bt-error" : "kn-muted" }, claims.autoSync.state.startsWith("error:") ? `Automatic Bot update failed: ${claims.autoSync.state.slice(6)}. Removed content may still be available. Use Sync selected Bot to retry.` : claims.autoSync.state === "complete" ? `Bot copy updated${claims.autoSync.lastSync?.truncated ? " (claim limit reached)" : ""}.` : "Updating Bot copy…") : null,
       (0, import_react47.createElement)("div", { className: "kn-list" }, ...claims.claims.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.label} · ${item.cards} cards · ${item.synced ? `synced ${new Date(item.synced).toLocaleString()}` : "not yet synced"}`), button("Remove claim", async () => {
         await call2("unclaim", { botId: bot, id: item.id });
         await refreshClaims();
-        setNotice("Claim removed. Sync to update the Bot copy.");
+        setNotice("Claim removed. Updating the Bot’s copy automatically.");
       }))))
     ),
     (0, import_react47.createElement)(
@@ -57750,7 +57757,7 @@ function KnowledgePage({ roster, actions }) {
     card ? (0, import_react47.createElement)("section", { "aria-label": "Selected knowledge" }, (0, import_react47.createElement)("h3", null, card.title), (0, import_react47.createElement)("p", { className: "kn-muted" }, card.source), (0, import_react47.createElement)("div", { className: "kn-text" }, card.text), button("Claim this item", async () => {
       await call2("claim", { botId: bot, cardId: card.id });
       await refreshClaims();
-      setNotice("Item claimed. Sync the Bot to update its copy.");
+      setNotice("Item claimed. Updating the Bot’s copy automatically.");
     }, !bot)) : null,
     (0, import_react47.createElement)(
       "section",

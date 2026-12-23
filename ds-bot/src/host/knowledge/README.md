@@ -76,7 +76,7 @@ not the knowledge data.
 Open **Settings → Knowledge** on the computer after registering and enabling the
 plugin. Choosing a Markdown folder imports it immediately; manually entered paths
 use **Import / reimport folder**. Browse categories and files, search document text,
-select a Bot, add or remove claims, and sync that Bot. Check individual files to claim
+select a Bot and add or remove claims; its local copy is updated automatically. Check individual files to claim
 up to 1000 together; selection persists across pages and categories within one imported
 folder. Importing or reimporting a folder queues its unindexed chunks for background
 indexing; progress and pause/resume controls appear for the selected folder. Existing
@@ -88,12 +88,13 @@ The file list scrolls within a fixed window; **Select all files on this page**
 includes items outside the visible part of that window. Use the numbered pages or enter
 a page number to move through files, reviewed lessons, and pending proposals. Search still returns at most 50 results without pages.
 A multi-file selection is one claim, so removing it removes the whole selection
-on the next sync. Claiming a category still includes all its descendants. Review pending
+when the automatic update succeeds. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
 lessons appear under Reviewed lessons and can be claimed individually. The screen is
 separate from the existing personal-memory interface. Reimport changed folders to
-queue indexing and automatic sync. After adding or removing a claim, sync manually
-if no indexing job is running. Imports report missing files but do not delete them; approved
+queue indexing and automatic sync. Adding or removing a claim queues an automatic update independently of indexing;
+if it fails, the page reports the error and the manual Sync button can retry.
+Until a removal is successfully synced, the Bot may still see the removed content. Imports report missing files but do not delete them; approved
 lessons are stored in SQLite and are not exported to the original Markdown folder.
 The library search on this screen uses lexical search; the Bot can use hybrid search.
 Folders imported before this screen may show their root ID until reimported. Use the
@@ -107,7 +108,8 @@ with direct access to the local host channel, filesystem, or standalone owner AP
 can bypass the review workflow. Do not grant those capabilities to untrusted agents.
 
 The owner CLI is also available from the `ds-bot` directory on the same machine
-(Node 24 recommended):
+(Node 24 recommended). CLI and standalone API claim changes do not enqueue the
+plugin’s automatic update; run `sync` explicitly after those operations:
 
 ```sh
 # Use your actual DS Bot home; this is the usual DSH Web default.
