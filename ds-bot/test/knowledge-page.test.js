@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, draftCount = 1, lessonCount = 0 } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0 } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -38,7 +38,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
       if (action === 'card') return { id: 'c1', title: 'Vue', text: 'Document text', source: 'vue.md' }
       if (action === 'drafts') { const total = published ? 0 : pendingTotal; const onLastPage = (body.offset ?? 0) === Math.floor(Math.max(0, total - 1) / 25) * 25; return { total, items: total && onLastPage ? [pending] : [] } }
       if (action === 'lessons') return { total: lessonCount, items: [] }
-      if (action === 'claims') return { claims: [] }
+      if (action === 'claims') return claimsHandler ? claimsHandler(body) : { claims: [], autoSync: claimAutoSync }
       if (action === 'approve') { published = true; return {} }
       if (action === 'reject') { pendingTotal = Math.max(0, pendingTotal - 1); return {} }
       if (action === 'sync') return { cards: 1, chunks: 2 }
@@ -302,4 +302,32 @@ test('completed indexing reports the number of automatically synced Bots', async
   const ui = setup(false, { indexState: { state: 'complete', total: 20, embedded: 20, pending: 0, lastSync: { at: 1, bots: 2, truncated: false } } })
   let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /Automatically synced 2 Bots/)
+})
+
+
+test('failed automatic claim sync warns that removed content may remain accessible', async () => {
+  const ui = setup(false, { claimAutoSync: { state: 'error:copy failed' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const bot = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child) === 'Ada'))[0]
+  bot.props.onChange({ target: { value: 'b1' } }); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Automatic Bot update failed: copy failed/)
+  assert.match(ui.text(tree), /Removed content may still be available/)
+  assert.equal(ui.find(tree, n => n.props?.role === 'alert').length, 1)
+})
+
+
+test('a stale claims response cannot hide a newly queued Bot update', async () => {
+  const pending = []
+  const ui = setup(false, { claimsHandler: () => new Promise(resolve => pending.push(resolve)) })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const bot = ui.find(tree, n => n.type === 'select' && n.children.some(child => ui.text(child) === 'Ada'))[0]
+  bot.props.onChange({ target: { value: 'b1' } }); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.equal(pending.length, 1)
+  ui.click(tree, 'Claim this category for selected Bot'); await ui.flush(); tree = ui.draw()
+  assert.equal(pending.length, 2)
+  pending[1]({ claims: [], autoSync: { state: 'queued' } }); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Updating Bot copy/)
+  pending[0]({ claims: [], autoSync: { state: 'complete' } }); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Updating Bot copy/)
+  assert.doesNotMatch(ui.text(tree), /Bot copy updated/)
 })

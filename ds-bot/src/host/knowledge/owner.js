@@ -15,11 +15,21 @@ const pageOffset = value => {
   return n
 }
 
-export async function knowledgeOwner(kb, rt, action, body = {}) {
+export async function knowledgeOwner(kb, rt, action, body = {}, { markSync } = {}) {
   const bot = () => {
     const id = field(body.botId, 'Bot ID', 200)
     if (!/^[a-z0-9_-][a-z0-9._-]*$/i.test(id) || !rt.botOf(id)) throw invalid('Unknown Bot')
     return id
+  }
+  const changeClaim = (botId, apply) => {
+    if (!markSync) return apply()
+    kb.db.exec('BEGIN IMMEDIATE')
+    try {
+      const result = apply()
+      if (result) markSync(botId)
+      kb.db.exec('COMMIT')
+      return result
+    } catch (error) { kb.db.exec('ROLLBACK'); throw error }
   }
   const folder = () => {
     const root = field(body.root, 'Root ID', 16)
@@ -65,7 +75,7 @@ export async function knowledgeOwner(kb, rt, action, body = {}) {
       const label = ids.length === 1 ? cards[0].title : `Selected files (${ids.length}): ${cards.slice(0, 3).map(card => card.title).join(', ')}${ids.length > 3 ? ' …' : ''}`
       const key = ids.length === 1 ? [botId, 'card', ids[0]] : [botId, 'files', ids]
       const id = `claim_${createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0, 24)}`
-      return putClaim(kb.db, { id, botId, label, scope: { cardIds: ids } })
+      return changeClaim(botId, () => putClaim(kb.db, { id, botId, label, scope: { cardIds: ids } }))
     }
     case 'claim': {
       const botId = bot()
@@ -79,13 +89,13 @@ export async function knowledgeOwner(kb, rt, action, body = {}) {
         scope = { tags: [categoryTag(root, category)] }; label = category; key = [botId, root, category]
       }
       const id = `claim_${createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0, 24)}`
-      return putClaim(kb.db, { id, botId, label, scope })
+      return changeClaim(botId, () => putClaim(kb.db, { id, botId, label, scope }))
     }
     case 'claims': { const id = bot(); return { claims: listClaims(kb.db, id), status: botStats(kb, id) } }
     case 'unclaim': {
       const id = bot(), claimId = field(body.id, 'Claim ID', 200)
       if (!listClaims(kb.db, id).some(row => row.id === claimId)) throw invalid('Claim not found for this Bot')
-      return { removed: deleteClaim(kb.db, claimId) }
+      return { removed: changeClaim(id, () => deleteClaim(kb.db, claimId)) }
     }
     case 'sync': return syncBot(kb, bot())
     case 'drafts': {

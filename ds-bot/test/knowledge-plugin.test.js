@@ -8,6 +8,7 @@ import { run } from '../src/host/knowledge/cli.js'
 import { knowledgePlugin } from '../src/host/knowledge/plugin.js'
 import { getCard, openKnowledge } from '../src/host/knowledge/store.js'
 import { prefixOf } from '../src/host/knowledge/embed.js'
+import { createBotSyncQueue } from '../src/host/knowledge/bot-sync.js'
 import { createWorkerProvider, DEFAULT_PROVIDER_NAME } from '../src/host/knowledge/worker-provider.js'
 import * as entry from '../knowledge-plugin.js'
 
@@ -273,4 +274,94 @@ test('owner folder import indexes and automatically syncs a matching Bot', async
   const after = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
   assert.equal(after.semantic.status, 'ready')
   assert.equal(after.mode, 'hybrid')
+})
+
+
+test('claim and removal automatically update only the selected Bot without manual sync', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home)
+  t.after(() => mount.dispose())
+  const handle = await knowledgePlugin().mount(mount.host)
+  const imported = await handle.owner('import', { path: folder })
+  const claim = await handle.owner('claim', { root: imported.rootId, category: 'software/frontend', botId: 'bot-a' })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal((await handle.owner('claims', { botId: 'bot-a' })).autoSync.state, 'complete')
+  const search = mount.tools.get('knowledge_search')
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).sources.length, 1)
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('b'))).sources.length, 0)
+  await handle.owner('unclaim', { botId: 'bot-a', id: claim.id })
+  assert.equal((await handle.owner('claims', { botId: 'bot-a' })).autoSync.state, 'queued')
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).sources.length, 0)
+})
+
+
+test('a selected-file batch is automatically synced without granting unselected files', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home)
+  t.after(() => mount.dispose())
+  const handle = await knowledgePlugin().mount(mount.host)
+  const imported = await handle.owner('import', { path: folder })
+  const files = await handle.owner('files', { root: imported.rootId, category: 'software/frontend' })
+  const claimed = await handle.owner('claim-files', { botId: 'bot-a', root: imported.rootId, cardIds: files.items.map(item => item.id) })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  const search = mount.tools.get('knowledge_search')
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).sources.length, 1)
+  assert.equal(JSON.parse(await search.execute({ query: 'sessions' }, exec('a'))).sources.length, 0)
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('b'))).sources.length, 0)
+  await handle.owner('unclaim', { botId: 'bot-a', id: claimed.id })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).sources.length, 0)
+})
+
+test('a claim made during indexing becomes hybrid automatically after indexing completes', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home)
+  let release, indexing = false
+  const gate = new Promise(resolve => { release = resolve })
+  t.after(() => { release(); return mount.dispose() })
+  const handle = await knowledgePlugin({ embeddings: true }, { workerFactory: () => ({
+    ...fakeEmbedding,
+    async embed(texts, options) {
+      if (options?.kind === 'document' && !indexing) { indexing = true; await gate }
+      return fakeEmbedding.embed(texts)
+    },
+    close() {},
+  }) }).mount(mount.host)
+  const imported = await handle.owner('import', { path: folder })
+  for (let i = 0; i < 100 && !indexing; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal(indexing, true)
+  await handle.owner('claim', { root: imported.rootId, category: 'software/frontend', botId: 'bot-a' })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  const search = mount.tools.get('knowledge_search')
+  assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).semantic.status, 'no_vectors')
+  release()
+  for (let i = 0; i < 100 && (await handle.owner('index-status', { root: imported.rootId })).state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  const result = JSON.parse(await search.execute({ query: 'viewport' }, exec('a')))
+  assert.equal(result.mode, 'hybrid')
+  assert.equal(result.semantic.status, 'ready')
+})
+
+
+test('a successful index-triggered sync clears an earlier failed claim-sync status', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home)
+  let release, indexing = false
+  const gate = new Promise(resolve => { release = resolve })
+  t.after(() => { release(); return mount.dispose() })
+  const handle = await knowledgePlugin({ embeddings: true }, {
+    workerFactory: () => ({ ...fakeEmbedding, async embed(texts, options) { if (options?.kind === 'document' && !indexing) { indexing = true; await gate } return fakeEmbedding.embed(texts) }, close() {} }),
+    botSyncFactory: (kb, options) => createBotSyncQueue(kb, { ...options, sync() { throw new Error('temporary claim sync failure') } }),
+  }).mount(mount.host)
+  const imported = await handle.owner('import', { path: folder })
+  for (let i = 0; i < 100 && !indexing; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal(indexing, true)
+  await handle.owner('claim', { root: imported.rootId, category: 'software/frontend', botId: 'bot-a' })
+  for (let i = 0; i < 100 && !(await handle.owner('claims', { botId: 'bot-a' })).autoSync.state.startsWith('error:'); i++) await new Promise(resolve => setImmediate(resolve))
+  assert.match((await handle.owner('claims', { botId: 'bot-a' })).autoSync.state, /^error:/)
+  release()
+  for (let i = 0; i < 100 && (await handle.owner('index-status', { root: imported.rootId })).state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal((await handle.owner('claims', { botId: 'bot-a' })).autoSync.state, 'complete')
+  const answer = JSON.parse(await mount.tools.get('knowledge_search').execute({ query: 'viewport' }, exec('a')))
+  assert.equal(answer.semantic.status, 'ready')
 })
