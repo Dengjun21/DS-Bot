@@ -57447,6 +57447,9 @@ function KnowledgePage({ roster, actions }) {
   const [lessonIndexStatus, setLessonIndexStatus] = (0, import_react47.useState)(null);
   const [draft, setDraft] = (0, import_react47.useState)(null);
   const [tags, setTags] = (0, import_react47.useState)("");
+  const [publishMode, setPublishMode] = (0, import_react47.useState)("note");
+  const [markdownPath, setMarkdownPath] = (0, import_react47.useState)("");
+  const [markdownPreview, setMarkdownPreview] = (0, import_react47.useState)(null);
   const [busy, setBusy] = (0, import_react47.useState)(false);
   const [error, setError] = (0, import_react47.useState)("");
   const [notice, setNotice] = (0, import_react47.useState)("");
@@ -57723,6 +57726,7 @@ function KnowledgePage({ roster, actions }) {
       (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button("Import / reimport folder", () => importFolder(folderPath), !folderPath.trim())),
       (0, import_react47.createElement)("label", null, "Imported folder ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly, onChange: (e) => {
         setRoot(e.target.value);
+        setMarkdownPreview(null);
         setCategory(".");
         setFileOffset(0);
         clearPageInput("files");
@@ -57790,7 +57794,7 @@ function KnowledgePage({ roster, actions }) {
       "section",
       null,
       (0, import_react47.createElement)("h3", null, "Reviewed lessons"),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Approved lessons live in the local knowledge store; they are not written back to Markdown files."),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser."),
       indexing("lessons", lessonIndexStatus, setLessonIndexStatus),
       ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button(`View ${item.title}`, async () => openCard(item.id)))),
       page("lessons", "Reviewed lessons", lessonOffset, lessons.total, 100, setLessonOffset)
@@ -57807,20 +57811,80 @@ function KnowledgePage({ roster, actions }) {
       ...drafts2.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.title} · ${item.bot_id} · ${item.source}`), button("Review", async () => {
         setDraft({ ...item });
         setTags("");
+        setPublishMode(item.target_mode || "note");
+        setMarkdownPath(item.target_path || "");
+        setMarkdownPreview(null);
       }))),
       page("drafts", "Pending proposals", draftOffset, drafts2.total, 25, setDraftOffset),
-      draft ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("label", null, "Title ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })), (0, import_react47.createElement)("label", null, "Lesson ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })), (0, import_react47.createElement)("label", null, "Tags (comma-separated) ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })), (0, import_react47.createElement)("div", { className: "kn-row" }, button("Approve and publish", async () => {
-        const result = await call2("approve", { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(",").map((s) => s.trim()).filter(Boolean) });
-        if (result.index) setLessonIndexStatus(result.index);
-        setDraft(null);
-        await Promise.all([refreshDrafts(), refreshLessons()]);
-        setNotice(result.indexError ? `Lesson published, but indexing could not start: ${result.indexError}. Retry in Reviewed lessons.` : "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
-      }, !draft.title.trim() || !draft.text.trim()), button("Reject", async () => {
-        await call2("reject", { id: draft.id });
-        setDraft(null);
-        await refreshDrafts();
-        setNotice("Proposal rejected.");
-      }), button("Cancel", async () => setDraft(null)))) : null
+      draft ? (0, import_react47.createElement)(
+        "div",
+        { className: "kn-list" },
+        (0, import_react47.createElement)("label", null, "Title ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })),
+        (0, import_react47.createElement)("label", null, "Proposed content (complete file for Markdown) ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })),
+        (0, import_react47.createElement)("label", null, "Publication ", (0, import_react47.createElement)(
+          "select",
+          { value: publishMode, onChange: (e) => {
+            setPublishMode(e.target.value);
+            setMarkdownPreview(null);
+          } },
+          (0, import_react47.createElement)("option", { value: "note" }, "SQLite lesson only"),
+          (0, import_react47.createElement)("option", { value: "create" }, "Create Markdown file"),
+          (0, import_react47.createElement)("option", { value: "update" }, "Replace existing Markdown file")
+        )),
+        publishMode === "note" ? (0, import_react47.createElement)("label", null, "Tags (comma-separated) ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })) : (0, import_react47.createElement)(
+          "div",
+          { className: "kn-list" },
+          (0, import_react47.createElement)("p", { className: "kn-muted" }, "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result."),
+          (0, import_react47.createElement)("p", null, `Target folder: ${roots.find((item) => item.id === root)?.path ?? "Select an imported folder above"}`),
+          (0, import_react47.createElement)("label", null, "Relative Markdown path ", (0, import_react47.createElement)("input", { value: markdownPath, maxLength: 1e3, placeholder: "category/lesson.md", onChange: (e) => {
+            setMarkdownPath(e.target.value);
+            setMarkdownPreview(null);
+          } })),
+          card?.source?.startsWith(`markdown:${root}:`) ? button("Use selected file as target", async () => {
+            setMarkdownPath(card.source.slice(`markdown:${root}:`.length));
+            setPublishMode("update");
+            setMarkdownPreview(null);
+          }) : null,
+          button("Review target file", async () => setMarkdownPreview(await call2("preview-markdown", { id: draft.id, root, path: markdownPath, mode: publishMode })), !root || !markdownPath),
+          markdownPreview ? (0, import_react47.createElement)(
+            "div",
+            { className: "kn-list" },
+            (0, import_react47.createElement)("p", { role: "status" }, `${publishMode === "create" ? "Create" : "Replace"}: ${markdownPreview.path}`),
+            markdownPreview.recovery ? (0, import_react47.createElement)("p", null, "This file was already written during an interrupted publication. Retry unchanged to finish indexing.") : publishMode === "update" ? (0, import_react47.createElement)("div", null, (0, import_react47.createElement)("strong", null, "Current file contents"), (0, import_react47.createElement)("pre", { className: "kn-text", tabIndex: 0, "aria-label": "Current Markdown file contents" }, markdownPreview.text)) : (0, import_react47.createElement)("p", null, "The file does not currently exist.")
+          ) : null
+        ),
+        (0, import_react47.createElement)(
+          "div",
+          { className: "kn-row" },
+          publishMode === "note" ? button("Approve and publish", async () => {
+            const result = await call2("approve", { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(",").map((s) => s.trim()).filter(Boolean) });
+            if (result.index) setLessonIndexStatus(result.index);
+            setDraft(null);
+            await Promise.all([refreshDrafts(), refreshLessons()]);
+            setNotice(result.indexError ? `Lesson published, but indexing could not start: ${result.indexError}. Retry in Reviewed lessons.` : "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
+          }, !draft.title.trim() || !draft.text.trim()) : button("Approve and write Markdown", async () => {
+            const result = await call2("approve-markdown", { id: draft.id, root: markdownPreview.root, path: markdownPreview.path, mode: markdownPreview.mode, text: draft.text, digest: markdownPreview.digest });
+            setDraft(null);
+            setMarkdownPreview(null);
+            if (result.index) setIndexStatus(result.index);
+            await Promise.all([refreshDrafts(), refreshLessons(), refreshRoots()]);
+            setFolders(await call2("folders", { root }));
+            if (category && root) setFiles(await call2("files", { root, category, offset: fileOffset }));
+            setNotice(`Markdown published: ${result.path}.${result.indexError ? ` Indexing could not start: ${result.indexError}. Retry above.` : ""}${result.syncError ? ` Automatic Bot update failed: ${result.syncError}. Use Sync selected Bot to retry.` : ""}`);
+          }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim()),
+          button("Reject", async () => {
+            await call2("reject", { id: draft.id });
+            setDraft(null);
+            setMarkdownPreview(null);
+            await refreshDrafts();
+            setNotice("Proposal rejected.");
+          }),
+          button("Cancel", async () => {
+            setDraft(null);
+            setMarkdownPreview(null);
+          })
+        )
+      ) : null
     )
   );
 }

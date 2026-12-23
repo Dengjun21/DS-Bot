@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {} } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {}, markdownDraft = null } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -21,7 +21,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', outputFiles[0].text)(mod, mod.exports, () => React)
   const calls = []
-  const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s' }
+  const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s', ...markdownDraft }
   let published = false, pendingTotal = draftCount, currentIndex = indexState
   const actions = {
     folderPick: async () => '/knowledge',
@@ -40,6 +40,8 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
       if (action === 'lessons') return { total: lessonCount, items: [] }
       if (action === 'claims') return claimsHandler ? claimsHandler(body) : { claims: [], autoSync: claimAutoSync }
       if (action === 'approve') { published = true; return approvalResult }
+      if (action === 'preview-markdown') return { root: body.root, path: body.path, mode: body.mode, digest: body.mode === 'create' ? 'absent' : 'filehash', text: 'Existing file contents' }
+      if (action === 'approve-markdown') { published = true; return { path: body.path, rootId: body.root } }
       if (action === 'reject') { pendingTotal = Math.max(0, pendingTotal - 1); return {} }
       if (action === 'sync') return { cards: 1, chunks: 2 }
       return {}
@@ -350,4 +352,32 @@ test('approval reports publication separately when lesson indexing cannot be que
   ui.click(tree, 'Approve and publish'); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /Lesson published, but indexing could not start: disk is full/)
   assert.ok(ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Start / resume lesson indexing').length)
+})
+
+
+test('Markdown publication requires explicit review and invalidates a stale preview', async () => {
+  const ui = setup(false, { markdownDraft: { target_path: 'new/category/lesson.md', target_mode: 'create' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Target folder: \/knowledge/)
+  const publish = () => ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Approve and write Markdown')[0]
+  assert.equal(publish().props.disabled, true)
+  ui.click(tree, 'Review target file'); await ui.flush(); tree = ui.draw()
+  assert.equal(publish().props.disabled, false)
+  const input = ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'category/lesson.md')[0]
+  input.props.onChange({ target: { value: 'other/lesson.md' } }); tree = ui.draw()
+  assert.equal(publish().props.disabled, true)
+  ui.click(tree, 'Review target file'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Approve and write Markdown'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'approve-markdown' && body.path === 'other/lesson.md' && body.digest === 'absent'))
+  assert.match(ui.text(tree), /Markdown published/)
+})
+
+test('Markdown update shows existing file contents before approval', async () => {
+  const ui = setup(false, { markdownDraft: { target_path: 'child/react.md', target_mode: 'update' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review target file'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Current file contents/)
+  assert.match(ui.text(tree), /Existing file contents/)
 })

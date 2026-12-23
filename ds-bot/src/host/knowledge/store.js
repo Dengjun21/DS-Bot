@@ -78,7 +78,9 @@ CREATE TABLE IF NOT EXISTS drafts(
   status TEXT NOT NULL DEFAULT 'pending',
   created INTEGER NOT NULL,
   decided INTEGER NOT NULL DEFAULT 0,
-  card_id TEXT NOT NULL DEFAULT ''
+  card_id TEXT NOT NULL DEFAULT '',
+  target_path TEXT NOT NULL DEFAULT '',
+  target_mode TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS drafts_status ON drafts(status);
 ${ftsBlock('cards', 'cards_fts', 'text', 'trigram')}
@@ -141,6 +143,8 @@ export async function openKnowledge(home, { embed = null } = {}) {
     throw new KnowledgeError(`knowledge store is version ${version}, this build understands up to ${SCHEMA_VERSION}`, 500)
   }
   ensureColumn(db, 'chunks', 'vector', 'BLOB')
+  ensureColumn(db, 'drafts', 'target_path', "TEXT NOT NULL DEFAULT ''")
+  ensureColumn(db, 'drafts', 'target_mode', "TEXT NOT NULL DEFAULT ''")
   if (version !== SCHEMA_VERSION) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   const bots = new Map()
   const safe = id => String(id).replace(/[^a-z0-9._-]/gi, '_') || 'bot'
@@ -518,12 +522,12 @@ export async function embedPending(db, provider, { batch = 8, limit = 0, onProgr
 // ---------------------------------------------------------------- drafts
 
 /** A Bot's contribution: a draft only a person can publish. */
-export function putDraft(db, { botId = '', title = '', text = '', source = '' } = {}) {
+export function putDraft(db, { botId = '', title = '', text = '', source = '', targetPath = '', targetMode = '' } = {}) {
   const body = String(text ?? '').trim()
   if (!body) throw new KnowledgeError('text is required')
   const id = `draft_${randomUUID().replace(/-/g, '').slice(0, 12)}`
-  db.prepare('INSERT INTO drafts(id, bot_id, title, text, source, created) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(id, String(botId), String(title).trim(), body, String(source).trim(), now())
+  db.prepare('INSERT INTO drafts(id, bot_id, title, text, source, created, target_path, target_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(id, String(botId), String(title).trim(), body, String(source).trim(), now(), String(targetPath), String(targetMode))
   return getDraft(db, id)
 }
 

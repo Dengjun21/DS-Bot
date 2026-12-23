@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { run } from '../src/host/knowledge/cli.js'
 import { knowledgePlugin } from '../src/host/knowledge/plugin.js'
-import { getCard, openKnowledge } from '../src/host/knowledge/store.js'
+import { getCard, openKnowledge, putClaim, syncBot } from '../src/host/knowledge/store.js'
 import { prefixOf } from '../src/host/knowledge/embed.js'
 import { createBotSyncQueue } from '../src/host/knowledge/bot-sync.js'
 import { createWorkerProvider, DEFAULT_PROVIDER_NAME } from '../src/host/knowledge/worker-provider.js'
@@ -428,4 +428,152 @@ test('human approval automatically indexes a lesson, then syncs only Bots that c
   const rejected = JSON.parse(await propose.execute({ title: 'Rejected', text: 'RejectedLessonUnique.' }, exec('a')))
   await handle.owner('reject', { id: rejected.id })
   assert.equal((await handle.owner('index-status', { root: 'lessons' })).total, 1)
+})
+
+test('reviewed Markdown proposal creates a category and updates a file without leaking claims', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home)
+  const handle = await knowledgePlugin({ embeddings: true }, { workerFactory: () => ({ ...fakeEmbedding, close() {} }) }).mount(mount.host)
+  t.after(() => mount.dispose())
+  const imported = await handle.owner('import', { path: folder })
+  const propose = mount.tools.get('knowledge_propose_lesson'), search = mount.tools.get('knowledge_search')
+  const suggested = JSON.parse(await propose.execute({ title: 'How to deploy', text: 'DeployUniqueExample uses a blue flag.', target_path: 'operations/release/guide.md', target_mode: 'create' }, exec('a')))
+  const dest = join(folder, 'operations', 'release', 'guide.md')
+  assert.equal(existsSync(dest), false, 'a Bot proposal never writes a file')
+  const draft = (await handle.owner('drafts')).items.find(item => item.id === suggested.id)
+  assert.equal(draft.target_path, 'operations/release/guide.md')
+  assert.equal(draft.target_mode, 'create')
+  const preview = await handle.owner('preview-markdown', { id: suggested.id, root: imported.rootId, path: draft.target_path, mode: 'create' })
+  assert.equal(preview.digest, 'absent')
+  assert.equal(existsSync(dest), false, 'preview is also read-only')
+  const created = await handle.owner('approve-markdown', { id: suggested.id, root: imported.rootId, path: draft.target_path, mode: 'create', text: draft.text, digest: preview.digest })
+  assert.equal(created.draft.status, 'published')
+  assert.equal(readFileSync(dest, 'utf8'), draft.text)
+  assert.ok((await handle.owner('folders', { root: imported.rootId })).some(row => row.category === 'operations/release'))
+  assert.equal(JSON.parse(await search.execute({ query: 'DeployUniqueExample' }, exec('a'))).sources.length, 0)
+  assert.equal(JSON.parse(await search.execute({ query: 'DeployUniqueExample' }, exec('b'))).sources.length, 0)
+  await handle.owner('claim', { botId: 'bot-a', cardId: created.card.id })
+  for (let i = 0; i < 100 && (await handle.owner('index-status', { root: imported.rootId })).state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  let answer = JSON.parse(await search.execute({ query: 'DeployUniqueExample' }, exec('a')))
+  assert.ok(answer.sources.some(item => item.text.includes('blue flag')))
+  assert.equal(answer.mode, 'hybrid')
+  const replacement = JSON.parse(await propose.execute({ title: 'Update guide', text: 'DeployUniqueExample now uses a green flag.', target_path: draft.target_path, target_mode: 'update' }, exec('a')))
+  assert.equal(readFileSync(dest, 'utf8'), draft.text)
+  const previous = await handle.owner('preview-markdown', { id: replacement.id, root: imported.rootId, path: draft.target_path, mode: 'update' })
+  assert.match(previous.text, /blue flag/)
+  const updated = await handle.owner('approve-markdown', { id: replacement.id, root: imported.rootId, path: draft.target_path, mode: 'update', text: 'DeployUniqueExample now uses a green flag.', digest: previous.digest })
+  assert.equal(updated.card.id, created.card.id, 'reimport and update preserve the file identity')
+  assert.match(readFileSync(dest, 'utf8'), /green flag/)
+  for (let i = 0; i < 100 && (await handle.owner('index-status', { root: imported.rootId })).state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  answer = JSON.parse(await search.execute({ query: 'DeployUniqueExample' }, exec('a')))
+  assert.ok(answer.sources.some(item => item.text.includes('green flag')))
+  assert.ok(answer.sources.every(item => !item.text.includes('blue flag')))
+  assert.equal(JSON.parse(await search.execute({ query: 'DeployUniqueExample' }, exec('b'))).sources.length, 0)
+  const reimported = await handle.owner('import', { path: folder })
+  assert.equal(reimported.created, 0)
+})
+
+test('Markdown preview rejects traversal, symlinks and stale or conflicting files', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home), handle = await knowledgePlugin().mount(mount.host)
+  t.after(() => mount.dispose())
+  const { rootId } = await handle.owner('import', { path: folder })
+  const propose = mount.tools.get('knowledge_propose_lesson')
+  await assert.rejects(propose.execute({ title: 'Bad', text: 'text', target_path: '../outside.md', target_mode: 'create' }, exec('a')), /relative Markdown path/)
+  const draft = JSON.parse(await propose.execute({ title: 'Edit', text: 'replacement text', target_path: 'software/backend/sessions.md', target_mode: 'update' }, exec('a')))
+  const body = { id: draft.id, root: rootId, path: 'software/backend/sessions.md', mode: 'update' }
+  const preview = await handle.owner('preview-markdown', body)
+  writeFileSync(join(folder, 'software', 'backend', 'sessions.md'), 'Someone edited this file.')
+  await assert.rejects(handle.owner('approve-markdown', { ...body, text: 'replacement text', digest: preview.digest }), /changed since review/)
+  assert.equal(readFileSync(join(folder, 'software', 'backend', 'sessions.md'), 'utf8'), 'Someone edited this file.')
+  assert.equal((await handle.owner('drafts')).items.find(item => item.id === draft.id).status, 'pending')
+  const create = { root: rootId, path: 'new.md', mode: 'create' }
+  const empty = await handle.owner('preview-markdown', create)
+  writeFileSync(join(folder, 'new.md'), 'Keep me.')
+  await assert.rejects(handle.owner('approve-markdown', { ...create, id: draft.id, text: 'replacement text', digest: empty.digest }), /changed since review/)
+  assert.equal(readFileSync(join(folder, 'new.md'), 'utf8'), 'Keep me.')
+  try { symlinkSync(join(folder, 'software'), join(folder, 'linked')) } catch (error) { if (error.code === 'EPERM') return; throw error }
+  await assert.rejects(handle.owner('preview-markdown', { root: rootId, path: 'linked/backend/sessions.md', mode: 'update' }), /symbolic/)
+})
+
+test('an interrupted Markdown publication is recoverable without rewriting the file', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home), handle = await knowledgePlugin().mount(mount.host)
+  t.after(() => mount.dispose())
+  const { rootId } = await handle.owner('import', { path: folder })
+  const draft = JSON.parse(await mount.tools.get('knowledge_propose_lesson').execute({ title: 'Recovery', text: 'Original unreviewed text.', target_path: 'recovered/file.md', target_mode: 'create' }, exec('a')))
+  const body = { id: draft.id, root: rootId, path: 'recovered/file.md', mode: 'create' }
+  const preview = await handle.owner('preview-markdown', body)
+  const db = await openKnowledge(home)
+  t.after(() => db.close())
+  db.db.exec("CREATE TRIGGER fail_publication BEFORE UPDATE OF status ON drafts WHEN NEW.status = 'published' BEGIN SELECT RAISE(FAIL, 'simulated failure'); END;")
+  await assert.rejects(handle.owner('approve-markdown', { ...body, text: 'Recoverable reviewed text.', digest: preview.digest }), /file was written.*Retry/)
+  assert.equal(readFileSync(join(folder, 'recovered', 'file.md'), 'utf8'), 'Recoverable reviewed text.')
+  await assert.rejects(handle.owner('reject', { id: draft.id }), /retry it unchanged/)
+  const recovery = await handle.owner('preview-markdown', body)
+  assert.equal(recovery.recovery, true)
+  assert.equal((await handle.owner('drafts')).items.find(item => item.id === draft.id).text, 'Recoverable reviewed text.')
+  db.db.exec('DROP TRIGGER fail_publication')
+  const result = await handle.owner('approve-markdown', { ...body, text: 'Recoverable reviewed text.', digest: recovery.digest })
+  assert.equal(result.recovered, true)
+  assert.equal(result.draft.status, 'published')
+})
+
+test('existing category claims include new approved files and refresh with embeddings disabled', async t => {
+  const { home, folder } = fixture(t)
+  const mount = hostFor(home), handle = await knowledgePlugin().mount(mount.host)
+  t.after(() => mount.dispose())
+  const { rootId } = await handle.owner('import', { path: folder })
+  await handle.owner('claim', { botId: 'bot-a', root: rootId, category: 'software' })
+  const draft = JSON.parse(await mount.tools.get('knowledge_propose_lesson').execute({ title: 'Added', text: 'ScopeAddedUnique is now available.', target_path: 'software/new/added.md', target_mode: 'create' }, exec('a')))
+  const body = { id: draft.id, root: rootId, path: 'software/new/added.md', mode: 'create' }
+  const preview = await handle.owner('preview-markdown', body)
+  await handle.owner('approve-markdown', { ...body, text: 'ScopeAddedUnique is now available.', digest: preview.digest })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  const search = mount.tools.get('knowledge_search')
+  assert.ok(JSON.parse(await search.execute({ query: 'ScopeAddedUnique' }, exec('a'))).sources.length)
+  assert.equal(JSON.parse(await search.execute({ query: 'ScopeAddedUnique' }, exec('b'))).sources.length, 0)
+})
+
+test('an empty imported folder remains selectable for a first reviewed Markdown file', async t => {
+  const { home, folder } = fixture(t)
+  const empty = join(folder, 'empty')
+  mkdirSync(empty)
+  const mount = hostFor(home), handle = await knowledgePlugin().mount(mount.host)
+  t.after(() => mount.dispose())
+  const imported = await handle.owner('import', { path: empty })
+  assert.equal(imported.files, 0)
+  assert.ok((await handle.owner('roots')).some(item => item.id === imported.rootId && item.path === empty))
+  const draft = JSON.parse(await mount.tools.get('knowledge_propose_lesson').execute({ title: 'First', text: 'First item.', target_path: 'new/first.md', target_mode: 'create' }, exec('a')))
+  const body = { id: draft.id, root: imported.rootId, path: 'new/first.md', mode: 'create' }
+  const preview = await handle.owner('preview-markdown', body)
+  await handle.owner('approve-markdown', { ...body, text: 'First item.', digest: preview.digest })
+  assert.equal(readFileSync(join(empty, 'new', 'first.md'), 'utf8'), 'First item.')
+})
+
+test('recovery still removes an old query-scoped Bot copy when the updated file no longer matches', async t => {
+  const { home, folder } = fixture(t)
+  writeFileSync(join(folder, 'software', 'backend', 'sessions.md'), 'OldScopeUnique appears only before the edit.')
+  const mount = hostFor(home), handle = await knowledgePlugin().mount(mount.host)
+  t.after(() => mount.dispose())
+  const { rootId } = await handle.owner('import', { path: folder })
+  const db = await openKnowledge(home)
+  t.after(() => db.close())
+  putClaim(db.db, { botId: 'bot-a', scope: { query: 'OldScopeUnique' } })
+  syncBot(db, 'bot-a')
+  const search = mount.tools.get('knowledge_search')
+  assert.equal(JSON.parse(await search.execute({ query: 'OldScopeUnique' }, exec('a'))).sources.length, 1)
+  const draft = JSON.parse(await mount.tools.get('knowledge_propose_lesson').execute({ title: 'Update', text: 'New content with no old keyword.', target_path: 'software/backend/sessions.md', target_mode: 'update' }, exec('a')))
+  const body = { id: draft.id, root: rootId, path: 'software/backend/sessions.md', mode: 'update' }
+  const preview = await handle.owner('preview-markdown', body)
+  db.db.exec("CREATE TRIGGER fail_query_update BEFORE UPDATE OF status ON drafts WHEN NEW.status = 'published' BEGIN SELECT RAISE(FAIL, 'simulated'); END;")
+  await assert.rejects(handle.owner('approve-markdown', { ...body, text: 'New content with no old keyword.', digest: preview.digest }), /file was written/)
+  db.db.exec('DROP TRIGGER fail_query_update')
+  const retry = await handle.owner('preview-markdown', body)
+  assert.equal(retry.recovery, true)
+  await handle.owner('approve-markdown', { ...body, text: 'New content with no old keyword.', digest: retry.digest })
+  for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
+  assert.equal(JSON.parse(await search.execute({ query: 'OldScopeUnique' }, exec('a'))).sources.length, 0)
 })
