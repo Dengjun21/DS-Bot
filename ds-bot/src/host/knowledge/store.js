@@ -454,12 +454,13 @@ export function embedStats(db) {
  * 300M model on a CPU takes minutes per thousand chunks, which is why it is a
  * job and not part of `putCard`.
  */
-export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress, reembed = false, sourcePrefix = '' } = {}) {
+export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress, reembed = false, sourcePrefix = '', kind = '' } = {}) {
   if (!provider || !provider.name) throw new KnowledgeError('a named embedding provider is required', 501)
   const batchSize = Number(batch), cap = Number(limit)
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 128) throw new KnowledgeError('batch must be an integer between 1 and 128')
   if (!Number.isSafeInteger(cap) || cap < 0 || cap > 1_000_000) throw new KnowledgeError('limit must be an integer between 0 and 1000000')
   if (typeof sourcePrefix !== 'string' || sourcePrefix.length > 200) throw new KnowledgeError('invalid source prefix')
+  if (typeof kind !== 'string' || kind.length > 100) throw new KnowledgeError('invalid card kind')
 
   // Record provenance before committing the first vector. An interrupted job
   // cannot leave unlabelled vectors that a different model silently adopts.
@@ -478,8 +479,8 @@ export async function embedPending(db, provider, { batch = 8, limit = 0, onProgr
     throw error
   }
 
-  const select = `SELECT c.rowid, c.n, c.text, c.card_id, k.title FROM chunks c JOIN cards k ON k.id = c.card_id WHERE c.vector IS NULL AND k.deleted = 0${sourcePrefix ? ' AND substr(k.source, 1, length(?)) = ?' : ''} ORDER BY c.rowid`
-  const params = sourcePrefix ? [sourcePrefix, sourcePrefix] : []
+  const select = `SELECT c.rowid, c.n, c.text, c.card_id, k.title FROM chunks c JOIN cards k ON k.id = c.card_id WHERE c.vector IS NULL AND k.deleted = 0${sourcePrefix ? ' AND substr(k.source, 1, length(?)) = ?' : ''}${kind ? ' AND k.kind = ?' : ''} ORDER BY c.rowid`
+  const params = [...(sourcePrefix ? [sourcePrefix, sourcePrefix] : []), ...(kind ? [kind] : [])]
   const rows = cap ? db.prepare(`${select} LIMIT ?`).all(...params, cap) : db.prepare(select).all(...params)
   // Only attach a vector if its original chunk and title are still present.
   // Another process may edit a document while the model is computing.

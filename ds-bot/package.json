@@ -42,6 +42,7 @@
     "knowledge-plugin.js",
     "index.js",
     "src/host/",
+    "scripts/evaluate-knowledge.mjs",
     "src/client/agent-logos.js",
     "src/client/agent-routes.js",
     "src/client/inks.js",
@@ -67,7 +68,8 @@
     "lint": "node scripts/lint.mjs",
     "harness": "npm ci --prefix dev/harness --legacy-peer-deps=false --no-fund --no-audit",
     "check": "sh dev/check.sh",
-    "embed:check": "node scripts/check-embedding.mjs"
+    "embed:check": "node scripts/check-embedding.mjs",
+    "embed:evaluate": "node scripts/evaluate-knowledge.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
