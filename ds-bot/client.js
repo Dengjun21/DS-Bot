@@ -57444,6 +57444,7 @@ function KnowledgePage({ roster, actions }) {
   const [draftOffset, setDraftOffset] = (0, import_react47.useState)(0);
   const [lessonOffset, setLessonOffset] = (0, import_react47.useState)(0);
   const [lessons, setLessons] = (0, import_react47.useState)({ items: [], total: 0 });
+  const [lessonIndexStatus, setLessonIndexStatus] = (0, import_react47.useState)(null);
   const [draft, setDraft] = (0, import_react47.useState)(null);
   const [tags, setTags] = (0, import_react47.useState)("");
   const [busy, setBusy] = (0, import_react47.useState)(false);
@@ -57551,6 +57552,19 @@ function KnowledgePage({ roster, actions }) {
   }, [call2, root]);
   (0, import_react47.useEffect)(() => {
     let live = true;
+    const refresh = () => call2("index-status", { root: "lessons" }).then((value) => {
+      if (live && value?.state) setLessonIndexStatus(value);
+    }).catch(() => {
+    });
+    void refresh();
+    const timer2 = setInterval(refresh, 2e3);
+    return () => {
+      live = false;
+      clearInterval(timer2);
+    };
+  }, [call2]);
+  (0, import_react47.useEffect)(() => {
+    let live = true;
     const refresh = () => {
       void refreshClaims().catch((e) => {
         if (live) setError(e.message);
@@ -57573,6 +57587,15 @@ function KnowledgePage({ roster, actions }) {
       live = false;
     };
   }, [bot, indexStatus?.state, indexStatus?.lastSync?.at, refreshClaims]);
+  (0, import_react47.useEffect)(() => {
+    let live = true;
+    if (bot && lessonIndexStatus?.state === "complete" && lessonIndexStatus.lastSync?.at) void refreshClaims().catch((e) => {
+      if (live) setError(e.message);
+    });
+    return () => {
+      live = false;
+    };
+  }, [bot, lessonIndexStatus?.state, lessonIndexStatus?.lastSync?.at, refreshClaims]);
   const run2 = async (fn) => {
     setBusy(true);
     setError("");
@@ -57586,6 +57609,23 @@ function KnowledgePage({ roster, actions }) {
     }
   };
   const button = (label, fn, disabled = false) => (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, label);
+  const indexing = (id, value, setValue) => {
+    if (!value) return null;
+    const isLesson = id === "lessons";
+    const label = isLesson ? "Lesson indexing" : "Semantic indexing";
+    const state = value.state;
+    const message = state === "disabled" ? `${label} is disabled.` : `${label}: ${state.startsWith("error:") ? "failed — " + state.slice(6) : state} · ${value.embedded} / ${value.total} chunks indexed.${state === "complete" && value.lastSync ? ` Automatically synced ${value.lastSync.bots} ${value.lastSync.bots === 1 ? "Bot" : "Bots"}${value.lastSync.truncated ? " (claim limit reached)" : ""}.` : state === "complete" ? " No automatic sync recorded for this completed index." : " Matching Bots sync automatically after indexing."}`;
+    return (0, import_react47.createElement)(
+      "div",
+      { className: "kn-index-status", role: "status", "aria-label": label },
+      message,
+      state !== "disabled" && !readOnly ? (0, import_react47.createElement)(
+        "div",
+        { className: "kn-row" },
+        ["running", "queued", "syncing"].includes(state) ? button(isLesson ? "Pause lesson indexing / sync" : "Pause indexing / sync", async () => setValue(await call2("index-pause", { root: id }))) : value.pending || state === "paused" || state.startsWith("error:") ? button(isLesson ? "Start / resume lesson indexing" : "Start / resume indexing", async () => setValue(await call2("index-resume", { root: id }))) : null
+      ) : null
+    );
+  };
   const openCard = async (id) => setCard(await call2("card", { id }));
   const importFolder = async (path2) => {
     setNotice("Importing folder…");
@@ -57688,7 +57728,7 @@ function KnowledgePage({ roster, actions }) {
         clearPageInput("files");
         setSelectedFiles([]);
       } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
-      indexStatus ? (0, import_react47.createElement)("div", { className: "kn-index-status", role: "status" }, indexStatus.state === "disabled" ? "Semantic indexing is disabled." : `Semantic indexing: ${indexStatus.state.startsWith("error:") ? "failed — " + indexStatus.state.slice(6) : indexStatus.state} · ${indexStatus.embedded} / ${indexStatus.total} chunks indexed.${indexStatus.state === "complete" && indexStatus.lastSync ? ` Automatically synced ${indexStatus.lastSync.bots} ${indexStatus.lastSync.bots === 1 ? "Bot" : "Bots"}${indexStatus.lastSync.truncated ? " (claim limit reached)" : ""}.` : indexStatus.state === "complete" ? " No automatic sync recorded for this completed index." : " Matching Bots sync automatically after indexing."}`, indexStatus.state !== "disabled" && !readOnly ? (0, import_react47.createElement)("div", { className: "kn-row" }, ["running", "queued", "syncing"].includes(indexStatus.state) ? button("Pause indexing / sync", async () => setIndexStatus(await call2("index-pause", { root }))) : indexStatus.pending || indexStatus.state === "paused" || indexStatus.state.startsWith("error:") ? button("Start / resume indexing", async () => setIndexStatus(await call2("index-resume", { root }))) : null) : null) : null,
+      indexing(root, indexStatus, setIndexStatus),
       (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
@@ -57751,6 +57791,7 @@ function KnowledgePage({ roster, actions }) {
       null,
       (0, import_react47.createElement)("h3", null, "Reviewed lessons"),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, "Approved lessons live in the local knowledge store; they are not written back to Markdown files."),
+      indexing("lessons", lessonIndexStatus, setLessonIndexStatus),
       ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button(`View ${item.title}`, async () => openCard(item.id)))),
       page("lessons", "Reviewed lessons", lessonOffset, lessons.total, 100, setLessonOffset)
     ),
@@ -57769,10 +57810,11 @@ function KnowledgePage({ roster, actions }) {
       }))),
       page("drafts", "Pending proposals", draftOffset, drafts2.total, 25, setDraftOffset),
       draft ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("label", null, "Title ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })), (0, import_react47.createElement)("label", null, "Lesson ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })), (0, import_react47.createElement)("label", null, "Tags (comma-separated) ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })), (0, import_react47.createElement)("div", { className: "kn-row" }, button("Approve and publish", async () => {
-        await call2("approve", { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(",").map((s) => s.trim()).filter(Boolean) });
+        const result = await call2("approve", { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(",").map((s) => s.trim()).filter(Boolean) });
+        if (result.index) setLessonIndexStatus(result.index);
         setDraft(null);
         await Promise.all([refreshDrafts(), refreshLessons()]);
-        setNotice("Lesson published to the local store. Claim and sync it to share with a Bot.");
+        setNotice(result.indexError ? `Lesson published, but indexing could not start: ${result.indexError}. Retry in Reviewed lessons.` : "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
       }, !draft.title.trim() || !draft.text.trim()), button("Reject", async () => {
         await call2("reject", { id: draft.id });
         setDraft(null);

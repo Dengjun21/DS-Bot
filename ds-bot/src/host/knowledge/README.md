@@ -90,8 +90,16 @@ a page number to move through files, reviewed lessons, and pending proposals. Se
 A multi-file selection is one claim, so removing it removes the whole selection
 when the automatic update succeeds. Claiming a category still includes all its descendants. Review pending
 proposals, edit their text and tags, then explicitly approve or reject them. Published
-lessons appear under Reviewed lessons and can be claimed individually. The screen is
-separate from the existing personal-memory interface. Reimport changed folders to
+lessons appear under Reviewed lessons and can be claimed individually. When semantic
+indexing is enabled, approval queues a persistent background indexing job for reviewed
+lessons; matching Bots are automatically refreshed when it completes. Approval does not
+itself grant a Bot access. The Reviewed lessons section shows progress, errors, and
+pause/resume or retry controls. Paused or failed lesson jobs require an explicit resume
+or retry, even if more lessons are approved. On restart, previously published unindexed
+lessons without a paused or failed job are queued automatically. If queueing fails after publication, the page reports
+that separately; use the retry control. With semantic indexing disabled, claimed lessons
+remain available to lexical search after sync. The screen is separate from the existing
+personal-memory interface. Reimport changed folders to
 queue indexing and automatic sync. Adding or removing a claim queues an automatic update independently of indexing;
 if it fails, the page reports the error and the manual Sync button can retry.
 Until a removal is successfully synced, the Bot may still see the removed content. Imports report missing files but do not delete them; approved
@@ -136,6 +144,53 @@ for larger libraries. Moving the root folder creates a new root ID. Reimport rep
 **does not delete them**. After checking the list, remove an unwanted card with
 `remove --home "$HOME_DIR" --id CARD_ID` and sync affected Bots. To remove a
 claim, use `unclaim --home "$HOME_DIR" --id CLAIM_ID` and sync that Bot.
+
+### Compare chunk settings before changing them
+
+With Node 24, `npm run embed:evaluate` compares labelled local documents through the same Bot
+hybrid search and 5,000-character result budget used by the plugin. It creates and
+removes a **temporary isolated store**; it does not read or change the owner's
+knowledge database, claims, vectors, or source files. An abrupt process kill can
+leave an OS temporary directory named `ds-bot-evaluation-*` behind. The model may
+load/download weights and evaluation can take significant CPU, memory, time and disk.
+
+Create a JSON file in a private local directory. Each path is relative to that JSON
+file (absolute paths are also accepted), and each query lists the IDs of the documents
+you personally judged relevant. The evaluation accepts up to 200 documents, 100 queries,
+and 8 MiB of source text. Example only; replace these paths and labels:
+
+```json
+{
+  "documents": [
+    { "id": "refund", "path": "docs/refunds.md" },
+    { "id": "parking", "path": "docs/parking.md" }
+  ],
+  "queries": [
+    { "text": "When will I get my money back?", "relevant": ["refund"] },
+    { "text": "Where can visitors park?", "relevant": ["parking"] }
+  ]
+}
+```
+
+```sh
+npm run embed:evaluate -- --dataset /path/to/labelled.json --k 5
+# Optional: compare your own size:overlap pairs (UTF-16 code units, not tokens).
+npm run embed:evaluate -- --dataset /path/to/labelled.json --settings 1200:200,2400:400,3600:600
+```
+
+The output is JSON with document-level hit rate, mean recall and MRR at `k`, the
+number of omitted chunks, chunk counts, and timings for each setting. A document hit
+does not guarantee the necessary passage survived truncation; inspect Bot answers too.
+It uses all
+labelled documents rather than a particular Bot's claims. Output includes document
+IDs, but not query or document text; keep the dataset, IDs and report private as
+needed. A larger chunk can crowd other results out of the fixed budget; more overlap
+can duplicate material and increase indexing cost. Sizes are **UTF-16 code units**,
+not model tokens, so a character limit does not guarantee the model token limit.
+The default settings are experiments, not recommendations. Use a representative,
+manually labelled set of real questions and hold out some questions before drawing
+conclusions; a small sample does not prove one setting is best. This command does
+not change the product's current 1200/200 chunking or migrate existing vectors.
 
 ### Semantic search
 

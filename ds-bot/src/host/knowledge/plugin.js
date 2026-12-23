@@ -89,6 +89,11 @@ export function knowledgePlugin({ embeddings = false } = {}, { workerFactory = c
         if (action === 'claims') { botSync.kick(); result.autoSync = botSync.status(botId) }
         if (action === 'claim' || action === 'claim-files' || (action === 'unclaim' && result.removed)) botSync.kick()
         if (action === 'import' && jobs) result.index = jobs.enqueue(result.rootId)
+        // Approval is already committed. If queuing fails, report that separately
+        // rather than telling the owner their publication did not happen.
+        if (action === 'approve' && jobs) {
+          try { result.index = jobs.enqueueAutomatic('lessons') } catch (error) { result.indexError = String(error?.message ?? error) }
+        }
         return result
       } }
     },

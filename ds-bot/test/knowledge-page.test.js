@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0 } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {} } = {}) {
   const states = [], effects = [], memos = []
   let i = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -28,7 +28,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
     knowledge: async (action, body = {}) => {
       calls.push([action, body])
       if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
-      if (action === 'index-status') return currentIndex ?? {}
+      if (action === 'index-status') return (body.root === 'lessons' ? lessonIndexState : currentIndex) ?? {}
       if (action === 'index-pause') return (currentIndex = { ...currentIndex, state: 'paused' })
       if (action === 'index-resume') return (currentIndex = { ...currentIndex, state: 'queued' })
       if (action === 'roots') return [{ id: 'abcd', path: '/knowledge' }]
@@ -39,7 +39,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
       if (action === 'drafts') { const total = published ? 0 : pendingTotal; const onLastPage = (body.offset ?? 0) === Math.floor(Math.max(0, total - 1) / 25) * 25; return { total, items: total && onLastPage ? [pending] : [] } }
       if (action === 'lessons') return { total: lessonCount, items: [] }
       if (action === 'claims') return claimsHandler ? claimsHandler(body) : { claims: [], autoSync: claimAutoSync }
-      if (action === 'approve') { published = true; return {} }
+      if (action === 'approve') { published = true; return approvalResult }
       if (action === 'reject') { pendingTotal = Math.max(0, pendingTotal - 1); return {} }
       if (action === 'sync') return { cards: 1, chunks: 2 }
       return {}
@@ -330,4 +330,24 @@ test('a stale claims response cannot hide a newly queued Bot update', async () =
   pending[0]({ claims: [], autoSync: { state: 'complete' } }); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /Updating Bot copy/)
   assert.doesNotMatch(ui.text(tree), /Bot copy updated/)
+})
+
+
+test('lesson indexing progress, pause and retry are exposed independently of folder indexing', async () => {
+  const ui = setup(false, { lessonIndexState: { state: 'running', total: 3, embedded: 1, pending: 2 } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Lesson indexing: running · 1 \/ 3/)
+  ui.click(tree, 'Pause lesson indexing / sync'); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'index-pause' && body.root === 'lessons'))
+  ui.click(tree, 'Start / resume lesson indexing'); await ui.flush()
+  assert.ok(ui.calls.some(([action, body]) => action === 'index-resume' && body.root === 'lessons'))
+})
+
+test('approval reports publication separately when lesson indexing cannot be queued', async () => {
+  const ui = setup(false, { approvalResult: { indexError: 'disk is full' }, lessonIndexState: { state: 'idle', total: 1, embedded: 0, pending: 1 } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review'); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Approve and publish'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Lesson published, but indexing could not start: disk is full/)
+  assert.ok(ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Start / resume lesson indexing').length)
 })
