@@ -9,6 +9,7 @@ import { lookOf } from '../mark.js'
 import { needsIdleSample } from '../polling.js'
 import { countCards, createSource, heldCardKey } from '../sources.js'
 import { currentPart } from '../text.js'
+import { base64Of, chatHistoryFilename, chatHistoryMarkdown, collectChatPages, MAX_CHAT_HANDOFF_BYTES } from '../chat-history.js'
 
 export function sectionFoldWrites() {
   const saved = new Map()
@@ -33,6 +34,36 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
   // A memory is a Bot's or a group chat's; both are opened by id.
   const memoryOf = id => (roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id })
   const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? id
+  const fullChat = async botId => {
+    const bot = roster.getSnapshot().bots?.find(entry => entry.id === botId)
+    if (bot === undefined) throw new Error(t('Unknown Bot'))
+    const pages = await collectChatPages(call, bot.id)
+    return chatHistoryMarkdown(bot.name, pages)
+  }
+  const handoffChat = async (sourceId, targetId) => {
+    const snapshot = roster.getSnapshot()
+    const source = snapshot.bots?.find(entry => entry.id === sourceId)
+    const target = snapshot.bots?.find(entry => entry.id === targetId)
+    if (source === undefined) throw new Error(t('Unknown Bot'))
+    if (target === undefined || target.id === source.id) throw new Error(t('Choose another Bot'))
+    if (snapshot.readOnly) throw new Error(t('This team is read-only on this device.'))
+    const markdown = await fullChat(source.id)
+    const bytes = new TextEncoder().encode(markdown)
+    if (bytes.byteLength > MAX_CHAT_HANDOFF_BYTES) throw new Error(t('The chat history is too large to hand off as one file (16 MB max). You can still export it.'))
+    const staged = await call('stage-file', {
+      name: chatHistoryFilename(source.name),
+      data: base64Of(bytes),
+      mediaType: 'text/markdown',
+    })
+    if (typeof staged?.id !== 'string' || staged.id === '') throw new Error(t('Could not prepare the transcript for handoff'))
+    const targetSession = partFor(target.id) ?? target.sessionId ?? target.id
+    await after(call('send', {
+      sessionId: targetSession,
+      text: t('Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.', { name: source.name }),
+      files: [staged.id],
+    }))
+    return target.name
+  }
   // Cards of long pastes, numbered as they come; each waits for the shell's attachment.
   let pastes = 0
   const pasteState = (state, sessionId, blocks) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks } })
@@ -495,6 +526,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     groupRows: (roomId, from, to, anchor) => call('group-rows', { roomId, from, ...(to === undefined ? {} : { to }), ...(anchor === undefined ? {} : { anchor }) }).catch(() => null),
     groupRelayReplies: (sessionId, preview) => call('group-relay-replies', { sessionId, preview }).catch(() => null),
     earlier: (sessionId, cursor, deliverables = false) => call('earlier', { sessionId, cursor: cursor ?? null, ...(deliverables ? { deliverables: true } : {}) }),
+    // Export every saved page/part of one Bot's private chat, or pass that transcript
+    // as a file into another Bot's private chat for a sequential handoff.
+    exportChat: fullChat,
+    handoffChat,
     // Hours come back in this browser's time zone, so days start at local midnight.
     usage: () => call('usage', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     // The details panel's status line: turns, speed, cache hits and context for one Bot.

@@ -64,6 +64,7 @@ var init_zh = __esm({
       "This step’s prompt has not been recorded yet.": "此步骤的提示词尚未记录。",
       "Some prompt data was omitted because of size limits.": "受大小限制，已省略部分提示词数据。",
       "Request configuration": "请求配置",
+      "Input tokens": "输入 Token",
       "Uncached input": "未缓存输入",
       "Output tokens": "输出 Token",
       "Cache read": "缓存读取",
@@ -127,6 +128,21 @@ var init_zh = __esm({
       "Compact conversation": "压缩对话上下文",
       "Switch permission preset": "切换权限模式",
       "Export conversation": "导出对话",
+      "Chat history": "聊天记录",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "将所有聊天分段中的完整已保存记录导出为 Markdown 文件。不会嵌入附件内容。",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "完整的已保存记录会作为 Markdown 附件发送到所选 Bot 的私聊。这是顺序交接，不会创建群聊。",
+      "Recipient Bot": "接收 Bot",
+      "No other Bots are available.": "没有其他可选的 Bot。",
+      "Wait for {name} to finish before handing off this chat.": "请等 {name} 完成本次工作后再交接此聊天。",
+      "This team is read-only on this device.": "此设备上的团队为只读状态。",
+      "Send full history": "发送完整记录",
+      "Exporting…": "正在导出…",
+      "Chat history exported.": "聊天记录已导出。",
+      "Sent the full chat history to {name}.": "已将完整聊天记录发送给 {name}。",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "聊天记录超过单个交接文件的 16 MB 限制。你仍可导出记录。",
+      "Could not prepare the transcript for handoff": "无法准备交接用的记录文件",
+      "Choose another Bot": "请选择另一个 Bot",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "来自 {name} 的顺序交接。前一个 Bot 已完成。请先阅读附带的完整聊天记录，遵循最新的用户指示和决定并继续工作。如果不清楚下一步，请询问用户。",
       "Summarize earlier messages to free context": "总结较早的消息以释放上下文",
       "Change permission level for this session": "修改当前会话的权限级别",
       "Couldn’t update permission": "未能更新权限模式",
@@ -2062,6 +2078,7 @@ var init_zh = __esm({
       "Every member also reads and changes files here, without asking you each time.": "每个成员也会读写这些文件夹里的文件，不再逐次问你。",
       "Working folder: {folder}": "工作文件夹：{folder}",
       Folder: "文件夹",
+      "Folder: {folder}": "文件夹：{folder}",
       Folders: "文件夹",
       Privacy: "隐私",
       Private: "隐私",
@@ -3617,6 +3634,7 @@ var init_ja = __esm({
       "This step’s prompt has not been recorded yet.": "このステップのプロンプトはまだ記録されていません。",
       "Some prompt data was omitted because of size limits.": "サイズ制限により、一部のプロンプトデータは省略されています。",
       "Request configuration": "リクエスト設定",
+      "Input tokens": "入力トークン",
       "Uncached input": "未キャッシュ入力",
       "Output tokens": "出力トークン",
       "Cache read": "キャッシュ読み取り",
@@ -3687,6 +3705,21 @@ var init_ja = __esm({
       "Compact conversation": "会話を圧縮",
       "Switch permission preset": "権限プリセットを切り替え",
       "Export conversation": "会話をエクスポート",
+      "Chat history": "チャット履歴",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "すべてのチャット部分に保存された履歴全体をMarkdownファイルとしてエクスポートします。添付ファイルの内容は含まれません。",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "保存された全履歴をMarkdown添付ファイルとして選択したBotのプライベートチャットに送信します。順次引き継ぎであり、グループは作成されません。",
+      "Recipient Bot": "受信するBot",
+      "No other Bots are available.": "他に選択できるBotはありません。",
+      "Wait for {name} to finish before handing off this chat.": "このチャットを引き継ぐ前に、{name} が完了するまでお待ちください。",
+      "This team is read-only on this device.": "この端末ではチームが読み取り専用です。",
+      "Send full history": "履歴全体を送信",
+      "Exporting…": "エクスポート中…",
+      "Chat history exported.": "チャット履歴をエクスポートしました。",
+      "Sent the full chat history to {name}.": "チャット履歴全体を {name} に送信しました。",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "履歴が16 MBの引き継ぎ上限を超えています。エクスポートはできます。",
+      "Could not prepare the transcript for handoff": "引き継ぎ用の履歴を準備できませんでした",
+      "Choose another Bot": "別のBotを選択してください",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "{name} からの順次引き継ぎです。前のBotは作業を終えています。添付されたチャット履歴全体を読み、最新のユーザー指示と決定に従って作業を続けてください。次の手順が不明な場合はユーザーに確認してください。",
       "Summarize earlier messages to free context": "以前のメッセージを要約してコンテキストを空けます",
       "Change permission level for this session": "このセッションの権限レベルを変更します",
       "Couldn’t update permission": "権限を更新できませんでした",
@@ -5503,6 +5536,7 @@ var init_ja = __esm({
       "Remove {folder}": "{folder} を外す",
       "Working folder: {folder}": "作業フォルダ: {folder}",
       "Folder": "フォルダ",
+      "Folder: {folder}": "フォルダ: {folder}",
       "Folders": "フォルダ",
       "Privacy": "プライバシー",
       "Private": "プライベート",
@@ -7624,6 +7658,7 @@ var init_ko = __esm({
       "This step’s prompt has not been recorded yet.": "이 단계의 프롬프트는 아직 기록되지 않았습니다.",
       "Some prompt data was omitted because of size limits.": "크기 제한으로 인해 일부 프롬프트 데이터가 생략되었습니다.",
       "Request configuration": "요청 설정",
+      "Input tokens": "입력 토큰",
       "Uncached input": "캐시 미적용 입력",
       "Output tokens": "출력 토큰",
       "Cache read": "캐시 읽기",
@@ -7694,6 +7729,21 @@ var init_ko = __esm({
       "Compact conversation": "대화 압축",
       "Switch permission preset": "권한 프리셋 변경",
       "Export conversation": "대화 내보내기",
+      "Chat history": "채팅 기록",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "모든 채팅 파트에 저장된 전체 기록을 Markdown 파일로 내보냅니다. 첨부 파일 내용은 포함되지 않습니다.",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "전체 저장 기록을 Markdown 첨부 파일로 선택한 Bot의 비공개 채팅에 보냅니다. 순차 인계이며 그룹을 만들지 않습니다.",
+      "Recipient Bot": "받는 Bot",
+      "No other Bots are available.": "다른 Bot을 선택할 수 없습니다.",
+      "Wait for {name} to finish before handing off this chat.": "{name}이(가) 완료된 후 이 채팅을 인계하세요.",
+      "This team is read-only on this device.": "이 기기에서는 팀이 읽기 전용입니다.",
+      "Send full history": "전체 기록 보내기",
+      "Exporting…": "내보내는 중…",
+      "Chat history exported.": "채팅 기록을 내보냈습니다.",
+      "Sent the full chat history to {name}.": "전체 채팅 기록을 {name}에게 보냈습니다.",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "채팅 기록이 인계 파일 한도인 16MB를 초과합니다. 내보내기는 가능합니다.",
+      "Could not prepare the transcript for handoff": "인계용 기록 파일을 준비하지 못했습니다",
+      "Choose another Bot": "다른 Bot을 선택하세요",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "{name}의 순차 인계입니다. 이전 Bot은 작업을 마쳤습니다. 첨부된 전체 채팅 기록을 읽고 최신 사용자 지시와 결정을 따라 작업을 이어가세요. 다음 단계가 불분명하면 사용자에게 물어보세요.",
       "Summarize earlier messages to free context": "이전 메시지를 요약해 컨텍스트를 확보합니다",
       "Change permission level for this session": "이 세션의 권한 수준을 변경합니다",
       "Couldn’t update permission": "권한을 변경하지 못했습니다",
@@ -9552,6 +9602,7 @@ var init_ko = __esm({
       "Remove {folder}": "{folder} 제거",
       "Working folder: {folder}": "작업 폴더: {folder}",
       Folder: "폴더",
+      "Folder: {folder}": "폴더: {folder}",
       Folders: "폴더",
       Privacy: "프라이버시",
       Private: "비공개",
@@ -11676,6 +11727,7 @@ var init_es = __esm({
       "This step’s prompt has not been recorded yet.": "Aún no se ha registrado el prompt de este paso.",
       "Some prompt data was omitted because of size limits.": "Se omitieron algunos datos del prompt por límites de tamaño.",
       "Request configuration": "Configuración de la solicitud",
+      "Input tokens": "Tokens de entrada",
       "Uncached input": "Entrada sin caché",
       "Output tokens": "Tokens de salida",
       "Cache read": "Lectura de caché",
@@ -11746,6 +11798,21 @@ var init_es = __esm({
       "Compact conversation": "Compactar conversación",
       "Switch permission preset": "Cambiar preajuste de permisos",
       "Export conversation": "Exportar conversación",
+      "Chat history": "Historial del chat",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "Exporta el historial guardado completo de todas las partes del chat como un archivo Markdown. No se incluyen los archivos adjuntos.",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "El historial completo se envía como archivo Markdown al chat privado del Bot seleccionado. Es un traspaso secuencial; no se crea ningún grupo.",
+      "Recipient Bot": "Bot destinatario",
+      "No other Bots are available.": "No hay otros Bots disponibles.",
+      "Wait for {name} to finish before handing off this chat.": "Espera a que {name} termine antes de transferir este chat.",
+      "This team is read-only on this device.": "Este equipo es de solo lectura en este dispositivo.",
+      "Send full history": "Enviar todo el historial",
+      "Exporting…": "Exportando…",
+      "Chat history exported.": "Historial del chat exportado.",
+      "Sent the full chat history to {name}.": "Se envió todo el historial del chat a {name}.",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "El historial supera el límite de 16 MB para transferirlo en un archivo. Aún puedes exportarlo.",
+      "Could not prepare the transcript for handoff": "No se pudo preparar el archivo del historial para transferirlo",
+      "Choose another Bot": "Elige otro Bot",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "Traspaso secuencial de {name}. El Bot anterior ha terminado. Lee el historial completo adjunto, sigue las instrucciones y decisiones más recientes del usuario y continúa el trabajo. Si no está claro qué hacer, pregunta al usuario.",
       "Summarize earlier messages to free context": "Resumir mensajes anteriores para liberar contexto",
       "Change permission level for this session": "Cambiar el nivel de permisos de esta sesión",
       "Couldn’t update permission": "No se pudieron actualizar los permisos",
@@ -13604,6 +13671,7 @@ var init_es = __esm({
       "Remove {folder}": "Quitar {folder}",
       "Working folder: {folder}": "Carpeta de trabajo: {folder}",
       Folder: "Carpeta",
+      "Folder: {folder}": "Carpeta: {folder}",
       Folders: "Carpetas",
       Privacy: "Privacidad",
       Private: "Privado",
@@ -15728,6 +15796,7 @@ var init_fr = __esm({
       "This step’s prompt has not been recorded yet.": "Le prompt de cette étape n’a pas encore été enregistré.",
       "Some prompt data was omitted because of size limits.": "Certaines données du prompt ont été omises en raison des limites de taille.",
       "Request configuration": "Configuration de la requête",
+      "Input tokens": "Jetons d’entrée",
       "Uncached input": "Entrée hors cache",
       "Output tokens": "Jetons de sortie",
       "Cache read": "Lecture du cache",
@@ -15798,6 +15867,21 @@ var init_fr = __esm({
       "Compact conversation": "Compacter la conversation",
       "Switch permission preset": "Changer le préréglage de permissions",
       "Export conversation": "Exporter la conversation",
+      "Chat history": "Historique du chat",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "Exportez tout l’historique enregistré, toutes parties du chat confondues, dans un fichier Markdown. Le contenu des pièces jointes n’est pas inclus.",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "Tout l’historique enregistré est envoyé en pièce jointe Markdown au chat privé du Bot choisi. Le transfert est séquentiel et ne crée aucun groupe.",
+      "Recipient Bot": "Bot destinataire",
+      "No other Bots are available.": "Aucun autre Bot n’est disponible.",
+      "Wait for {name} to finish before handing off this chat.": "Attendez que {name} ait terminé avant de transférer ce chat.",
+      "This team is read-only on this device.": "Cette équipe est en lecture seule sur cet appareil.",
+      "Send full history": "Envoyer tout l’historique",
+      "Exporting…": "Exportation…",
+      "Chat history exported.": "Historique du chat exporté.",
+      "Sent the full chat history to {name}.": "L’historique complet du chat a été envoyé à {name}.",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "L’historique dépasse la limite de transfert de 16 Mo par fichier. Vous pouvez tout de même l’exporter.",
+      "Could not prepare the transcript for handoff": "Impossible de préparer le fichier d’historique pour le transfert",
+      "Choose another Bot": "Choisissez un autre Bot",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "Transfert séquentiel de {name}. Le Bot précédent a terminé. Lisez l’historique complet joint, suivez les dernières consignes et décisions de l’utilisateur, puis poursuivez le travail. Si la suite n’est pas claire, demandez à l’utilisateur.",
       "Summarize earlier messages to free context": "Résumer les anciens messages pour libérer du contexte",
       "Change permission level for this session": "Modifier le niveau de permissions de cette session",
       "Couldn’t update permission": "Impossible de mettre à jour les permissions",
@@ -17614,6 +17698,7 @@ var init_fr = __esm({
       "Remove {folder}": "Retirer {folder}",
       "Working folder: {folder}": "Dossier de travail : {folder}",
       "Folder": "Dossier",
+      "Folder: {folder}": "Dossier : {folder}",
       "Folders": "Dossiers",
       "Privacy": "Confidentialité",
       "Private": "Privé",
@@ -19735,6 +19820,7 @@ var init_de = __esm({
       "This step’s prompt has not been recorded yet.": "Der Prompt für diesen Schritt wurde noch nicht aufgezeichnet.",
       "Some prompt data was omitted because of size limits.": "Einige Prompt-Daten fehlen aufgrund der Größenbegrenzung.",
       "Request configuration": "Anfragekonfiguration",
+      "Input tokens": "Eingabetoken",
       "Uncached input": "Eingabe ohne Cache",
       "Output tokens": "Ausgabetoken",
       "Cache read": "Cache gelesen",
@@ -19805,6 +19891,21 @@ var init_de = __esm({
       "Compact conversation": "Unterhaltung komprimieren",
       "Switch permission preset": "Berechtigungsprofil wechseln",
       "Export conversation": "Unterhaltung exportieren",
+      "Chat history": "Chatverlauf",
+      "Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.": "Exportiere den gesamten gespeicherten Verlauf aller Chat-Teile als Markdown-Datei. Anhänge selbst werden nicht eingebettet.",
+      "The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.": "Der gesamte gespeicherte Verlauf wird als Markdown-Anhang an den privaten Chat des ausgewählten Bots gesendet. Die Übergabe erfolgt nacheinander; es wird keine Gruppe erstellt.",
+      "Recipient Bot": "Empfänger-Bot",
+      "No other Bots are available.": "Es sind keine anderen Bots verfügbar.",
+      "Wait for {name} to finish before handing off this chat.": "Warte, bis {name} fertig ist, bevor du diesen Chat übergibst.",
+      "This team is read-only on this device.": "Dieses Team ist auf diesem Gerät schreibgeschützt.",
+      "Send full history": "Gesamten Verlauf senden",
+      "Exporting…": "Wird exportiert…",
+      "Chat history exported.": "Chatverlauf exportiert.",
+      "Sent the full chat history to {name}.": "Der vollständige Chatverlauf wurde an {name} gesendet.",
+      "The chat history is too large to hand off as one file (16 MB max). You can still export it.": "Der Chatverlauf überschreitet das Übergabelimit von 16 MB pro Datei. Du kannst ihn trotzdem exportieren.",
+      "Could not prepare the transcript for handoff": "Der Chatverlauf für die Übergabe konnte nicht vorbereitet werden",
+      "Choose another Bot": "Wähle einen anderen Bot",
+      "Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.": "Sequentielle Übergabe von {name}. Der vorherige Bot ist fertig. Lies den vollständigen angehängten Chatverlauf, befolge die neuesten Anweisungen und Entscheidungen des Nutzers und setze die Arbeit fort. Frage den Nutzer, wenn der nächste Schritt unklar ist.",
       "Summarize earlier messages to free context": "Frühere Nachrichten zusammenfassen, um Kontext freizugeben",
       "Change permission level for this session": "Berechtigungsstufe für diese Sitzung ändern",
       "Couldn’t update permission": "Berechtigung konnte nicht geändert werden",
@@ -21663,6 +21764,7 @@ var init_de = __esm({
       "Remove {folder}": "{folder} entfernen",
       "Working folder: {folder}": "Arbeitsordner: {folder}",
       Folder: "Ordner",
+      "Folder: {folder}": "Ordner: {folder}",
       Folders: "Ordner",
       Privacy: "Datenschutz",
       Private: "Privat",
@@ -25276,6 +25378,7 @@ function previewOf(list, id, hiddenTurns = []) {
   return "";
 }
 var formatTokens = (count) => count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}K` : String(count);
+var formatDetailedTokens = (count) => new Intl.NumberFormat(void 0, { maximumFractionDigits: 0 }).format(count);
 function usageOf(list, ids) {
   let input = 0;
   let cacheRead = 0;
@@ -25309,8 +25412,17 @@ function runStatsOf(values) {
     const speed = stats.decodeTokens / (stats.decodeMs / 1e3);
     shown.push({ key: "speed", text: t("{speed} tok/s", { speed: speed >= 10 ? Math.round(speed) : Math.round(speed * 10) / 10 }) });
   }
-  const prompt = (usage?.uncachedInputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0);
-  if (prompt > 0) shown.push({ key: "cache", text: t("Cache hit {hit}%", { hit: percentText(usage.cacheReadTokens ?? 0, prompt) }) });
+  const uncached = usage?.uncachedInputTokens ?? 0;
+  const cacheRead = usage?.cacheReadTokens ?? 0;
+  const cacheWrite = usage?.cacheWriteTokens ?? 0;
+  const prompt = uncached + cacheRead + cacheWrite;
+  const output = usage?.outputTokens > 0 ? usage.outputTokens : stats?.decodeTokens ?? 0;
+  if (prompt > 0) shown.push({ key: "input", text: `${t("Input tokens")} ${formatDetailedTokens(prompt)}` });
+  if (uncached > 0) shown.push({ key: "uncached", text: `${t("Uncached input")} ${formatDetailedTokens(uncached)}` });
+  if (cacheRead > 0) shown.push({ key: "cache-read", text: `${t("Cache read")} ${formatDetailedTokens(cacheRead)}` });
+  if (cacheWrite > 0) shown.push({ key: "cache-write", text: `${t("Cache write")} ${formatDetailedTokens(cacheWrite)}` });
+  if (output > 0) shown.push({ key: "output", text: `${t("Output tokens")} ${formatDetailedTokens(output)}` });
+  if (prompt > 0) shown.push({ key: "cache", text: t("Cache hit {hit}%", { hit: percentText(cacheRead, prompt) }) });
   const used = pressure?.projectedTokens ?? pressure?.pressureTokens;
   if (Number.isFinite(used) && pressure.contextWindow > 0) {
     shown.push({
@@ -31500,7 +31612,7 @@ function readPage(limits) {
     items.push(item);
     return { item, number: items.length, secret };
   };
-  const nameOf2 = (el, text2, secret) => collapse(
+  const nameOf3 = (el, text2, secret) => collapse(
     el.getAttribute("aria-label") || text2 || (el.localName === "input" && !secret && NO_VALUE_TYPES.has(el.type) ? el.value : "") || el.getAttribute("placeholder") || el.title || el.getAttribute("alt") || el.querySelector?.("img[alt]")?.alt || el.getAttribute("name") || ""
   ).slice(0, 80);
   const fenced = (code, lang) => {
@@ -31676,7 +31788,7 @@ ${body2 || "(no text)"}
     const found = itemFor(el, style);
     const mark2 = found ? `[#${found.number}]` : "";
     if (tag === "input" || tag === "textarea" || tag === "select") {
-      if (found) found.item.name = nameOf2(el, tag === "select" ? "" : el.labels?.[0] ? collapse(el.labels[0].textContent) : "", found.secret);
+      if (found) found.item.name = nameOf3(el, tag === "select" ? "" : el.labels?.[0] ? collapse(el.labels[0].textContent) : "", found.secret);
       return mark2 ? ` ${mark2} ` : "";
     }
     let body2;
@@ -31694,7 +31806,7 @@ ${body2 || "(no text)"}
     } else {
       body2 = children(el, { ...next, pre: keepsSpace });
     }
-    if (found) found.item.name = nameOf2(el, oneLine(body2), found.secret);
+    if (found) found.item.name = nameOf3(el, oneLine(body2), found.secret);
     const level = /^h([1-6])$/.exec(tag)?.[1] || (el.getAttribute("role") === "heading" ? el.getAttribute("aria-level") || "2" : "");
     if (level) {
       const title = oneLine(body2);
@@ -32452,6 +32564,163 @@ function needsIdleSample(computer, settings) {
   return Object.values(computer?.bots ?? {}).some((entry) => entry?.waitingFor === "user-idle") || Object.values(settings?.bots ?? {}).some((bot) => bot?.level === "foreground");
 }
 
+// src/client/chat-history.js
+var MAX_CHAT_HANDOFF_BYTES = 16 * 1024 * 1024;
+var NL = String.fromCharCode(10);
+async function collectChatPages(call2, botId) {
+  const pages = [];
+  const seen = /* @__PURE__ */ new Set();
+  let cursor;
+  for (let index = 0; index < 1e5; index += 1) {
+    const page = await call2("chat", { botId, ...cursor === void 0 ? {} : { cursor }, steps: true });
+    if (!page || !Array.isArray(page.items)) throw new Error("Could not read the complete chat history");
+    pages.push(page);
+    const next = page.cursor ?? null;
+    if (next === null) return pages;
+    const key = JSON.stringify(next);
+    if (seen.has(key)) throw new Error("Chat history paging repeated a page");
+    seen.add(key);
+    cursor = next;
+  }
+  throw new Error("Chat history has too many pages to export safely");
+}
+var safeDate = (value) => {
+  if (value === void 0 || value === null || value === "") return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+};
+var timeLabel = (value) => {
+  const date = safeDate(value);
+  return date === "" ? "" : ` · ${date}`;
+};
+var textOf = (value) => typeof value === "string" ? value : "";
+var nameOf = (value) => typeof value === "string" && value.trim() !== "" ? value.trim() : "";
+var jsonOf = (value) => {
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return "[Content could not be serialized]";
+  }
+};
+var codeBlock = (value) => ["", "", "```json", jsonOf(value), "```"].join(NL);
+function attachmentNotes(item) {
+  const notes = [];
+  const files = [
+    ...Array.isArray(item.fileRefs) ? item.fileRefs : [],
+    ...Array.isArray(item.files) ? item.files : [],
+    ...Array.isArray(item.presented) ? item.presented : [],
+    ...item.file && typeof item.file === "object" ? [item.file] : []
+  ];
+  const seenFiles = /* @__PURE__ */ new Set();
+  for (const file of files) {
+    const name = nameOf(file?.name ?? file?.filename ?? file?.path) || "file";
+    const key = `${name}:${typeof file?.bytes === "number" ? file.bytes : file?.length ?? ""}`;
+    if (seenFiles.has(key)) continue;
+    seenFiles.add(key);
+    notes.push(`[File attachment: ${name}]`);
+  }
+  const images = Array.isArray(item.imageRefs) ? item.imageRefs : [];
+  if (images.length > 0) {
+    for (const image of images) notes.push(`[Image attachment${nameOf(image?.name) ? `: ${nameOf(image.name)}` : ""}]`);
+  } else if (Number.isFinite(item.images) && item.images > 0) {
+    notes.push(`[${item.images} image attachment${item.images === 1 ? "" : "s"}]`);
+  }
+  return notes;
+}
+function messageBlock(label, item) {
+  const heading = `### ${label}${timeLabel(item.time)}`;
+  const body = textOf(item.text).trimEnd();
+  const extra = attachmentNotes(item);
+  const bodyLines = body === "" ? ["[No text content]"] : [body];
+  return [heading, "", ...bodyLines, ...extra.length > 0 ? ["", ...extra] : []].join(NL);
+}
+function itemBlock(item, botName) {
+  switch (item?.kind) {
+    case "user":
+      return messageBlock("You", item);
+    case "bot":
+      return messageBlock(botName, item);
+    case "post":
+      return messageBlock(nameOf(item.name) || "Bot", item);
+    case "relay": {
+      const reply = item.reply ?? {};
+      const label = nameOf(reply.name) || nameOf(reply.botName) || "Bot";
+      const body = Array.isArray(reply.texts) ? reply.texts.join(`${NL}${NL}`) : textOf(reply.text ?? reply.body ?? reply.message);
+      return messageBlock(label, { ...item, text: body });
+    }
+    case "answer": {
+      const body = textOf(item.text);
+      const detail = Object.fromEntries(["questions", "answers", "handoff", "views"].filter((key) => item[key] !== void 0).map((key) => [key, item[key]]));
+      return [`### Answer${timeLabel(item.time)}`, "", body || (Object.keys(detail).length === 0 ? "[Answer]" : codeBlock(detail))].join(NL);
+    }
+    case "steps": {
+      const tools = Array.isArray(item.tools) ? item.tools : [];
+      if (tools.length === 0) return "";
+      const rows2 = tools.map((tool) => {
+        const label = nameOf(tool?.label) || nameOf(tool?.name) || "Tool";
+        const name = nameOf(tool?.name);
+        const nameLabel = name && name !== label ? ` (${name})` : "";
+        const status = tool?.ok === true ? " — completed" : tool?.ok === false ? " — failed" : "";
+        return `- ${label}${nameLabel}${status}`;
+      });
+      return [`#### Tool activity${timeLabel(item.time)}`, "", ...rows2].join(NL);
+    }
+    case "divider":
+      return `## Earlier chat part${timeLabel(item.time)}`;
+    case "compaction":
+      return `> [Checkpoint${Number.isInteger(item.shadowedItemCount) ? ` · ${item.shadowedItemCount} earlier items` : ""}]${item.summary ? ` ${item.summary}` : ""}${timeLabel(item.time)}`;
+    case "view":
+      return [`### ${nameOf(item.title) || "View"}${timeLabel(item.time)}`, ...item.view === void 0 ? [] : [codeBlock(item.view)]].join(NL);
+    case "closed": {
+      const detail = item.question ?? item.closed ?? item.title ?? item.view;
+      return [`### Answered interaction${timeLabel(item.time)}`, ...detail === void 0 ? [] : [codeBlock(detail)]].join(NL);
+    }
+    case "event": {
+      const who = nameOf(item.name) || "Chat";
+      const role = nameOf(item.role) || "event";
+      const text = textOf(item.text);
+      return `> [${who} · ${role}]${text ? ` ${text}` : ""}${timeLabel(item.time)}`;
+    }
+    default: {
+      const text = textOf(item?.text ?? item?.title);
+      if (text !== "") return [`### ${nameOf(item?.kind) || "Chat item"}${timeLabel(item?.time)}`, "", text].join(NL);
+      return item?.kind ? `> [${nameOf(item.kind)}]${timeLabel(item.time)}` : "";
+    }
+  }
+}
+function chatHistoryMarkdown(botName, pages, { exportedAt = Date.now() } = {}) {
+  const name = nameOf(botName) || "Bot";
+  const exported = safeDate(exportedAt);
+  const lines = [
+    `# Chat history — ${name}`,
+    "",
+    `Exported: ${exported || "unknown"}`,
+    "",
+    "This is the complete saved, user-visible conversation across the Bot’s chat parts. Tool activity is included where available. Attachment contents are not embedded; their names are listed in the relevant message.",
+    "",
+    "---",
+    ""
+  ];
+  const orderedPages = Array.isArray(pages) ? [...pages].reverse() : [];
+  const blocks2 = orderedPages.flatMap((page) => Array.isArray(page?.items) ? page.items : []).map((item) => itemBlock(item, name)).filter(Boolean);
+  lines.push(blocks2.length > 0 ? blocks2.join(`${NL}${NL}---${NL}${NL}`) : "_No saved chat messages._");
+  return `${lines.join(NL).trimEnd()}${NL}`;
+}
+function chatHistoryFilename(botName) {
+  const name = String(botName ?? "Bot").normalize("NFKC").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, "-").replace(/^\.+|\.+$/g, "").slice(0, 64);
+  return `${name || "bot"}-chat-history.md`;
+}
+function base64Of(bytes) {
+  let text = "";
+  for (let index = 0; index < bytes.length; index += 32768) {
+    text += String.fromCharCode(...bytes.subarray(index, index + 32768));
+  }
+  return btoa(text);
+}
+function handoffPrompt(botName) {
+  return `Sequential handoff from ${nameOf(botName) || "another Bot"}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.`;
+}
+
 // src/client/team-core/actions.js
 function sectionFoldWrites() {
   const saved = /* @__PURE__ */ new Map();
@@ -32472,6 +32741,36 @@ function sectionFoldWrites() {
 function teamActions({ call: call2, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts, foldWrites }) {
   const memoryOf = (id) => roster.getSnapshot().roomsById[id] ? { roomId: id } : { botId: id };
   const subjectOf = (snap, id) => snap.byId?.[id]?.id ?? snap.roomsById?.[id]?.id ?? id;
+  const fullChat = async (botId) => {
+    const bot = roster.getSnapshot().bots?.find((entry) => entry.id === botId);
+    if (bot === void 0) throw new Error(t("Unknown Bot"));
+    const pages = await collectChatPages(call2, bot.id);
+    return chatHistoryMarkdown(bot.name, pages);
+  };
+  const handoffChat = async (sourceId, targetId) => {
+    const snapshot = roster.getSnapshot();
+    const source = snapshot.bots?.find((entry) => entry.id === sourceId);
+    const target = snapshot.bots?.find((entry) => entry.id === targetId);
+    if (source === void 0) throw new Error(t("Unknown Bot"));
+    if (target === void 0 || target.id === source.id) throw new Error(t("Choose another Bot"));
+    if (snapshot.readOnly) throw new Error(t("This team is read-only on this device."));
+    const markdown = await fullChat(source.id);
+    const bytes = new TextEncoder().encode(markdown);
+    if (bytes.byteLength > MAX_CHAT_HANDOFF_BYTES) throw new Error(t("The chat history is too large to hand off as one file (16 MB max). You can still export it."));
+    const staged = await call2("stage-file", {
+      name: chatHistoryFilename(source.name),
+      data: base64Of(bytes),
+      mediaType: "text/markdown"
+    });
+    if (typeof staged?.id !== "string" || staged.id === "") throw new Error(t("Could not prepare the transcript for handoff"));
+    const targetSession = partFor(target.id) ?? target.sessionId ?? target.id;
+    await after(call2("send", {
+      sessionId: targetSession,
+      text: t("Sequential handoff from {name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.", { name: source.name }),
+      files: [staged.id]
+    }));
+    return target.name;
+  };
   let pastes = 0;
   const pasteState = (state, sessionId, blocks2) => ({ ...state, paste: { ...state.paste, [sessionId]: blocks2 } });
   const yieldTo = (state, view) => state.panelYield === true || panelFolded?.(view) === true;
@@ -32969,6 +33268,10 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     groupRows: (roomId, from, to, anchor) => call2("group-rows", { roomId, from, ...to === void 0 ? {} : { to }, ...anchor === void 0 ? {} : { anchor } }).catch(() => null),
     groupRelayReplies: (sessionId, preview) => call2("group-relay-replies", { sessionId, preview }).catch(() => null),
     earlier: (sessionId, cursor, deliverables = false) => call2("earlier", { sessionId, cursor: cursor ?? null, ...deliverables ? { deliverables: true } : {} }),
+    // Export every saved page/part of one Bot's private chat, or pass that transcript
+    // as a file into another Bot's private chat for a sequential handoff.
+    exportChat: fullChat,
+    handoffChat,
     // Hours come back in this browser's time zone, so days start at local midnight.
     usage: () => call2("usage", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     // The details panel's status line: turns, speed, cache hits and context for one Bot.
@@ -33512,16 +33815,16 @@ function startComputerBridge({
   let stopped = false;
   const cleanups = [];
   if (typeof appComputer.computer === "function") {
-    const nameOf2 = (id) => roster.getSnapshot().byId[id]?.name ?? t("a Bot");
+    const nameOf3 = (id) => roster.getSnapshot().byId[id]?.name ?? t("a Bot");
     const syncComputer = () => {
       if (stopped) return;
       const live = computer.getSnapshot();
       const look = (id) => lookOf(roster.getSnapshot().byId[id]);
       const rows2 = (live.leases ?? []).map((entry) => ({
         botId: entry.botId,
-        name: nameOf2(entry.botId),
+        name: nameOf3(entry.botId),
         app: entry.kind === "foreground" ? t("In the foreground") : entry.appName,
-        label: entry.kind === "foreground" ? t("{name} · foreground", { name: nameOf2(entry.botId) }) : `${nameOf2(entry.botId)} · ${entry.appName}`,
+        label: entry.kind === "foreground" ? t("{name} · foreground", { name: nameOf3(entry.botId) }) : `${nameOf3(entry.botId)} · ${entry.appName}`,
         color: look(entry.botId).color,
         avatar: look(entry.botId).image
       }));
@@ -33530,9 +33833,9 @@ function startComputerBridge({
           rows2.push({
             botId,
             waiting: true,
-            name: nameOf2(botId),
+            name: nameOf3(botId),
             app: t("waits for the computer"),
-            label: t("{name} waits for the computer", { name: nameOf2(botId) }),
+            label: t("{name} waits for the computer", { name: nameOf3(botId) }),
             color: look(botId).color,
             avatar: look(botId).image
           });
@@ -36057,6 +36360,11 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-kv span:last-child{color:var(--bt-ink);font-variant-numeric:tabular-nums}
 .bt-run-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:-6px;font-size:12px;line-height:18px;color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-run-sep{color:var(--bt-ink-3)}
+.bt-chat-history{display:flex;flex-direction:column;gap:8px}
+.bt-chat-history>.bt-section-title{margin-bottom:0}
+.bt-chat-history-select{height:34px}
+.bt-chat-history-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bt-chat-history .bt-error{margin:0}
 .bt-danger{color:var(--bt-danger)}
 
 /* Bot settings: fields, the avatar editor popover, and the details-pane sub-view. */
@@ -43623,11 +43931,11 @@ function ComputerIndicator({ useComputer, useRoster, actions }) {
   const waiting = Object.entries(live.bots ?? {}).filter(([, entry]) => entry.waitingFor === "user-idle");
   if (leases.length === 0 && waiting.length === 0) return null;
   const botOf = (id) => roster.byId[id];
-  const nameOf2 = (id) => botOf(id)?.name ?? t("a Bot");
+  const nameOf3 = (id) => botOf(id)?.name ?? t("a Bot");
   const avatarOf = (id) => {
     const look = lookOf(botOf(id));
     if (typeof look.image === "string" && look.image.startsWith("data:image/")) return (0, import_react21.createElement)("img", { className: "bt-cbar-ava", src: look.image, alt: "" });
-    return (0, import_react21.createElement)("span", { className: "bt-cbar-ava bt-cbar-ava-dot", style: { background: inkFill(look.color) } }, String(nameOf2(id)).slice(0, 1));
+    return (0, import_react21.createElement)("span", { className: "bt-cbar-ava bt-cbar-ava-dot", style: { background: inkFill(look.color) } }, String(nameOf3(id)).slice(0, 1));
   };
   const entries2 = [
     ...leases.map((entry) => ({ key: `l:${entry.botId}`, botId: entry.botId, waiting: false, app: entry.kind === "foreground" ? t("In the foreground") : entry.appName })),
@@ -43646,7 +43954,7 @@ function ComputerIndicator({ useComputer, useRoster, actions }) {
         (0, import_react21.createElement)(
           "span",
           { className: "bt-cbar-text" },
-          (0, import_react21.createElement)("b", { className: "bt-cbar-name" }, nameOf2(entry.botId)),
+          (0, import_react21.createElement)("b", { className: "bt-cbar-name" }, nameOf3(entry.botId)),
           (0, import_react21.createElement)("i", { className: "bt-cbar-app" }, entry.app)
         ),
         entry.waiting ? (0, import_react21.createElement)("button", { type: "button", className: "bt-cbar-go", onClick: () => void actions.computerAllowForeground(entry.botId) }, t("Let it continue")) : (0, import_react21.createElement)(
@@ -45063,13 +45371,13 @@ function groupModels(models2) {
   });
 }
 var servedOf = (roster, ref) => (roster.models ?? []).find((model) => model.ref === ref);
-var nameOf = (model) => model.id === "default" && isLocalRoute(model.ref) ? t("CLI default") : model.name;
+var nameOf2 = (model) => model.id === "default" && isLocalRoute(model.ref) ? t("CLI default") : model.name;
 function modelOf(bot, roster) {
   const ref = bot.model ?? bot.appliedModel;
   if (!ref) return void 0;
   const served = servedOf(roster, ref);
   const [provider, ...rest] = ref.split("/");
-  return { ref, name: served === void 0 ? rest.join("/") : nameOf(served), provider: served?.providerName ?? provider, served: served !== void 0 };
+  return { ref, name: served === void 0 ? rest.join("/") : nameOf2(served), provider: served?.providerName ?? provider, served: served !== void 0 };
 }
 var effortCache = /* @__PURE__ */ new Map();
 function useEfforts(served, ref, actions, version = 0) {
@@ -45344,7 +45652,7 @@ function ModelGroupList({ groups, current: current2, currentId, defaultModel, on
           "aria-description": model.ref,
           onClick: () => onPick(model.ref)
         },
-        (0, import_react25.createElement)("span", { className: "bt-menu-label" }, nameOf(model)),
+        (0, import_react25.createElement)("span", { className: "bt-menu-label" }, nameOf2(model)),
         model.needsKey ? (0, import_react25.createElement)("span", { className: "bt-menu-hint" }, t("Needs an API key")) : null,
         model.ref === defaultModel ? (0, import_react25.createElement)("span", { className: "bt-menu-hint" }, t("Default")) : null,
         (0, import_react25.createElement)("span", { className: "bt-model-tick", "aria-hidden": true }, model.ref === current2 ? (0, import_react25.createElement)(CheckIcon) : null)
@@ -45359,7 +45667,7 @@ function filterModelGroups(models2, query) {
   const groups = groupModels(models2);
   if (tokens.length === 0) return groups;
   return groups.map(([provider, list]) => [provider, list.filter((model) => {
-    const hay = `${model.name ?? ""} ${nameOf(model) ?? ""} ${model.ref ?? ""} ${model.provider ?? ""} ${model.providerName ?? ""}`.toLowerCase();
+    const hay = `${model.name ?? ""} ${nameOf2(model) ?? ""} ${model.ref ?? ""} ${model.provider ?? ""} ${model.providerName ?? ""}`.toLowerCase();
     return tokens.every((token) => hay.includes(token));
   })]).filter(([, list]) => list.length > 0);
 }
@@ -78512,7 +78820,7 @@ function waveBytes(samples, rate = 16e3) {
   });
   return bytes;
 }
-function base64Of(bytes) {
+function base64Of2(bytes) {
   let text = "";
   for (let index = 0; index < bytes.length; index += 32768) text += String.fromCharCode(...bytes.subarray(index, index + 32768));
   return btoa(text);
@@ -78596,7 +78904,7 @@ async function openCapture() {
 }
 async function transcribeWave(speech, catalog, wave2, signal) {
   if (wave2.byteLength > catalog.maxAudioBytes) throw captureError("too-long");
-  const result = await speech.transcribe({ audioBase64: base64Of(wave2), ...catalog.selection }, signal);
+  const result = await speech.transcribe({ audioBase64: base64Of2(wave2), ...catalog.selection }, signal);
   if (!result?.ok) throw Object.assign(new Error(result?.error?.message ?? "Transcription failed"), { kind: "service" });
   return String(result.value?.text ?? "").trim();
 }
@@ -81445,7 +81753,7 @@ var TAGS = {
   learning: "Proposal"
 };
 var inboxTag = (item) => TAGS[item?.kind] ?? "Alert";
-function inboxSummary(item, t2, nameOf2 = () => void 0) {
+function inboxSummary(item, t2, nameOf3 = () => void 0) {
   const text = typeof item?.text === "string" ? item.text : "";
   switch (item?.kind) {
     case "approval": {
@@ -81469,7 +81777,7 @@ function inboxSummary(item, t2, nameOf2 = () => void 0) {
     case "model":
       return t2("Choose a model to start");
     case "paused": {
-      const to = item.to === void 0 ? void 0 : nameOf2(item.to);
+      const to = item.to === void 0 ? void 0 : nameOf3(item.to);
       return [to ? t2("Hand-off to {name} paused", { name: to }) : t2("Hand-off paused"), text].filter(Boolean).join(" · ");
     }
     case "room-paused":
@@ -81759,7 +82067,7 @@ function InboxPane({ paneLeft, modal, roster, actions, useSessions, useWork, use
       if (id !== void 0 && !sources.includes(id)) sources.push(id);
     }
   }
-  const nameOf2 = (id) => roster.byId?.[id]?.name ?? roster.roomsById?.[id]?.name ?? "";
+  const nameOf3 = (id) => roster.byId?.[id]?.name ?? roster.roomsById?.[id]?.name ?? "";
   (0, import_react97.useEffect)(() => {
     if (who !== "all" && !sources.includes(who)) setWho("all");
   }, [sources.join("|")]);
@@ -81870,7 +82178,7 @@ function InboxPane({ paneLeft, modal, roster, actions, useSessions, useWork, use
                   onClick: () => setWho((current2) => current2 === id ? "all" : id)
                 },
                 sourceBot ? (0, import_react97.createElement)(BotAvatar, { bot: sourceBot, size: 16, badge: false, live: false }) : sourceRoom ? (0, import_react97.createElement)(RoomAvatar, { room: sourceRoom, roster, size: 16 }) : null,
-                (0, import_react97.createElement)("span", null, nameOf2(id))
+                (0, import_react97.createElement)("span", null, nameOf3(id))
               );
             })
           ) : null
@@ -83692,6 +84000,86 @@ function RunStats({ bot, part, running, actions }) {
     ))
   );
 }
+function downloadChatFile(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+  const link = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1e4);
+}
+function ChatHistoryActions({ bot, roster, actions, running }) {
+  const [targetId, setTargetId] = (0, import_react105.useState)("");
+  const [working, setWorking] = (0, import_react105.useState)(null);
+  const [error, setError] = (0, import_react105.useState)("");
+  const peers = (roster.bots ?? []).filter((peer) => peer.id !== bot.id);
+  const target = peers.find((peer) => peer.id === targetId);
+  const readOnly = Boolean(roster.readOnly);
+  const execute = async (kind) => {
+    if (working !== null) return;
+    setWorking(kind);
+    setError("");
+    try {
+      if (kind === "export") {
+        const markdown = await actions.exportChat(bot.id);
+        downloadChatFile(chatHistoryFilename(bot.name), markdown);
+        actions.notice?.(t("Chat history exported."));
+      } else {
+        const sentTo = await actions.handoffChat(bot.id, target.id);
+        actions.notice?.(t("Sent the full chat history to {name}.", { name: sentTo || target.name }));
+      }
+    } catch (failure) {
+      setError(failure?.message ?? String(failure));
+    } finally {
+      setWorking(null);
+    }
+  };
+  return (0, import_react105.createElement)(
+    "section",
+    { className: "bt-chat-history", "aria-label": t("Chat history") },
+    (0, import_react105.createElement)("div", { className: "bt-section-title" }, t("Chat history")),
+    (0, import_react105.createElement)("div", { className: "bt-note" }, t("Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.")),
+    (0, import_react105.createElement)(
+      "div",
+      { className: "bt-chat-history-buttons" },
+      (0, import_react105.createElement)("button", {
+        type: "button",
+        className: "bt-soft bt-soft-sm",
+        disabled: working !== null || typeof actions.exportChat !== "function",
+        onClick: () => {
+          void execute("export");
+        }
+      }, working === "export" ? t("Exporting…") : t("Export conversation"))
+    ),
+    (0, import_react105.createElement)("div", { className: "bt-note" }, t("The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.")),
+    peers.length > 0 ? (0, import_react105.createElement)(
+      "select",
+      {
+        className: "bt-input bt-chat-history-select",
+        value: targetId,
+        "aria-label": t("Recipient Bot"),
+        onChange: (event) => setTargetId(event.target.value)
+      },
+      (0, import_react105.createElement)("option", { value: "" }, t("Choose a Bot…")),
+      peers.map((peer) => (0, import_react105.createElement)("option", { key: peer.id, value: peer.id }, peer.name))
+    ) : (0, import_react105.createElement)("div", { className: "bt-note" }, t("No other Bots are available.")),
+    running ? (0, import_react105.createElement)("div", { className: "bt-note" }, t("Wait for {name} to finish before handing off this chat.", { name: bot.name })) : null,
+    readOnly ? (0, import_react105.createElement)("div", { className: "bt-note" }, t("This team is read-only on this device.")) : null,
+    (0, import_react105.createElement)(
+      "div",
+      { className: "bt-chat-history-buttons" },
+      (0, import_react105.createElement)("button", {
+        type: "button",
+        className: "bt-send bt-soft-sm",
+        disabled: working !== null || target === void 0 || running || readOnly || typeof actions.handoffChat !== "function",
+        onClick: () => {
+          void execute("handoff");
+        }
+      }, working === "handoff" ? t("Sending…") : t("Send full history"))
+    ),
+    error ? (0, import_react105.createElement)("div", { className: "bt-error", role: "alert" }, error) : null
+  );
+}
 function BrowserCards({ bot, sessionId, roster, actions, useBrowserTabs, useBrowserPages }) {
   const state = useBrowserTabs((map) => map[bot.id] ?? EMPTY_TABS);
   const pages = useBrowserPages((map) => map);
@@ -84082,6 +84470,7 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, roster, a
       bot && activeTab === "computer" ? (0, import_react105.createElement)(ComputerView, { bot, actions, hooks: { useComputer } }) : null,
       bot && activeTab === "details" ? [
         (0, import_react105.createElement)(RunStats, { key: "stats", bot, part, running, actions }),
+        (0, import_react105.createElement)(ChatHistoryActions, { key: "chat-history", bot, roster, actions, running }),
         (0, import_react105.createElement)(
           "div",
           { key: "model", className: "bt-drawer-model" },
@@ -86097,7 +86486,7 @@ var OWN_QUEUE_KINDS = /* @__PURE__ */ new Set(["user", "schedule", "user-questio
 var EMPTY_QUEUE = [];
 var QUEUE_TEXT_FACTS = { collapseWhitespace: true, trimWhitespace: true };
 var queueRowText = (content) => Array.isArray(content) ? content.filter((block) => block?.type === "text" && typeof block.text === "string").map((block) => block.text).join("") : "";
-var textOf = (content) => Array.isArray(content) && content.length > 0 && content.every((block) => block?.type === "text") ? content.map((block) => block.text).join("") : null;
+var textOf2 = (content) => Array.isArray(content) && content.length > 0 && content.every((block) => block?.type === "text") ? content.map((block) => block.text).join("") : null;
 function queueAttachments(content) {
   const attachments = [];
   for (const block of Array.isArray(content) ? content : []) {
@@ -86247,7 +86636,7 @@ function QueueDockPresenter({
         { id: listId, className: "bt-queue-list", hidden: !listVisible },
         listVisible && queue2.map((row) => {
           const attachments = queueAttachments(row.content);
-          const text = textOf(row.content);
+          const text = textOf2(row.content);
           const plain = queueRowText(row.content);
           const canWithdraw = plain.trim() !== "" && attachments.length === 0;
           return (0, import_react109.createElement)(
