@@ -103,7 +103,7 @@ personal-memory interface. Reimport changed folders to
 queue indexing and automatic sync. Adding or removing a claim queues an automatic update independently of indexing;
 if it fails, the page reports the error and the manual Sync button can retry.
 Until a removal is successfully synced, the Bot may still see the removed content. Imports report missing files but do not delete them; approved
-lessons are stored in SQLite and are not exported to the original Markdown folder.
+SQLite-only lessons are stored in SQLite; owner-approved Markdown proposals are written into the selected imported folder.
 The library search on this screen uses lexical search; the Bot can use hybrid search.
 Folders imported before this screen may show their root ID until reimported. Use the
 folder menu to browse in DSH Web, use the native chooser where available, or enter an
@@ -144,6 +144,36 @@ for larger libraries. Moving the root folder creates a new root ID. Reimport rep
 **does not delete them**. After checking the list, remove an unwanted card with
 `remove --home "$HOME_DIR" --id CARD_ID` and sync affected Bots. To remove a
 claim, use `unclaim --home "$HOME_DIR" --id CLAIM_ID` and sync that Bot.
+
+### Propose a Markdown file or category
+
+A Bot can use `knowledge_propose_lesson` with `title`, `text`, optional
+`target_path` (a relative `.md` path such as `operations/release/guide.md`),
+and `target_mode` (`create` or `update`). For an update, `text` is the **entire
+replacement file**, not a patch. These are suggestions only: the Bot does not
+choose a filesystem root, create directories, write files, or approve its draft.
+The owner can still publish a plain SQLite-only lesson instead.
+
+Under **Settings → Knowledge**, first choose the imported folder using the
+existing folder selector. Review the proposal and edit its proposed content or
+relative target. For an existing file, browse and view it, then choose **Use
+selected file as target**, or enter its relative path. Choose **Review target
+file** to see the full existing contents before **Approve and write Markdown**.
+Creating a file also creates missing parent directories; those directories become
+categories. Replacements are whole-file writes: back up important files. The
+preview is checked again for changes and creation refuses an existing target.
+Do not edit or replace the target concurrently: portable filesystem operations
+cannot make the final check and replacement one atomic compare-and-swap. Symlink
+paths and hard-linked targets are refused. Only an imported folder selected by the
+owner can be written; this is not an OS sandbox against other local processes.
+
+An approved Markdown file is indexed as the same document that reimport would
+find; indexing and affected Bot sync are queued when enabled. Existing category
+claims may already cover newly created files and will receive them automatically.
+A new claim is not created by approval. If an error says the file was written but
+publication did not finish, review the same target and retry the proposal unchanged
+to finalize it. Markdown publication is available through the owner UI; the
+standalone CLI/API approval creates a SQLite-only lesson instead.
 
 ### Compare chunk settings before changing them
 
@@ -267,12 +297,10 @@ node src/host/knowledge/cli.js approve --home "$HOME_DIR" --id DRAFT_ID
 node src/host/knowledge/cli.js reject --home "$HOME_DIR" --id DRAFT_ID
 ```
 
-Approval currently publishes a **card in SQLite**, not a Markdown file in the
-source folder. The original Markdown folder is an import source; `store.sqlite`
-is currently the working source of truth for imported cards and approved lessons.
-A fully folder-backed library with reviewed write-back is future work. Approval
-does not automatically assign or sync the new card; an owner can claim its ID
-and sync. Back up the folder separately if it matters to you.
+The CLI approval above publishes a **card in SQLite**, not a Markdown file.
+For owner-reviewed Markdown write-back, use the Knowledge UI as described above.
+Existing category claims can include newly published files; SQLite-only lessons
+need a matching claim. Back up your Markdown folder separately if it matters to you.
 
 The Bot-facing tools do not publish, import, or create claims, and resolve the
 caller from its DS Bot session rather than a Bot-supplied ID. **This is not an

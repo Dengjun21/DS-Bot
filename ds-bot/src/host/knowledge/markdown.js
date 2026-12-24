@@ -14,6 +14,19 @@ const normalized = path => path.split(sep).join('/')
 export const rootIdOf = root => digest(root).slice(0, 16)
 export const categoryTag = (rootId, category = '') => `folder:${rootId}:${category === '.' ? '' : category}`
 
+
+// Shared identity and category tags keep a reviewed write compatible with reimport.
+export function markdownCard(root, rootId, rel, text) {
+  const category = normalized(dirname(rel)).replace(/^\.$/, '')
+  const parts = category ? category.split('/') : []
+  return {
+    id: `md_${digest(`${root}\0${rel}`)}`,
+    title: basename(rel).replace(/\.md$/i, ''), kind: 'markdown', text: text.trim(),
+    source: `markdown:${rootId}:${rel}`,
+    tags: [categoryTag(rootId), ...parts.map((_, i) => categoryTag(rootId, parts.slice(0, i + 1).join('/')))],
+  }
+}
+
 // Symlinks are never followed: a selected knowledge folder must not silently
 // pull in material from somewhere else. Fail before importing on any read error.
 export async function importMarkdown(kb, folder) {
@@ -41,14 +54,7 @@ export async function importMarkdown(kb, folder) {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim()
       if (!text) throw new Error(`Markdown file is empty: ${path}`)
       const rel = normalized(relative(root, path))
-      const category = normalized(dirname(rel)).replace(/^\.$/, '')
-      const parts = category ? category.split('/') : []
-      const tags = [categoryTag(rootId), ...parts.map((_, i) => categoryTag(rootId, parts.slice(0, i + 1).join('/')))]
-      collected.push({
-        id: `md_${digest(`${root}\0${rel}`)}`,
-        title: basename(path).replace(/\.md$/i, ''),
-        kind: 'markdown', text, source: `markdown:${rootId}:${rel}`, tags,
-      })
+      collected.push(markdownCard(root, rootId, rel, text))
     }
   }
   await walk(root)

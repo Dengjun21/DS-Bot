@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { categoryTag, importMarkdown, listFolders } from './markdown.js'
 import { searchCards } from './search.js'
+import { previewMarkdown, publishMarkdown } from './markdown-publish.js'
 import { approveDraft, botStats, deleteClaim, getCard, listClaims, putClaim, rejectDraft, syncBot } from './store.js'
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
@@ -15,7 +16,7 @@ const pageOffset = value => {
   return n
 }
 
-export async function knowledgeOwner(kb, rt, action, body = {}, { markSync } = {}) {
+export async function knowledgeOwner(kb, rt, action, body = {}, { markSync, beforeMarkdown, commitMarkdown } = {}) {
   const bot = () => {
     const id = field(body.botId, 'Bot ID', 200)
     if (!/^[a-z0-9_-][a-z0-9._-]*$/i.test(id) || !rt.botOf(id)) throw invalid('Unknown Bot')
@@ -45,6 +46,7 @@ export async function knowledgeOwner(kb, rt, action, body = {}, { markSync } = {
     }
     case 'roots': {
       const ids = new Set(kb.db.prepare("SELECT source FROM cards WHERE kind = 'markdown' AND deleted = 0").all().map(row => /^markdown:([a-f0-9]{16}):/.exec(row.source)?.[1]).filter(Boolean))
+      for (const row of kb.db.prepare("SELECT key FROM meta WHERE key GLOB 'root:*'").all()) if (/^root:[a-f0-9]{16}$/.test(row.key)) ids.add(row.key.slice(5))
       const name = kb.db.prepare('SELECT value FROM meta WHERE key = ?')
       return [...ids].sort().map(id => ({ id, path: name.get(`root:${id}`)?.value ?? id }))
     }
@@ -104,13 +106,22 @@ export async function knowledgeOwner(kb, rt, action, body = {}, { markSync } = {
       const items = kb.db.prepare("SELECT * FROM drafts WHERE status = 'pending' ORDER BY created DESC LIMIT 25 OFFSET ?").all(offset)
       return { total, items }
     }
+    case 'preview-markdown': return await previewMarkdown(kb, body)
+    case 'approve-markdown': {
+      const id = field(body.id, 'Draft ID', 200)
+      return await publishMarkdown(kb, { ...body, id }, { beforePublish: beforeMarkdown, onCommit: commitMarkdown })
+    }
     case 'approve': {
       const title = field(body.title, 'Title', 200), text = field(body.text, 'Lesson', 20000)
       const tags = Array.isArray(body.tags) ? body.tags.map(tag => field(tag, 'Tag', 100)) : []
       if (tags.length > 20) throw invalid('At most 20 tags are allowed')
       return approveDraft(kb.db, field(body.id, 'Draft ID', 200), { title, text, tags })
     }
-    case 'reject': return rejectDraft(kb.db, field(body.id, 'Draft ID', 200))
+    case 'reject': {
+      const id = field(body.id, 'Draft ID', 200)
+      if (kb.db.prepare('SELECT 1 FROM meta WHERE key = ?').get(`draft_markdown:${id}`)) throw invalid('A Markdown publication may have written this file; retry it unchanged before rejecting')
+      return rejectDraft(kb.db, id)
+    }
     case 'lessons': {
       const offset = pageOffset(body.offset)
       const total = kb.db.prepare("SELECT count(*) AS n FROM cards WHERE kind = 'note' AND deleted = 0").get().n
