@@ -945,6 +945,12 @@ export const KO = {
   'Click again to delete. Its history is archived.': '삭제하려면 한 번 더 클릭하세요. 대화 기록은 보관됩니다.',
   'Removes the group chat. Its members stay on the team.': '그룹 채팅을 삭제합니다. 멤버들은 팀에 그대로 남습니다.',
   'Add a notice in group settings': '그룹 설정에서 공지 추가',
+  'Copy group': '그룹 복사',
+  'New group name': '새 그룹 이름',
+  'Create copy': '복사본 만들기',
+  'Copying…': '복사 중…',
+  'Create a fresh group chat with the same Bot team.': '같은 Bot 팀으로 새 그룹 채팅을 만듭니다.',
+  'Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.': '멤버와 그룹 설정은 복사되지만 대화 기록과 작업 공간 폴더는 복사되지 않습니다. 복사된 그룹 설정에서 새 작업 공간을 선택하세요.',
 
   // Create Bot
   'Create Bot': 'Bot 만들기',

@@ -375,6 +375,46 @@ test('group settings explain when the host has no permission presets', async () 
   })
 })
 
+test('group settings copy a group and open the fresh copy settings', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], name: 'Design', named: true, mode: 'admin', notice: 'Project instructions' }
+    const existingCopy = { ...room, id: 'r0', name: 'Design copy' }
+    const roster = { ...baseRoster, rooms: [room, existingCopy], roomsById: { r1: room, r0: existingCopy } }
+    const copied = { id: 'r2', name: 'Design copy 2' }
+    const calls = []
+    const actions = {
+      copyRoom: (id, name) => { calls.push(['copy', id, name]); return Promise.resolve(copied) },
+      openSettings: (page, id) => calls.push(['open-settings', page, id]),
+    }
+    const render = () => harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster, actions, run: value => value,
+    }))
+    try {
+      let tree = render()
+      findAll(tree, node => node.type === 'button' && textOf(node).includes('Copy group'))[0].props.onClick()
+      tree = render()
+      const name = findAll(tree, node => node.type === 'input' && node.props?.['aria-label'] === 'New group name')[0]
+      assert.ok(name)
+      assert.equal(name.props.value, 'Design copy 2', 'the suggested name avoids an existing copy')
+      assert.match(textOf(tree), /chat history.*workspace folders/i)
+      assert.match(textOf(tree), /new workspace.*copied group settings/i)
+      const submit = findAll(tree, node => node.type === 'button' && textOf(node) === 'Create copy')[0]
+      assert.equal(submit.props.disabled, false)
+      await submit.props.onClick()
+      assert.equal(JSON.stringify(calls), JSON.stringify([['copy', 'r1', 'Design copy 2'], ['open-settings', 'groups', 'r2']]))
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
 test('group settings add several selected Bots in one update', async () => {
   const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
   await withGlobals(async () => {

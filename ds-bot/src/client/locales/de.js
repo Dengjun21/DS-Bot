@@ -945,6 +945,12 @@ export const DE = {
   'Click again to delete. Its history is archived.': 'Zum Löschen erneut klicken. Der Chatverlauf wird archiviert.',
   'Removes the group chat. Its members stay on the team.': 'Entfernt den Gruppenchat. Die Mitglieder bleiben im Team.',
   'Add a notice in group settings': 'Gruppenhinweis in den Gruppeneinstellungen hinzufügen',
+  'Copy group': 'Gruppe kopieren',
+  'New group name': 'Name der neuen Gruppe',
+  'Create copy': 'Kopie erstellen',
+  'Copying…': 'Kopiere…',
+  'Create a fresh group chat with the same Bot team.': 'Einen neuen Gruppenchat mit demselben Bot-Team erstellen.',
+  'Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.': 'Mitglieder und Gruppeneinstellungen werden kopiert, nicht jedoch der Chatverlauf oder die Arbeitsordner. Wähle den neuen Arbeitsbereich in den Einstellungen der kopierten Gruppe.',
 
   // Create Bot
   'Create Bot': 'Bot erstellen',

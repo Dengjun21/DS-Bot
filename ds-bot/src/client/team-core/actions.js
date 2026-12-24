@@ -305,6 +305,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     importAvatars: items => call('avatar-import', { items }),
     deleteAvatar: id => call('avatar-delete', { id }),
     createRoom: (members, options = {}) => after(call('create-room', { members, ...options })),
+    copyRoom: (id, name) => after(call('copy-room', { id, name })),
     updateBot: (id, patch) => after(call('update-bot', { id, ...patch })),
     // Give up one wait the Bot has on a hand-off that will not come back.
     abandonWork: id => after(call('abandon-work', { id })),
