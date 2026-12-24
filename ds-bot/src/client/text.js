@@ -485,6 +485,7 @@ export function previewOf(list, id, hiddenTurns = []) {
 }
 
 const formatTokens = count => (count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}K` : String(count))
+const formatDetailedTokens = count => new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(count)
 
 // Same buckets as the shell's usage pill: every prompt-side billing bucket plus output.
 export function usageOf(list, ids) {
@@ -526,8 +527,18 @@ export function runStatsOf(values) {
     const speed = stats.decodeTokens / (stats.decodeMs / 1000)
     shown.push({ key: 'speed', text: t('{speed} tok/s', { speed: speed >= 10 ? Math.round(speed) : Math.round(speed * 10) / 10 }) })
   }
-  const prompt = (usage?.uncachedInputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0)
-  if (prompt > 0) shown.push({ key: 'cache', text: t('Cache hit {hit}%', { hit: percentText(usage.cacheReadTokens ?? 0, prompt) }) })
+  const uncached = usage?.uncachedInputTokens ?? 0
+  const cacheRead = usage?.cacheReadTokens ?? 0
+  const cacheWrite = usage?.cacheWriteTokens ?? 0
+  const prompt = uncached + cacheRead + cacheWrite
+  const output = usage?.outputTokens > 0 ? usage.outputTokens : (stats?.decodeTokens ?? 0)
+  // Counts are shown in full: compact K/M values hide the detail this status line is meant to expose.
+  if (prompt > 0) shown.push({ key: 'input', text: `${t('Input tokens')} ${formatDetailedTokens(prompt)}` })
+  if (uncached > 0) shown.push({ key: 'uncached', text: `${t('Uncached input')} ${formatDetailedTokens(uncached)}` })
+  if (cacheRead > 0) shown.push({ key: 'cache-read', text: `${t('Cache read')} ${formatDetailedTokens(cacheRead)}` })
+  if (cacheWrite > 0) shown.push({ key: 'cache-write', text: `${t('Cache write')} ${formatDetailedTokens(cacheWrite)}` })
+  if (output > 0) shown.push({ key: 'output', text: `${t('Output tokens')} ${formatDetailedTokens(output)}` })
+  if (prompt > 0) shown.push({ key: 'cache', text: t('Cache hit {hit}%', { hit: percentText(cacheRead, prompt) }) })
   const used = pressure?.projectedTokens ?? pressure?.pressureTokens
   if (Number.isFinite(used) && pressure.contextWindow > 0) {
     shown.push({

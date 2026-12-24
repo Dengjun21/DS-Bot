@@ -515,6 +515,11 @@ html[data-windows-titlebar] body[data-bt-os=macos] .bt-panel [data-window-drag] 
 .bt-kv span:last-child{color:var(--bt-ink);font-variant-numeric:tabular-nums}
 .bt-run-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:-6px;font-size:12px;line-height:18px;color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-run-sep{color:var(--bt-ink-3)}
+.bt-chat-history{display:flex;flex-direction:column;gap:8px}
+.bt-chat-history>.bt-section-title{margin-bottom:0}
+.bt-chat-history-select{height:34px}
+.bt-chat-history-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bt-chat-history .bt-error{margin:0}
 .bt-danger{color:var(--bt-danger)}
 
 /* Bot settings: fields, the avatar editor popover, and the details-pane sub-view. */
