@@ -834,6 +834,12 @@ export const ZH = {
   'Click again to delete. Its history is archived.': '再点一次删除，聊天记录会归档。',
   'Removes the group chat. Its members stay on the team.': '删除这个群聊，成员仍留在团队里。',
   'Add a notice in group settings': '在群设置里添加群公告',
+  'Copy group': '复制群聊',
+  'New group name': '新群聊名称',
+  'Create copy': '创建副本',
+  'Copying…': '正在复制…',
+  'Create a fresh group chat with the same Bot team.': '使用相同的 Bot 团队创建一个全新的群聊。',
+  'Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.': '成员和群组设置会复制，但不会复制聊天记录或工作区文件夹。请在新群组设置中选择新的工作区。',
 
   // Create Bot
   'Create Bot': '创建 Bot',

@@ -874,6 +874,12 @@ var init_zh = __esm({
       "Click again to delete. Its history is archived.": "再点一次删除，聊天记录会归档。",
       "Removes the group chat. Its members stay on the team.": "删除这个群聊，成员仍留在团队里。",
       "Add a notice in group settings": "在群设置里添加群公告",
+      "Copy group": "复制群聊",
+      "New group name": "新群聊名称",
+      "Create copy": "创建副本",
+      "Copying…": "正在复制…",
+      "Create a fresh group chat with the same Bot team.": "使用相同的 Bot 团队创建一个全新的群聊。",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "成员和群组设置会复制，但不会复制聊天记录或工作区文件夹。请在新群组设置中选择新的工作区。",
       // Create Bot
       "Create Bot": "创建 Bot",
       "Back to new chat": "返回新对话",
@@ -4519,6 +4525,12 @@ var init_ja = __esm({
       "Click again to delete. Its history is archived.": "もう一度クリックすると削除します。履歴はアーカイブされます。",
       "Removes the group chat. Its members stay on the team.": "グループチャットを削除します。メンバーはチームに残ります。",
       "Add a notice in group settings": "グループ設定でアナウンスを追加",
+      "Copy group": "グループをコピー",
+      "New group name": "新しいグループ名",
+      "Create copy": "コピーを作成",
+      "Copying…": "コピー中…",
+      "Create a fresh group chat with the same Bot team.": "同じ Bot チームで新しいグループチャットを作成します。",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "メンバーとグループ設定はコピーされますが、会話履歴とワークスペースのフォルダーはコピーされません。新しいグループの設定で新しいワークスペースを選んでください。",
       "Create Bot": "Bot を作成",
       "Back to new chat": "新しいチャットに戻る",
       "Look": "外観",
@@ -8533,6 +8545,12 @@ var init_ko = __esm({
       "Click again to delete. Its history is archived.": "삭제하려면 한 번 더 클릭하세요. 대화 기록은 보관됩니다.",
       "Removes the group chat. Its members stay on the team.": "그룹 채팅을 삭제합니다. 멤버들은 팀에 그대로 남습니다.",
       "Add a notice in group settings": "그룹 설정에서 공지 추가",
+      "Copy group": "그룹 복사",
+      "New group name": "새 그룹 이름",
+      "Create copy": "복사본 만들기",
+      "Copying…": "복사 중…",
+      "Create a fresh group chat with the same Bot team.": "같은 Bot 팀으로 새 그룹 채팅을 만듭니다.",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "멤버와 그룹 설정은 복사되지만 대화 기록과 작업 공간 폴더는 복사되지 않습니다. 복사된 그룹 설정에서 새 작업 공간을 선택하세요.",
       // Create Bot
       "Create Bot": "Bot 만들기",
       "Back to new chat": "새 대화로 돌아가기",
@@ -12579,6 +12597,12 @@ var init_es = __esm({
       "Click again to delete. Its history is archived.": "Haz clic de nuevo para eliminar. Su historial se archivará.",
       "Removes the group chat. Its members stay on the team.": "Elimina el chat grupal. Sus miembros permanecen en el equipo.",
       "Add a notice in group settings": "Añadir un aviso en los ajustes del grupo",
+      "Copy group": "Copiar grupo",
+      "New group name": "Nombre del grupo nuevo",
+      "Create copy": "Crear copia",
+      "Copying…": "Copiando…",
+      "Create a fresh group chat with the same Bot team.": "Crear un chat grupal nuevo con el mismo equipo de Bots.",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "Se copian los miembros y los ajustes del grupo, pero no el historial del chat ni las carpetas de trabajo. Elige el nuevo espacio de trabajo en los ajustes del grupo copiado.",
       // Create Bot
       "Create Bot": "Crear Bot",
       "Back to new chat": "Volver a nuevo chat",
@@ -16612,6 +16636,12 @@ var init_fr = __esm({
       "Click again to delete. Its history is archived.": "Cliquez à nouveau pour supprimer. Son historique sera archivé.",
       "Removes the group chat. Its members stay on the team.": "Supprime la discussion de groupe. Ses membres restent dans l’équipe.",
       "Add a notice in group settings": "Ajouter une annonce dans les paramètres du groupe",
+      "Copy group": "Copier le groupe",
+      "New group name": "Nom du nouveau groupe",
+      "Create copy": "Créer la copie",
+      "Copying…": "Copie en cours…",
+      "Create a fresh group chat with the same Bot team.": "Créer une nouvelle discussion de groupe avec la même équipe de Bots.",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "Les membres et les paramètres du groupe sont copiés, mais pas l’historique ni les dossiers de travail. Choisissez le nouvel espace de travail dans les paramètres du groupe copié.",
       "Create Bot": "Créer un Bot",
       "Back to new chat": "Retour à la nouvelle discussion",
       "Look": "Apparence",
@@ -20626,6 +20656,12 @@ var init_de = __esm({
       "Click again to delete. Its history is archived.": "Zum Löschen erneut klicken. Der Chatverlauf wird archiviert.",
       "Removes the group chat. Its members stay on the team.": "Entfernt den Gruppenchat. Die Mitglieder bleiben im Team.",
       "Add a notice in group settings": "Gruppenhinweis in den Gruppeneinstellungen hinzufügen",
+      "Copy group": "Gruppe kopieren",
+      "New group name": "Name der neuen Gruppe",
+      "Create copy": "Kopie erstellen",
+      "Copying…": "Kopiere…",
+      "Create a fresh group chat with the same Bot team.": "Einen neuen Gruppenchat mit demselben Bot-Team erstellen.",
+      "Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.": "Mitglieder und Gruppeneinstellungen werden kopiert, nicht jedoch der Chatverlauf oder die Arbeitsordner. Wähle den neuen Arbeitsbereich in den Einstellungen der kopierten Gruppe.",
       // Create Bot
       "Create Bot": "Bot erstellen",
       "Back to new chat": "Zurück zum neuen Chat",
@@ -32741,6 +32777,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     importAvatars: (items) => call2("avatar-import", { items }),
     deleteAvatar: (id) => call2("avatar-delete", { id }),
     createRoom: (members, options = {}) => after(call2("create-room", { members, ...options })),
+    copyRoom: (id, name) => after(call2("copy-room", { id, name })),
     updateBot: (id, patch) => after(call2("update-bot", { id, ...patch })),
     // Give up one wait the Bot has on a hand-off that will not come back.
     abandonWork: (id) => after(call2("abandon-work", { id })),
@@ -62768,6 +62805,16 @@ var ROOM_MODES = [
   ["everyone", "Everyone", "Every member answers in turn, admin first."]
 ];
 var shownMode = (room2, roster) => roster.byId[room2.admin] ? room2.mode : "everyone";
+function copyNameFor(room2, rooms) {
+  const base = room2.name || "Group";
+  const names = new Set((rooms ?? []).map((entry) => entry.name?.toLocaleLowerCase()));
+  for (let index = 1; index < 1e3; index += 1) {
+    const suffix = index === 1 ? " copy" : ` copy ${index}`;
+    const name = `${base.slice(0, Math.max(0, 60 - suffix.length)).trimEnd()}${suffix}`;
+    if (!names.has(name.toLocaleLowerCase())) return name;
+  }
+  return `${base.slice(0, 49).trimEnd()} copy`;
+}
 function roomSubtitle(room2, roster) {
   const admin = roster.byId[room2.admin];
   return [t("{count} members", { count: room2.members.length }), admin ? t("Admin {name}", { name: admin.name }) : t("No admin")].join(" · ");
@@ -62855,6 +62902,9 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const [adding, setAdding] = (0, import_react60.useState)(false);
   const [addSelection, setAddSelection] = (0, import_react60.useState)(() => /* @__PURE__ */ new Set());
   const [addingBusy, setAddingBusy] = (0, import_react60.useState)(false);
+  const [copying, setCopying] = (0, import_react60.useState)(false);
+  const [copyName, setCopyName] = (0, import_react60.useState)("");
+  const [copyBusy, setCopyBusy] = (0, import_react60.useState)(false);
   const [confirming, setConfirming] = (0, import_react60.useState)(false);
   (0, import_react60.useEffect)(() => {
     if (!confirming) return void 0;
@@ -62910,6 +62960,29 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     void Promise.resolve(run2(actions.deleteRoom(room2.id))).then((done) => {
       if (done) onDeleted?.();
     });
+  };
+  const startCopy = () => {
+    if (readOnly || copyBusy || typeof actions.copyRoom !== "function") return;
+    setCopyName(copyNameFor(room2, roster.rooms));
+    setCopying(true);
+  };
+  const createCopy = async () => {
+    const name = copyName.trim();
+    if (readOnly || copyBusy || typeof actions.copyRoom !== "function" || name === "") return;
+    setCopyBusy(true);
+    let copied;
+    let success = false;
+    try {
+      const done = await run2(actions.copyRoom(room2.id, name).then((value) => {
+        copied = value;
+      }));
+      success = done !== false && Boolean(copied?.id);
+    } finally {
+      setCopyBusy(false);
+    }
+    if (!success) return;
+    setCopying(false);
+    actions.openSettings?.("groups", copied.id);
   };
   return (0, import_react60.createElement)(
     "div",
@@ -63057,6 +63130,37 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     (0, import_react60.createElement)(
       Card2,
       { title: t("Manage") },
+      copying ? (0, import_react60.createElement)(
+        "div",
+        { className: "bt-set-row bt-bs-row bt-bs-stack bt-ng-step" },
+        (0, import_react60.createElement)(
+          "label",
+          { className: "bt-set-copy" },
+          (0, import_react60.createElement)("span", { className: "bt-bs-label" }, t("New group name")),
+          (0, import_react60.createElement)("input", { className: "bt-bs-input", "aria-label": t("New group name"), value: copyName, maxLength: 60, disabled: copyBusy, onChange: (event) => setCopyName(event.target.value) })
+        ),
+        (0, import_react60.createElement)("span", { className: "bt-set-hint" }, t("Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.")),
+        (0, import_react60.createElement)(
+          "div",
+          { className: "bt-set-row bt-bs-row bt-gs-add-actions" },
+          (0, import_react60.createElement)("span", { className: "bt-set-hint", "aria-live": "polite" }, copyBusy ? t("Copying…") : ""),
+          (0, import_react60.createElement)(
+            "div",
+            { className: "bt-gs-add-buttons" },
+            (0, import_react60.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: copyBusy, onClick: () => setCopying(false) }, t("Cancel")),
+            (0, import_react60.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: copyBusy || copyName.trim() === "" || typeof actions.copyRoom !== "function", onClick: createCopy }, t("Create copy"))
+          )
+        )
+      ) : (0, import_react60.createElement)(
+        "button",
+        { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", disabled: readOnly || typeof actions.copyRoom !== "function", onClick: startCopy },
+        (0, import_react60.createElement)(
+          "span",
+          { className: "bt-set-copy" },
+          (0, import_react60.createElement)("span", { className: "bt-bs-label" }, t("Copy group")),
+          (0, import_react60.createElement)("span", { className: "bt-set-hint" }, t("Create a fresh group chat with the same Bot team."))
+        )
+      ),
       (0, import_react60.createElement)(
         "button",
         { type: "button", className: "bt-set-row bt-bs-row bt-bs-danger", disabled: readOnly, "data-confirm": confirming || void 0, onClick: remove },

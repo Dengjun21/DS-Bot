@@ -1086,6 +1086,11 @@ export function install(rt) {
           if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('ds-bot: greeting in %s failed: %s', room.name, error))
           return ok(room)
         }
+        case 'copy-room': {
+          await rt.load()
+          const room = await rt.copyRoom(String(body.id ?? ''), typeof body.name === 'string' ? body.name : undefined)
+          return ok(room)
+        }
         case 'update-room': {
           await rt.load()
           const { room, changes } = await rt.updateRoom(body.id, {
