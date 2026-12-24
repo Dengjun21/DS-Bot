@@ -3307,6 +3307,12 @@ function oversizedConsentMessage(hashError) {
 
   async function pluginEndpoint(action, body = {}, signal) {
     switch (action) {
+      case 'knowledge': {
+        await rt.load()
+        const owner = activeMounts.get('plugin:local:knowledge')?.handle?.owner
+        if (typeof owner !== 'function') throw Object.assign(new Error('Knowledge plugin is not active. Register and enable it first.'), { code: 'bot/not-found' })
+        return owner(body.action, body)
+      }
       case 'list':
         await rt.load()
         return buildPluginsView({ refreshCatalog: body.refresh === true, signal })

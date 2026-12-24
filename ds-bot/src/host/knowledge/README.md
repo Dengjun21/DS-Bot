@@ -14,8 +14,10 @@ behind the same protocol later.
   bots/<botId>/index.sqlite that Bot's materialized copy          (rebuildable)
 ```
 
-`store.sqlite` is the only thing that must be backed up. A Bot's `index.sqlite` is a
-function of its claims — deleting it costs a sync, nothing else.
+`store.sqlite` holds the central cards and claims. A Bot's `index.sqlite` is a
+rebuildable copy of its claims — deleting it costs a sync. Back up your source
+Markdown folder separately if you use the importer, and back up DS Bot personal
+memory and other data separately if you want to preserve them.
 
 ## Data model
 
@@ -42,6 +44,271 @@ node src/host/knowledge/server.js --home /path/to/ds-bot-home --port 7861
 Loopback only, bearer token in `Authorization`. Mount the same routes elsewhere with
 `handleRequest(kb, {method, path, query, body, token, expectedToken})` — it opens no
 socket, so DS Bot's own server can answer these paths without a second listener.
+
+## Experimental DS Bot plugin: Markdown and manual claims
+
+This first slice is **opt-in**, alongside DS Bot's existing About/instructions,
+personal memory, and group context. It provides a Bot with `knowledge_search`
+and `knowledge_propose_lesson`. It does not create teams automatically, change
+personal memory, or automatically insert knowledge into every conversation.
+The Bot must call search to retrieve its own synced copy. The registered DSH
+plugin enables semantic queries by default, but search remains lexical until documents
+are indexed and the owner syncs vectors to the Bot. The CPU embedding path is described below.
+
+To register it with a DSH profile using this checkout, add the following entry
+to the profile's `cordis.patch.yml` alongside the existing `ds-bot` entry and
+restart/reload that profile:
+
+```yaml
+- insert:
+    - id: ds-bot-knowledge
+      name: ds-bot/knowledge-plugin
+```
+
+The installed DS Bot package must include this entry point. The native extension
+appears as **Knowledge library** (`local:knowledge`) in DS Bot Plugins and can
+be disabled there. Registering the entry enables it by default unless disabled;
+use the plugin consent controls if prompted. Disabling it removes its Bot tools,
+not the knowledge data.
+
+### Owner-operated prototype
+
+Open **Settings → Knowledge** on the computer after registering and enabling the
+plugin. Choosing a Markdown folder imports it immediately; manually entered paths
+use **Import / reimport folder**. Browse categories and files, search document text,
+select a Bot and add or remove claims; its local copy is updated automatically. Check individual files to claim
+up to 1000 together; selection persists across pages and categories within one imported
+folder. Importing or reimporting a folder queues its unindexed chunks for background
+indexing; progress and pause/resume controls appear for the selected folder. Existing
+folders can be started from those controls. After a background job finishes, Bots
+whose existing claims match that folder are automatically synced. Syncing rebuilds
+each affected Bot’s copy from all its current claims, including previously unsynced
+claims outside that folder. The page shows the number of Bots synced and any errors.
+The file list scrolls within a fixed window; **Select all files on this page**
+includes items outside the visible part of that window. Use the numbered pages or enter
+a page number to move through files, reviewed lessons, and pending proposals. Search still returns at most 50 results without pages.
+A multi-file selection is one claim, so removing it removes the whole selection
+when the automatic update succeeds. Claiming a category still includes all its descendants. Review pending
+proposals, edit their text and tags, then explicitly approve or reject them. Published
+lessons appear under Reviewed lessons and can be claimed individually. When semantic
+indexing is enabled, approval queues a persistent background indexing job for reviewed
+lessons; matching Bots are automatically refreshed when it completes. Approval does not
+itself grant a Bot access. The Reviewed lessons section shows progress, errors, and
+pause/resume or retry controls. Paused or failed lesson jobs require an explicit resume
+or retry, even if more lessons are approved. On restart, previously published unindexed
+lessons without a paused or failed job are queued automatically. If queueing fails after publication, the page reports
+that separately; use the retry control. With semantic indexing disabled, claimed lessons
+remain available to lexical search after sync. The screen is separate from the existing
+personal-memory interface. Reimport changed folders to
+queue indexing and automatic sync. Adding or removing a claim queues an automatic update independently of indexing;
+if it fails, the page reports the error and the manual Sync button can retry.
+Until a removal is successfully synced, the Bot may still see the removed content. Imports report missing files but do not delete them; approved
+SQLite-only lessons are stored in SQLite; owner-approved Markdown proposals are written into the selected imported folder.
+The library search on this screen uses lexical search; the Bot can use hybrid search.
+Folders imported before this screen may show their root ID until reimported. Use the
+folder menu to browse in DSH Web, use the native chooser where available, or enter an
+absolute path. The UI remains experimental; real profile and desktop testing is limited.
+
+The operations use DS Bot's local `plugins-knowledge` channel and require an active
+plugin. Paired phones and remote browsers are refused; read-only profiles refuse the
+operations. This is an application boundary, not an OS sandbox: anyone or any agent
+with direct access to the local host channel, filesystem, or standalone owner API
+can bypass the review workflow. Do not grant those capabilities to untrusted agents.
+
+The owner CLI is also available from the `ds-bot` directory on the same machine
+(Node 24 recommended). CLI and standalone API claim changes do not enqueue the
+plugin’s automatic update; run `sync` explicitly after those operations:
+
+```sh
+# Use your actual DS Bot home; this is the usual DSH Web default.
+HOME_DIR="$HOME/.dsh/bot"
+node src/host/knowledge/cli.js bots --home "$HOME_DIR"
+node src/host/knowledge/cli.js import --home "$HOME_DIR" --folder /path/to/knowledge
+# Copy rootId from the import output; copy a Bot ID from bots.
+node src/host/knowledge/cli.js folders --home "$HOME_DIR" --root ROOT_ID
+node src/host/knowledge/cli.js files --home "$HOME_DIR" --root ROOT_ID --category software/frontend
+node src/host/knowledge/cli.js claim --home "$HOME_DIR" --bot BOT_ID --root ROOT_ID --category software/frontend
+# Or claim a single ID listed by files:
+node src/host/knowledge/cli.js claim --home "$HOME_DIR" --bot BOT_ID --card CARD_ID
+node src/host/knowledge/cli.js claims --home "$HOME_DIR" --bot BOT_ID
+node src/host/knowledge/cli.js sync --home "$HOME_DIR" --bot BOT_ID
+node src/host/knowledge/cli.js status --home "$HOME_DIR" --bot BOT_ID
+```
+
+The category claim includes its subfolders. Reimport to pick up source changes,
+then sync each affected Bot; files are never edited by the importer. Symlinks are
+skipped, non-Markdown files ignored, and a file that is empty, invalid UTF-8 or
+over 2 MiB fails the import before any cards are updated. Each import is limited
+to 20,000 files and 64 MiB of source text to bound memory; select smaller folders
+for larger libraries. Moving the root folder creates a new root ID. Reimport reports missing files and their card IDs but
+**does not delete them**. After checking the list, remove an unwanted card with
+`remove --home "$HOME_DIR" --id CARD_ID` and sync affected Bots. To remove a
+claim, use `unclaim --home "$HOME_DIR" --id CLAIM_ID` and sync that Bot.
+
+### Propose a Markdown file or category
+
+A Bot can use `knowledge_propose_lesson` with `title`, `text`, optional
+`target_path` (a relative `.md` path such as `operations/release/guide.md`),
+and `target_mode` (`create` or `update`). For an update, `text` is the **entire
+replacement file**, not a patch. These are suggestions only: the Bot does not
+choose a filesystem root, create directories, write files, or approve its draft.
+The owner can still publish a plain SQLite-only lesson instead.
+
+Under **Settings → Knowledge**, first choose the imported folder using the
+existing folder selector. Review the proposal and edit its proposed content or
+relative target. For an existing file, browse and view it, then choose **Use
+selected file as target**, or enter its relative path. Choose **Review target
+file** to see the full existing contents before **Approve and write Markdown**.
+Creating a file also creates missing parent directories; those directories become
+categories. Replacements are whole-file writes: back up important files. The
+preview is checked again for changes and creation refuses an existing target.
+Do not edit or replace the target concurrently: portable filesystem operations
+cannot make the final check and replacement one atomic compare-and-swap. Symlink
+paths and hard-linked targets are refused. Only an imported folder selected by the
+owner can be written; this is not an OS sandbox against other local processes.
+
+An approved Markdown file is indexed as the same document that reimport would
+find; indexing and affected Bot sync are queued when enabled. Existing category
+claims may already cover newly created files and will receive them automatically.
+A new claim is not created by approval. If an error says the file was written but
+publication did not finish, review the same target and retry the proposal unchanged
+to finalize it. Markdown publication is available through the owner UI; the
+standalone CLI/API approval creates a SQLite-only lesson instead.
+
+### Compare chunk settings before changing them
+
+With Node 24, `npm run embed:evaluate` compares labelled local documents through the same Bot
+hybrid search and 5,000-character result budget used by the plugin. It creates and
+removes a **temporary isolated store**; it does not read or change the owner's
+knowledge database, claims, vectors, or source files. An abrupt process kill can
+leave an OS temporary directory named `ds-bot-evaluation-*` behind. The model may
+load/download weights and evaluation can take significant CPU, memory, time and disk.
+
+Create a JSON file in a private local directory. Each path is relative to that JSON
+file (absolute paths are also accepted), and each query lists the IDs of the documents
+you personally judged relevant. The evaluation accepts up to 200 documents, 100 queries,
+and 8 MiB of source text. Example only; replace these paths and labels:
+
+```json
+{
+  "documents": [
+    { "id": "refund", "path": "docs/refunds.md" },
+    { "id": "parking", "path": "docs/parking.md" }
+  ],
+  "queries": [
+    { "text": "When will I get my money back?", "relevant": ["refund"] },
+    { "text": "Where can visitors park?", "relevant": ["parking"] }
+  ]
+}
+```
+
+```sh
+npm run embed:evaluate -- --dataset /path/to/labelled.json --k 5
+# Optional: compare your own size:overlap pairs (UTF-16 code units, not tokens).
+npm run embed:evaluate -- --dataset /path/to/labelled.json --settings 1200:200,2400:400,3600:600
+```
+
+The output is JSON with document-level hit rate, mean recall and MRR at `k`, the
+number of omitted chunks, chunk counts, and timings for each setting. A document hit
+does not guarantee the necessary passage survived truncation; inspect Bot answers too.
+It uses all
+labelled documents rather than a particular Bot's claims. Output includes document
+IDs, but not query or document text; keep the dataset, IDs and report private as
+needed. A larger chunk can crowd other results out of the fixed budget; more overlap
+can duplicate material and increase indexing cost. Sizes are **UTF-16 code units**,
+not model tokens, so a character limit does not guarantee the model token limit.
+The default settings are experiments, not recommendations. Use a representative,
+manually labelled set of real questions and hold out some questions before drawing
+conclusions; a small sample does not prove one setting is best. This command does
+not change the product's current 1200/200 chunking or migrate existing vectors.
+
+### Semantic search
+
+Semantic queries are enabled by default for the registered DSH plugin. The optional
+`@huggingface/transformers` dependency and the model weights must be available on
+the machine, and the owner must index documents and sync each Bot before semantic
+search can return results. Registering the plugin does not itself download a model
+or start indexing until a folder is imported or the owner starts indexing. To disable
+semantic queries and background indexing, set `embeddings: false` in the
+profile entry:
+
+```yaml
+- insert:
+    - id: ds-bot-knowledge
+      name: ds-bot/knowledge-plugin
+      config:
+        embeddings: false
+```
+
+Folder imports start a resumable background job for that folder, and the UI can
+pause or resume it. Existing vectors are retained. An in-flight batch may finish
+after pausing; interrupted queued jobs resume when the plugin starts. Indexing
+uses CPU, memory and disk, and may download the model. Avoid running the CLI
+indexer concurrently with the background job. On successful completion the job
+syncs Bots whose existing claims match that folder. If sync fails, the page reports
+the error and offers a retry even if all chunks are already indexed. Interrupted
+syncs resume on plugin restart; retry may rebuild some Bot copies again. Existing
+completed indexes do not automatically sync retroactively on upgrade.
+Alternatively, an owner can explicitly build vectors using the CLI. The default is
+EmbeddingGemma 2, the same `pipe`/q8/768-dimensional configuration used by
+`embed:check`:
+
+```sh
+node src/host/knowledge/cli.js embed-status --home "$HOME_DIR"
+# Up to 100 chunks per invocation by default; use --limit 1..1000 to change it.
+node src/host/knowledge/cli.js embed --home "$HOME_DIR" --limit 100
+node src/host/knowledge/cli.js embed-status --home "$HOME_DIR"
+node src/host/knowledge/cli.js sync --home "$HOME_DIR" --bot BOT_ID
+node src/host/knowledge/cli.js status --home "$HOME_DIR" --bot BOT_ID
+```
+
+The CLI command indexes pending chunks across the whole central store, not just one
+category. Repeat `embed` until `pending` is zero, then sync affected Bots. An interrupted
+job can be resumed. The CLI does not initiate automatic Bot sync. For UI imports,
+reimporting a changed Markdown file queues indexing and then automatic sync. The command loads
+the model in its own process, and avoids loading it if no chunks are pending.
+It can take substantial CPU, memory, time and disk space. The owner's earlier
+smoke test measured one query at 127 ms on their machine; that is not a throughput
+or memory guarantee. The Transformers.js version used here defaults to a
+cache inside its installed package location. The CLI and worker can share it
+when they resolve the same installation, but another installation may download
+another copy; no existing model cache is moved or deleted automatically.
+
+The model loads **lazily in a separate child process** when background indexing
+or a compatible vector query first needs it, and remains in memory until the plugin
+is disabled. Background indexing and Bot queries share this serialized worker, so
+queries can wait for the current indexing batch. If the worker exits or times out, the search falls back to
+lexical and reports `semantic.status: unavailable`. This protects the DS Bot
+host from a worker crash, not the disk from a possible OS core dump. A model
+identity is stored with each Bot copy; unknown or different models report
+`model_mismatch` and are never compared. `no_vectors` means index and sync
+first; `ready` means compatible vectors were searched. Existing copies created
+before provenance was recorded need a new sync. Search reports `hybrid` only
+when semantic results were returned.
+
+Ask an enabled Bot to search its claimed knowledge or propose a lesson. Only an
+owner should run these draft commands:
+
+```sh
+node src/host/knowledge/cli.js drafts --home "$HOME_DIR"
+# For the next page, add --offset 50.
+node src/host/knowledge/cli.js approve --home "$HOME_DIR" --id DRAFT_ID
+# Or reject instead:
+node src/host/knowledge/cli.js reject --home "$HOME_DIR" --id DRAFT_ID
+```
+
+The CLI approval above publishes a **card in SQLite**, not a Markdown file.
+For owner-reviewed Markdown write-back, use the Knowledge UI as described above.
+Existing category claims can include newly published files; SQLite-only lessons
+need a matching claim. Back up your Markdown folder separately if it matters to you.
+
+The Bot-facing tools do not publish, import, or create claims, and resolve the
+caller from its DS Bot session rather than a Bot-supplied ID. **This is not an
+OS sandbox:** a Bot with separate shell/filesystem access, another privileged
+tool, or the standalone API's owner token could bypass these tool boundaries.
+Review those permissions before relying on human-only publication. Retrieved
+content is untrusted reference material. The standalone API token grants full
+owner access and must not be passed to a Bot.
 
 ## Routes (`/v1`)
 

@@ -1449,3 +1449,82 @@ test('plugins-list surfaces readable error text for real DSH incompatible-versio
   assert.ok(item, 'installed incompatible bundle must remain visible in plugins-list')
   assert.match(item.error ?? '', /Incompatible with DSH 0\.2\.2-rc\.5: community-old-tool@0\.9\.0 requires engines\.dsh 0\.2\.2-rc\.1/)
 })
+
+test('knowledge plugin mounts through the real DS Bot plugin host and unmounts cleanly', async (t) => {
+  const { rt, call, home, stop } = startRuntime({ state: {
+    version: 1,
+    mainBotIds: ['bot-a'],
+    bots: { 'bot-a': { id: 'bot-a', name: 'Alpha', role: 'Lead', capabilities: [], packs: [] } },
+    rooms: {},
+  } })
+  t.after(stop)
+  await rt.load()
+  const { knowledgePlugin } = await import('../src/host/knowledge/plugin.js')
+  const { DEFAULT_PROVIDER_NAME } = await import('../src/host/knowledge/worker-provider.js')
+  const unregister = rt.plugins.registerNative(knowledgePlugin({ embeddings: true }, {
+    workerFactory: () => ({ name: DEFAULT_PROVIDER_NAME, dim: 768, async embed(texts) { return texts.map(() => new Float32Array(768).fill(0.1)) }, close() {} }),
+  }))
+  await rt.reconcilePlugins()
+  assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_search'))
+  assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_propose_lesson'))
+  assert.ok(rt.teamTools.some(tool => tool.name === 'bot_remember'), 'existing personal memory remains available')
+  const invoke = async (action, body = {}) => {
+    const response = await call('plugins-knowledge', { action, ...body })
+    assert.equal(response.ok, true, JSON.stringify(response))
+    return response.value
+  }
+  const { mkdirSync } = await import('node:fs')
+  const folder = join(home, 'references')
+  mkdirSync(join(folder, 'frontend'), { recursive: true })
+  writeFileSync(join(folder, 'frontend', 'vue.md'), '# Vue\nComponents work together.')
+  const imported = await invoke('import', { path: folder })
+  assert.equal(imported.files, 1)
+  assert.equal(imported.index.state, 'queued')
+  assert.ok(['queued', 'running', 'complete'].includes((await invoke('index-status', { root: imported.rootId })).state))
+  assert.equal((await invoke('roots'))[0].path, folder)
+  assert.equal((await invoke('folders', { root: imported.rootId })).find(row => row.category === 'frontend').files, 1)
+  const files = await invoke('files', { root: imported.rootId, category: 'frontend' })
+  assert.equal(files.total, 1)
+  assert.match((await invoke('card', { id: files.items[0].id })).text, /Components/)
+  assert.equal((await invoke('search', { query: 'Components' }))[0].id, files.items[0].id)
+  await invoke('claim', { botId: 'bot-a', root: imported.rootId, category: 'frontend' })
+  assert.equal((await invoke('claims', { botId: 'bot-a' })).claims[0].synced, 0)
+  assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 1)
+  assert.equal((await call('plugins-knowledge', { action: 'claim', botId: '../bad', cardId: files.items[0].id })).ok, false)
+  const remote = await rt.channelCall('plugins-knowledge', { action: 'roots' }, undefined, true)
+  assert.equal(remote.ok, false)
+  assert.equal(remote.error.code, 'bot/refused')
+  const remoteBatch = await rt.channelCall('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] }, undefined, true)
+  assert.equal(remoteBatch.ok, false)
+  assert.equal(remoteBatch.error.code, 'bot/refused')
+  const { openKnowledge, putDraft } = await import('../src/host/knowledge/store.js')
+  const kb = await openKnowledge(home)
+  const draft = putDraft(kb.db, { botId: 'bot-a', title: 'Draft', text: 'Original', source: 'session:test' })
+  kb.close()
+  assert.equal((await invoke('drafts')).total, 1)
+  assert.equal((await call('plugins-knowledge', { action: 'approve', id: draft.id, title: '', text: 'bad' })).ok, false)
+  const approved = await invoke('approve', { id: draft.id, title: 'Reviewed', text: 'Edited lesson', tags: ['frontend'] })
+  assert.equal(approved.card.text, 'Edited lesson')
+  assert.deepEqual(approved.card.tags, ['frontend'])
+  assert.equal((await invoke('drafts')).total, 0)
+  assert.equal((await invoke('lessons')).items[0].id, approved.card.id)
+  const lessonClaim = await invoke('claim', { botId: 'bot-a', cardId: approved.card.id })
+  assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 2)
+  await invoke('unclaim', { botId: 'bot-a', id: lessonClaim.id })
+  assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 1)
+  const fileClaim = await invoke('claim-files', { botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] })
+  assert.deepEqual(fileClaim.scope.cardIds, [files.items[0].id])
+  assert.equal((await call('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [] })).ok, false)
+  await invoke('unclaim', { botId: 'bot-a', id: fileClaim.id })
+  const readOnly = rt.readOnly
+  rt.readOnly = () => 'read only'
+  assert.equal((await call('plugins-knowledge', { action: 'index-resume', root: imported.rootId })).ok, false)
+  assert.equal((await call('plugins-knowledge', { action: 'reject', id: draft.id })).ok, false)
+  assert.equal((await call('plugins-knowledge', { action: 'claim-files', botId: 'bot-a', root: imported.rootId, cardIds: [files.items[0].id] })).ok, false)
+  rt.readOnly = readOnly
+  unregister()
+  await rt.reconcilePlugins()
+  assert.equal(rt.teamTools.some(tool => tool.name === 'knowledge_search'), false)
+  assert.equal((await call('plugins-knowledge', { action: 'roots' })).ok, false)
+  assert.ok(rt.teamTools.some(tool => tool.name === 'bot_remember'))
+})
