@@ -2,9 +2,10 @@ import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { highlightMessage } from './message-jump.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
+import { SearchIcon } from './icons.js'
 import { t } from './i18n.js'
 
-const MAX_VISIBLE_MESSAGES = 10
+const MAX_VISIBLE_MESSAGES = 9
 const DEFAULT_ROW_HEIGHT = 36
 const MAX_MENU_HEIGHT = MAX_VISIBLE_MESSAGES * DEFAULT_ROW_HEIGHT
 const MENU_WIDTH = 320
@@ -16,6 +17,14 @@ const PARTIAL_PUBLISH_INTERVAL_MS = 100
 const ROW_OVERSCAN = 5
 const MESSAGE_SELECTOR = '[data-bt-message-session]'
 const SCROLLER_SELECTOR = '[data-bt-scroll]'
+const EMPTY_ROSTER = { roomsById: {} }
+const EMPTY_SESSIONS = { byId: {} }
+const useEmptyRoster = selector => selector(EMPTY_ROSTER)
+const useEmptySessions = selector => selector(EMPTY_SESSIONS)
+
+function mainViewSessionId(sessions) {
+  return Object.values(sessions?.byId ?? {}).find(session => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null
+}
 
 function textOf(node) {
   if (!node) return ''
@@ -112,7 +121,7 @@ export function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight
   return { start, end, top: start * height, bottom: (total - end) * height }
 }
 
-export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity, itemHeight = DEFAULT_ROW_HEIGHT) {
+export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity, itemHeight = DEFAULT_ROW_HEIGHT, hasSearch = false) {
   const viewWidth = Math.max(1, Number.isFinite(viewportWidth) ? viewportWidth : 1)
   const viewHeight = Math.max(1, Number.isFinite(viewportHeight) ? viewportHeight : 1)
   const marginX = Math.min(10, Math.max(0, (viewWidth - 1) / 2))
@@ -121,9 +130,11 @@ export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, it
   const count = Number.isFinite(itemCount) ? Math.max(0, Math.floor(itemCount)) : Infinity
   const heightPerItem = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ROW_HEIGHT
   const maxListHeight = MAX_VISIBLE_MESSAGES * heightPerItem
-  const contentHeight = Math.min(maxListHeight, Number.isFinite(count) ? count * heightPerItem : maxListHeight)
-  const panelHeight = Math.max(heightPerItem, contentHeight) + 10
-  const maxPanelHeight = Math.min(maxListHeight + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2))
+  const listHeight = Math.min(maxListHeight, Number.isFinite(count) ? count * heightPerItem : maxListHeight)
+  const searchHeight = hasSearch ? heightPerItem : 0
+  const contentHeight = searchHeight + Math.max(hasSearch ? 0 : heightPerItem, listHeight)
+  const panelHeight = contentHeight + 10
+  const maxPanelHeight = Math.min(maxListHeight + searchHeight + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2))
   const height = Math.min(panelHeight, maxPanelHeight)
   const topEdge = Number.isFinite(rect?.top) ? rect.top : 0
   const bottomEdge = Number.isFinite(rect?.bottom) ? rect.bottom : viewHeight
@@ -161,8 +172,11 @@ export function activeMessageScroller(root = typeof document === 'undefined' ? n
   const scope = center ?? root
   const candidates = [...(scope.matches?.(SCROLLER_SELECTOR) ? [scope] : []), ...scope.querySelectorAll(SCROLLER_SELECTOR)]
     .filter((node, index, all) => all.indexOf(node) === index)
-    .filter(node => node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR))
-  return candidates.length > 0 ? chooseVisible(candidates) : null
+  const withMessages = candidates.filter(node => node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR))
+  // Empty active chats still need the group-search action. Restrict this fallback
+  // to a visible conversation center so unrelated shell scrollers never get a rail.
+  const choices = withMessages.length > 0 ? withMessages : center ? candidates : []
+  return choices.length > 0 ? chooseVisible(choices) : null
 }
 
 function subtreeHasAnchor(node) {
@@ -180,7 +194,9 @@ function anchorOf(node) {
   return element?.closest?.(MESSAGE_SELECTOR) ?? null
 }
 
-export function MessageNavigator() {
+export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
+  const roomsById = (useRoster ?? useEmptyRoster)(value => value?.roomsById ?? EMPTY_ROSTER.roomsById)
+  const activeSessionId = (useSessions ?? useEmptySessions)(mainViewSessionId)
   const [scroller, setScroller] = useState(null)
   const [entries, setEntries] = useState([])
   const [current, setCurrent] = useState(-1)
@@ -206,11 +222,15 @@ export function MessageNavigator() {
     : current >= 0 ? current : entries.length > 0 ? 0 : -1
   const windowed = virtualMessageWindow(entries.length, listScrollTop, listHeight, rowHeight)
   const visibleEntries = entries.slice(windowed.start, windowed.end)
+  const currentEntry = (current >= 0 ? entries[current] : null) ?? entries[0]
+  const room = roomsById[activeSessionId] ?? roomsById[currentEntry?.sessionId]
+  const searchLabel = t('Search this group')
+  const hasGroupSearch = room !== undefined && typeof actions?.openGroupSearch === 'function'
 
   useEscape(() => setExpanded(false), expanded, { priority: ESCAPE_PRIORITY.MENU })
 
   // The frame-wide overlay owns one rail, regardless of how many per-Session headers
-  // the host renders. Rebind only when a message-bearing scroller is added or replaced.
+  // the host renders. Rebind when the visible conversation scroller is added or replaced.
   useEffect(() => {
     if (typeof document === 'undefined' || !document.body) return undefined
     const requestFrame = callback => (typeof window.requestAnimationFrame === 'function'
@@ -445,6 +465,7 @@ export function MessageNavigator() {
         viewport?.height ?? window.innerHeight,
         entries.length,
         rowHeight,
+        hasGroupSearch,
       ))
     }
     update()
@@ -458,7 +479,7 @@ export function MessageNavigator() {
       window.removeEventListener('scroll', update, true)
       document.removeEventListener('scroll', update, true)
     }
-  }, [scroller, entries.length, rowHeight])
+  }, [scroller, entries.length, rowHeight, hasGroupSearch])
 
   useLayoutEffect(() => {
     if (!scroller || entries.length === 0) return
@@ -549,16 +570,19 @@ export function MessageNavigator() {
     setExpanded(false)
   }
 
-  if (!scroller || !position || entries.length === 0 || typeof document === 'undefined') return null
+  if (!scroller || !position || (!hasGroupSearch && entries.length === 0) || typeof document === 'undefined') return null
+  const listMaxHeight = MAX_VISIBLE_MESSAGES * rowHeight
+  const viewportOverhead = (hasGroupSearch ? rowHeight : 0) + 10
   return createPortal(h('div', {
     ref: panel, className: 'bt-message-nav-rail', role: 'region',
     'aria-label': label, 'aria-busy': scanning || undefined,
     'data-expanded': expanded ? 'true' : undefined,
+    'data-search': hasGroupSearch ? 'true' : undefined,
     style: {
       ...position,
       position: 'fixed',
       left: 'auto',
-      width: expanded ? position.width : RAIL_WIDTH,
+      width: expanded ? position.width : `var(--bt-message-nav-collapsed-width, ${RAIL_WIDTH}px)`,
       maxWidth: 'calc(100vw - 20px)',
       boxSizing: 'border-box',
       overflow: 'hidden',
@@ -572,7 +596,13 @@ export function MessageNavigator() {
       if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false)
     },
     onKeyDown: moveFocus,
-  }, h('div', {
+  },
+  hasGroupSearch ? h('button', {
+    type: 'button', className: 'bt-message-nav-search',
+    'aria-label': searchLabel, title: searchLabel, 'aria-haspopup': 'dialog',
+    onClick: () => actions.openGroupSearch(room.id),
+  }, h(SearchIcon), h('span', { className: 'bt-message-nav-search-label' }, searchLabel)) : null,
+  h('div', {
     ref: list, className: 'bt-message-nav-list', role: 'list', 'aria-label': label,
     style: {
       display: 'flex',
@@ -582,7 +612,7 @@ export function MessageNavigator() {
       width: '100%',
       maxWidth: '100%',
       height: `${Math.min(entries.length, MAX_VISIBLE_MESSAGES) * rowHeight}px`,
-      maxHeight: `min(${MAX_VISIBLE_MESSAGES * rowHeight}px, calc(58dvh - 10px))`,
+      maxHeight: `min(${listMaxHeight}px, calc(58dvh - ${viewportOverhead}px))`,
       overflowY: 'auto',
       overflowX: 'hidden',
     },
@@ -627,9 +657,9 @@ export function MessageNavigator() {
   windowed.bottom > 0 ? h('div', { className: 'bt-message-nav-spacer', 'aria-hidden': true, style: { height: `${windowed.bottom}px` } }) : null)), document.body)
 }
 
-export function installMessageNavigator(slots) {
+export function installMessageNavigator(slots, inject) {
   return slots.inject('shell.overlay', () => slots.register(
-    { name: 'shell.overlay', id: 'message-navigator', order: 45 },
+    { name: 'shell.overlay', id: 'message-navigator', order: 45, ...(inject ? { inject } : {}) },
     MessageNavigator,
   ))
 }
