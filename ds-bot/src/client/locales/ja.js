@@ -34,6 +34,8 @@ export const JA = {
   'Upload failed': 'アップロードに失敗しました',
   'Retry upload': '再アップロード',
   'Could not copy the message': 'メッセージをコピーできませんでした',
+  'Jump to a message': 'メッセージへ移動',
+  'No messages are currently loaded.': '現在読み込まれているメッセージはありません。',
   'Reconnecting…': '再接続中…',
   'Reconnect': '再接続',
   'Waiting to confirm…': '確認待ち…',

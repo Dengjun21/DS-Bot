@@ -34,6 +34,8 @@ export const DE = {
   'Upload failed': 'Upload fehlgeschlagen',
   'Retry upload': 'Upload wiederholen',
   'Could not copy the message': 'Nachricht konnte nicht kopiert werden',
+  'Jump to a message': 'Zu einer Nachricht springen',
+  'No messages are currently loaded.': 'Derzeit sind keine Nachrichten geladen.',
   'Reconnecting…': 'Verbindung wird wiederhergestellt…',
   'Reconnect': 'Neu verbinden',
   'Waiting to confirm…': 'Warte auf Bestätigung…',

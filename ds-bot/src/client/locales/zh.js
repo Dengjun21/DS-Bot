@@ -27,6 +27,8 @@ export const ZH = {
   'Session statistics': '会话统计',
   'System prompt': '系统提示词',
   'Could not copy the message': '无法复制消息',
+  'Jump to a message': '跳转到消息',
+  'No messages are currently loaded.': '当前没有已加载的消息。',
   'Reconnecting…': '正在重新连接…',
   'Reconnect': '重新连接',
   'Waiting to confirm…': '等待确认…',
