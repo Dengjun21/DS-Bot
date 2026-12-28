@@ -1,17 +1,19 @@
-import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TextIcon } from './icons.js'
 import { highlightMessage } from './message-jump.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
 
 const MAX_MENU_HEIGHT = 380
 const MENU_WIDTH = 320
+const RAIL_WIDTH = 20
+const RAIL_GAP = 8
 const SCAN_BATCH_SIZE = 120
 const SCAN_BUDGET_MS = 5
 const PARTIAL_PUBLISH_INTERVAL_MS = 100
 const ROW_OVERSCAN = 5
 const MESSAGE_SELECTOR = '[data-bt-message-session]'
+const SCROLLER_SELECTOR = '[data-bt-scroll]'
 
 function textOf(node) {
   if (!node) return ''
@@ -42,9 +44,8 @@ function entryOf(row, allowed, occurrences) {
   return { key: `${base}:${occurrence}`, row, sessionId, role, turn, text }
 }
 
-// The transcript anchors are assigned to their owning chat part. Keep the list local
-// to the open chat and retain DOM order (oldest to newest), including mounted earlier parts.
-// Paging older, not-yet-mounted history stays explicit; opening this navigator does no I/O.
+// The rail indexes mounted messages, including mounted earlier parts. It deliberately
+// does not page older history or perform network I/O when the conversation is opened.
 export function messageEntriesOf(root, sessionIds) {
   const rows = root?.querySelectorAll?.(MESSAGE_SELECTOR) ?? []
   const allowed = Array.isArray(sessionIds) && sessionIds.length > 0 ? new Set(sessionIds) : null
@@ -97,7 +98,7 @@ export function currentMessageIndex(entries, scroller) {
 
 export function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight, overscan = ROW_OVERSCAN) {
   const total = Number.isInteger(count) && count > 0 ? count : 0
-  const height = Number.isFinite(rowHeight) && rowHeight > 0 ? rowHeight : 32
+  const height = Number.isFinite(rowHeight) && rowHeight > 0 ? rowHeight : 36
   if (total === 0) return { start: 0, end: 0, top: 0, bottom: 0 }
   const viewport = Math.max(height, Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : height)
   const top = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0)
@@ -109,34 +110,55 @@ export function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight
   return { start, end, top: start * height, bottom: (total - end) * height }
 }
 
-export function messageNavigatorPosition(rect, viewportWidth, viewportHeight) {
-  const margin = 10
+export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity) {
   const viewWidth = Math.max(1, Number.isFinite(viewportWidth) ? viewportWidth : 1)
   const viewHeight = Math.max(1, Number.isFinite(viewportHeight) ? viewportHeight : 1)
-  const width = Math.max(1, Math.min(MENU_WIDTH, viewWidth - margin * 2))
-  const height = Math.min(MAX_MENU_HEIGHT + 10, Math.max(1, viewHeight * 0.58))
-  const right = Number.isFinite(rect?.right) ? rect.right : viewWidth - margin
-  const bottom = Number.isFinite(rect?.bottom) ? rect.bottom : margin
-  const topEdge = Number.isFinite(rect?.top) ? rect.top : bottom
-  const left = Math.max(margin, Math.min(viewWidth - width - margin, right - width))
-  const below = bottom + 8
-  const top = below + height <= viewHeight - margin
-    ? below
-    : Math.max(margin, topEdge - height - 8)
-  return { top: Math.round(top), left: Math.round(left), width }
+  const marginX = Math.min(10, Math.max(0, (viewWidth - 1) / 2))
+  const marginY = Math.min(10, Math.max(0, (viewHeight - 1) / 2))
+  const width = Math.max(1, Math.min(MENU_WIDTH, viewWidth - marginX * 2))
+  const count = Number.isFinite(itemCount) ? Math.max(0, Math.floor(itemCount)) : Infinity
+  const contentHeight = Math.min(MAX_MENU_HEIGHT, Number.isFinite(count) ? count * 36 : MAX_MENU_HEIGHT)
+  const panelHeight = Math.max(36, contentHeight) + 10
+  const maxPanelHeight = Math.min(MAX_MENU_HEIGHT + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2))
+  const height = Math.min(panelHeight, maxPanelHeight)
+  const topEdge = Number.isFinite(rect?.top) ? rect.top : 0
+  const bottomEdge = Number.isFinite(rect?.bottom) ? rect.bottom : viewHeight
+  const center = (topEdge + bottomEdge) / 2
+  const minTop = Math.min(marginY, Math.max(0, viewHeight - height))
+  const maxTop = Math.max(minTop, viewHeight - height - marginY)
+  const top = Math.max(minTop, Math.min(maxTop, center - height / 2))
+  const rightEdge = Number.isFinite(rect?.right) ? rect.right : viewWidth - marginX
+  const maxRight = Math.max(marginX, viewWidth - width - marginX)
+  const right = Math.max(marginX, Math.min(maxRight, viewWidth - rightEdge + RAIL_GAP))
+  return { top: Math.round(top), right: Math.round(right), width }
 }
 
-function sessionIdsFor(roster, sessionId) {
-  const owner = roster?.byId?.[sessionId] ?? roster?.roomsById?.[sessionId]
-  const parts = Array.isArray(owner?.parts) ? owner.parts : []
-  const ownParts = Array.isArray(owner?.ownParts) ? owner.ownParts : []
-  return [...new Set([sessionId, owner?.id, owner?.sessionId, ...parts, ...ownParts]
-    .filter(id => typeof id === 'string' && id !== ''))]
+function visibleRect(element) {
+  const rect = element?.getBoundingClientRect?.()
+  if (!rect) return null
+  const width = Number.isFinite(rect.width) ? rect.width : rect.right - rect.left
+  const height = Number.isFinite(rect.height) ? rect.height : rect.bottom - rect.top
+  const area = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? width * height : 0
+  return { rect, width, height, area }
 }
 
-function anchorOf(node) {
-  const element = node?.nodeType === 1 ? node : node?.parentElement
-  return element?.closest?.(MESSAGE_SELECTOR) ?? null
+export function activeMessageScroller(root = typeof document === 'undefined' ? null : document) {
+  if (!root?.querySelectorAll) return null
+  const chooseVisible = nodes => nodes.filter(node => {
+    const measurement = visibleRect(node)
+    const style = node.ownerDocument?.defaultView?.getComputedStyle?.(node)
+    const hidden = node.closest?.('[hidden], [aria-hidden="true"]')
+    return !hidden && (!style || (style.display !== 'none' && style.visibility !== 'hidden'))
+      && (!measurement || measurement.area > 0)
+  }).reduce((best, node) => !best || (visibleRect(node)?.area ?? 0) > (visibleRect(best)?.area ?? 0) ? node : best, null)
+  const centers = [...(root.matches?.('[data-bt-center]') ? [root] : []), ...root.querySelectorAll('[data-bt-center]')]
+  const center = centers.length > 0 ? chooseVisible(centers) : null
+  if (centers.length > 0 && !center) return null
+  const scope = center ?? root
+  const candidates = [...(scope.matches?.(SCROLLER_SELECTOR) ? [scope] : []), ...scope.querySelectorAll(SCROLLER_SELECTOR)]
+    .filter((node, index, all) => all.indexOf(node) === index)
+    .filter(node => node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR))
+  return candidates.length > 0 ? chooseVisible(candidates) : null
 }
 
 function subtreeHasAnchor(node) {
@@ -144,25 +166,36 @@ function subtreeHasAnchor(node) {
   return Boolean(node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR))
 }
 
-export function MessageNavigator({ sessionId, roster }) {
-  const [open, setOpen] = useState(false)
+function subtreeHasScroller(node) {
+  if (!node || (node.nodeType !== 1 && node.nodeType !== 11)) return false
+  return Boolean(node.matches?.(SCROLLER_SELECTOR) || node.querySelector?.(SCROLLER_SELECTOR))
+}
+
+function anchorOf(node) {
+  const element = node?.nodeType === 1 ? node : node?.parentElement
+  return element?.closest?.(MESSAGE_SELECTOR) ?? null
+}
+
+export function MessageNavigator() {
+  const [scroller, setScroller] = useState(null)
   const [entries, setEntries] = useState([])
   const [current, setCurrent] = useState(-1)
   const [position, setPosition] = useState(null)
+  const [expanded, setExpanded] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [listScrollTop, setListScrollTop] = useState(0)
   const [listHeight, setListHeight] = useState(MAX_MENU_HEIGHT)
-  const [rowHeight, setRowHeight] = useState(32)
+  const [rowHeight, setRowHeight] = useState(36)
   const [focusedIndex, setFocusedIndex] = useState(-1)
-  const trigger = useRef(null)
   const panel = useRef(null)
   const list = useRef(null)
-  const entriesRef = useRef(entries)
+  const scrollerRef = useRef(null)
+  const entriesRef = useRef([])
   const rowIndexRef = useRef(new Map())
-  const initialFocusDone = useRef(false)
+  const initialPositioned = useRef(false)
+  const listInteracted = useRef(false)
+  const programmaticScrollTop = useRef(null)
   const focusAfterRender = useRef(false)
-  const sessions = sessionIdsFor(roster, sessionId)
-  const sessionsKey = JSON.stringify(sessions)
   const label = t('Jump to a message')
   const activeFocusIndex = focusedIndex >= 0 && focusedIndex < entries.length
     ? focusedIndex
@@ -170,41 +203,12 @@ export function MessageNavigator({ sessionId, roster }) {
   const windowed = virtualMessageWindow(entries.length, listScrollTop, listHeight, rowHeight)
   const visibleEntries = entries.slice(windowed.start, windowed.end)
 
-  const rootOf = () => trigger.current?.closest?.('[data-bt-center]') ?? (typeof document === 'undefined' ? null : document)
-  const scrollerOf = root => (root?.matches?.('[data-bt-scroll]') ? root : root?.querySelector?.('[data-bt-scroll]'))
-  const place = () => {
-    const node = trigger.current
-    if (!node || typeof window === 'undefined') return
-    const rect = node.getBoundingClientRect()
-    const viewport = window.visualViewport
-    setPosition(messageNavigatorPosition(
-      rect,
-      viewport?.width ?? window.innerWidth,
-      viewport?.height ?? window.innerHeight,
-    ))
-  }
-  const close = (restoreFocus = false) => {
-    setOpen(false)
-    if (restoreFocus) trigger.current?.focus?.()
-  }
+  useEscape(() => setExpanded(false), expanded, { priority: ESCAPE_PRIORITY.MENU })
 
-  useEscape(() => close(true), open, { priority: ESCAPE_PRIORITY.MENU })
-
+  // The frame-wide overlay owns one rail, regardless of how many per-Session headers
+  // the host renders. Rebind only when a message-bearing scroller is added or replaced.
   useEffect(() => {
-    if (!open || typeof document === 'undefined') return undefined
-    const root = rootOf()
-    const scroller = scrollerOf(root)
-    if (!scroller) {
-      const timer = window.setTimeout(() => {
-        entriesRef.current = []
-        rowIndexRef.current = new Map()
-        setEntries([])
-        setCurrent(-1)
-        setScanning(false)
-        place()
-      }, 0)
-      return () => window.clearTimeout(timer)
-    }
+    if (typeof document === 'undefined' || !document.body) return undefined
     const requestFrame = callback => (typeof window.requestAnimationFrame === 'function'
       ? window.requestAnimationFrame(callback)
       : window.setTimeout(callback, 0))
@@ -212,6 +216,56 @@ export function MessageNavigator({ sessionId, roster }) {
       if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(id)
       else window.clearTimeout(id)
     }
+    let frame = null
+    const syncScroller = () => {
+      frame = null
+      const next = activeMessageScroller(document)
+      scrollerRef.current = next
+      setScroller(previous => previous === next ? previous : next)
+    }
+    const scheduleSync = () => {
+      if (frame !== null) return
+      frame = requestFrame(syncScroller)
+    }
+    syncScroller()
+    let observer
+    if (typeof MutationObserver === 'function') {
+      observer = new MutationObserver(records => {
+        const changed = records.some(record => {
+          if (record.type !== 'attributes') return [...record.addedNodes, ...record.removedNodes].some(subtreeHasScroller)
+          if (record.attributeName !== 'class') return true
+          const target = record.target
+          const active = scrollerRef.current
+          return target === active || Boolean(active && target.contains?.(active))
+            || target.matches?.('[data-bt-center], [data-bt-scroll]') || target.querySelector?.(SCROLLER_SELECTOR)
+        })
+        if (changed) scheduleSync()
+      })
+      observer.observe(document.body, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['data-bt-scroll', 'data-bt-center', 'hidden', 'aria-hidden', 'class'],
+      })
+    }
+    window.addEventListener('resize', scheduleSync)
+    window.visualViewport?.addEventListener('resize', scheduleSync)
+    return () => {
+      if (frame !== null) cancelFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', scheduleSync)
+      window.visualViewport?.removeEventListener('resize', scheduleSync)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!scroller || typeof document === 'undefined') return undefined
+    const requestFrame = callback => (typeof window.requestAnimationFrame === 'function'
+      ? window.requestAnimationFrame(callback)
+      : window.setTimeout(callback, 0))
+    const cancelFrame = id => {
+      if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(id)
+      else window.clearTimeout(id)
+    }
+    const root = scroller
     let scanFrame = null
     let refreshFrame = null
     let currentFrame = null
@@ -219,6 +273,15 @@ export function MessageNavigator({ sessionId, roster }) {
     let scanningNow = false
     let refreshPending = false
     let startScan
+    entriesRef.current = []
+    rowIndexRef.current = new Map()
+    initialPositioned.current = false
+    listInteracted.current = false
+    setEntries([])
+    setCurrent(-1)
+    setFocusedIndex(-1)
+    setListScrollTop(0)
+
     const scheduleRefresh = () => {
       if (scanningNow) {
         refreshPending = true
@@ -235,8 +298,7 @@ export function MessageNavigator({ sessionId, roster }) {
       const generation = scanGeneration
       if (scanFrame !== null) cancelFrame(scanFrame)
       scanFrame = null
-      const rows = scroller.querySelectorAll?.(MESSAGE_SELECTOR) ?? []
-      const allowed = sessions.length > 0 ? new Set(sessions) : null
+      const rows = root.querySelectorAll?.(MESSAGE_SELECTOR) ?? []
       const occurrences = new Map()
       const built = []
       const nextRowIndex = new Map()
@@ -251,6 +313,7 @@ export function MessageNavigator({ sessionId, roster }) {
         setCurrent(-1)
         setFocusedIndex(-1)
         setListScrollTop(0)
+        initialPositioned.current = false
       }
       const process = () => {
         if (generation !== scanGeneration) return
@@ -261,7 +324,7 @@ export function MessageNavigator({ sessionId, roster }) {
           const row = rows[cursor]
           cursor += 1
           processed += 1
-          const entry = entryOf(row, allowed, occurrences)
+          const entry = entryOf(row, null, occurrences)
           if (!entry) continue
           const index = built.length
           built.push(entry)
@@ -284,7 +347,7 @@ export function MessageNavigator({ sessionId, roster }) {
         entriesRef.current = snapshot
         rowIndexRef.current = nextRowIndex
         setEntries(snapshot)
-        const nextCurrent = currentMessageIndex(snapshot, scroller)
+        const nextCurrent = currentMessageIndex(snapshot, root)
         setCurrent(nextCurrent)
         setFocusedIndex(previous => previous >= 0 && previous < snapshot.length
           ? previous
@@ -341,25 +404,15 @@ export function MessageNavigator({ sessionId, roster }) {
       if (currentFrame !== null) return
       currentFrame = requestFrame(() => {
         currentFrame = null
-        setCurrent(currentMessageIndex(entriesRef.current, scroller))
+        setCurrent(currentMessageIndex(entriesRef.current, root))
       })
     }
-    const updatePlace = () => place()
-    const onOutside = event => {
-      if (trigger.current?.contains?.(event.target) || panel.current?.contains?.(event.target)) return
-      close()
-    }
     startScan(true)
-    updatePlace()
-    scroller.addEventListener('scroll', scheduleCurrent, { passive: true })
-    window.addEventListener('resize', updatePlace)
-    window.visualViewport?.addEventListener('resize', updatePlace)
-    document.addEventListener('scroll', updatePlace, true)
-    window.addEventListener('pointerdown', onOutside, true)
+    root.addEventListener('scroll', scheduleCurrent, { passive: true })
     let observer
     if (typeof MutationObserver === 'function') {
       observer = new MutationObserver(onMutations)
-      observer.observe(scroller, {
+      observer.observe(root, {
         subtree: true, childList: true, characterData: true, attributes: true,
         attributeFilter: ['data-bt-message-session', 'data-bt-message-turn', 'data-bt-message-role', 'data-bt-message-id', 'data-bt-message-ids'],
       })
@@ -369,46 +422,86 @@ export function MessageNavigator({ sessionId, roster }) {
       if (scanFrame !== null) cancelFrame(scanFrame)
       if (refreshFrame !== null) cancelFrame(refreshFrame)
       if (currentFrame !== null) cancelFrame(currentFrame)
-      scroller.removeEventListener('scroll', scheduleCurrent)
-      window.removeEventListener('resize', updatePlace)
-      window.visualViewport?.removeEventListener('resize', updatePlace)
-      document.removeEventListener('scroll', updatePlace, true)
-      window.removeEventListener('pointerdown', onOutside, true)
+      root.removeEventListener('scroll', scheduleCurrent)
       observer?.disconnect()
     }
-  }, [open, sessionId, sessionsKey])
+  }, [scroller])
+
+  useEffect(() => {
+    if (!scroller || typeof window === 'undefined') return undefined
+    const update = event => {
+      const target = event?.target
+      if (target === scroller) return
+      if (target && target !== window && target !== document && target !== document.documentElement && target !== document.body
+        && !target.contains?.(scroller)) return
+      const viewport = window.visualViewport
+      setPosition(messageNavigatorPosition(
+        scroller.getBoundingClientRect(),
+        viewport?.width ?? window.innerWidth,
+        viewport?.height ?? window.innerHeight,
+        entries.length,
+      ))
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.visualViewport?.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    document.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.visualViewport?.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+      document.removeEventListener('scroll', update, true)
+    }
+  }, [scroller, entries.length])
 
   useLayoutEffect(() => {
-    if (!open) return
+    if (!scroller || entries.length === 0) return
     const listNode = list.current
-    if (!listNode) {
-      if (!scanning && entries.length === 0 && !initialFocusDone.current) {
-        panel.current?.focus?.({ preventScroll: true })
-        initialFocusDone.current = true
-      }
-      return
-    }
+    if (!listNode) return
     const measuredHeight = listNode.clientHeight
     if (measuredHeight > 0 && measuredHeight !== listHeight) setListHeight(measuredHeight)
     const firstRow = listNode.querySelector?.('.bt-message-nav-row')
     const measuredRowHeight = firstRow?.getBoundingClientRect?.().height ?? 0
     if (measuredRowHeight > 0 && measuredRowHeight !== rowHeight) setRowHeight(measuredRowHeight)
-    if (scanning || entries.length === 0 || (initialFocusDone.current && !focusAfterRender.current)) return
-    const targetIndex = activeFocusIndex >= 0 ? activeFocusIndex : 0
-    const targetTop = targetIndex * (measuredRowHeight || rowHeight)
-    const targetBottom = targetTop + (measuredRowHeight || rowHeight)
-    const needsScroll = targetTop < listNode.scrollTop || targetBottom > listNode.scrollTop + listNode.clientHeight
-    if (needsScroll) {
-      listNode.scrollTop = Math.max(0, Math.min(targetTop, listNode.scrollHeight - listNode.clientHeight))
-      setListScrollTop(listNode.scrollTop)
+    if (scanning) return
+    if (!initialPositioned.current) {
+      const height = measuredHeight || listHeight
+      const itemHeight = measuredRowHeight || rowHeight
+      const visible = Math.max(1, Math.ceil(height / itemHeight))
+      const targetIndex = activeFocusIndex >= 0 ? activeFocusIndex : 0
+      const start = Math.max(0, targetIndex - Math.floor(visible / 2))
+      const targetTop = start * itemHeight
+      if (targetTop !== listNode.scrollTop) {
+        listNode.scrollTop = targetTop
+        programmaticScrollTop.current = listNode.scrollTop
+        setListScrollTop(listNode.scrollTop)
+      }
+      initialPositioned.current = true
     }
-    const targetRow = listNode.querySelector?.(`[data-message-index="${targetIndex}"]`)
-    if (targetRow && (!initialFocusDone.current || focusAfterRender.current)) {
+    if (!listInteracted.current && current >= 0) {
+      const visibleWindow = virtualMessageWindow(entries.length, listNode.scrollTop, measuredHeight || listHeight, measuredRowHeight || rowHeight)
+      if (current < visibleWindow.start || current >= visibleWindow.end) {
+        const height = measuredHeight || listHeight
+        const itemHeight = measuredRowHeight || rowHeight
+        const visible = Math.max(1, Math.ceil(height / itemHeight))
+        const start = Math.max(0, current - Math.floor(visible / 2))
+        const targetTop = start * itemHeight
+        if (targetTop !== listNode.scrollTop) {
+          listNode.scrollTop = targetTop
+          programmaticScrollTop.current = listNode.scrollTop
+          setListScrollTop(listNode.scrollTop)
+        }
+        setFocusedIndex(current)
+      }
+    }
+    if (!focusAfterRender.current) return
+    const targetRow = listNode.querySelector?.(`[data-message-index="${focusedIndex}"]`)
+    if (targetRow) {
       targetRow.focus?.({ preventScroll: true })
-      initialFocusDone.current = true
       focusAfterRender.current = false
     }
-  }, [open, scanning, entries.length, current, focusedIndex, activeFocusIndex, listHeight, listScrollTop, rowHeight, position])
+  }, [scroller, scanning, entries.length, current, focusedIndex, activeFocusIndex, listHeight, listScrollTop, rowHeight])
 
   const focusEntryAt = index => {
     const entry = entries[index]
@@ -422,7 +515,10 @@ export function MessageNavigator({ sessionId, roster }) {
     let nextTop = node.scrollTop
     if (top < nextTop) nextTop = top
     else if (bottom > nextTop + node.clientHeight) nextTop = bottom - node.clientHeight
-    if (nextTop !== node.scrollTop) node.scrollTop = nextTop
+    if (nextTop !== node.scrollTop) {
+      node.scrollTop = nextTop
+      programmaticScrollTop.current = node.scrollTop
+    }
     setListScrollTop(node.scrollTop)
     const row = node.querySelector?.(`[data-message-index="${index}"]`)
     if (row) {
@@ -443,72 +539,72 @@ export function MessageNavigator({ sessionId, roster }) {
   }
 
   const jump = entry => {
-    close(true)
     if (entry?.row?.isConnected !== false) highlightMessage(entry.row, undefined, { block: 'start' })
+    listInteracted.current = false
+    setExpanded(false)
   }
 
-  return h(Fragment, null,
-    h('button', {
-      ref: trigger, type: 'button', className: 'bt-icon-btn bt-head-search bt-message-nav-trigger',
-      'aria-label': label, title: label, 'aria-haspopup': 'dialog', 'aria-expanded': open,
-      onClick: () => {
-        if (open) close()
-        else {
-          initialFocusDone.current = false
-          focusAfterRender.current = false
-          entriesRef.current = []
-          rowIndexRef.current = new Map()
-          setEntries([])
-          setCurrent(-1)
-          setFocusedIndex(-1)
-          setListScrollTop(0)
-          setScanning(true)
-          place()
-          setOpen(true)
-        }
-      },
-    }, h(TextIcon)),
-    open && typeof document !== 'undefined' ? createPortal(h('div', {
-      ref: panel, className: 'bt-menu bt-message-nav', role: 'dialog', tabIndex: -1,
-      'aria-label': label, 'aria-busy': scanning || undefined,
-      style: position ?? undefined, onKeyDown: moveFocus,
+  if (!scroller || !position || entries.length === 0 || typeof document === 'undefined') return null
+  return createPortal(h('div', {
+    ref: panel, className: 'bt-menu bt-message-nav-rail', role: 'region',
+    'aria-label': label, 'aria-busy': scanning || undefined,
+    'data-expanded': expanded ? 'true' : undefined,
+    style: { ...position, width: expanded ? position.width : RAIL_WIDTH },
+    onMouseEnter: () => setExpanded(true),
+    onMouseLeave: () => {
+      if (!panel.current?.contains?.(panel.current.ownerDocument?.activeElement)) setExpanded(false)
     },
-    entries.length === 0
-      ? h('div', { className: 'bt-message-nav-empty', role: 'status' }, scanning ? t('Loading…') : t('No messages are currently loaded.'))
-      : h('div', {
-        ref: list, className: 'bt-message-nav-list', role: 'list', 'aria-label': label,
-        onPointerDown: () => { initialFocusDone.current = true },
-        onWheel: () => { initialFocusDone.current = true },
-        onScroll: event => {
-          const node = event.currentTarget
-          const scrollTop = node.scrollTop
-          setListScrollTop(scrollTop)
-          const nextWindow = virtualMessageWindow(entries.length, scrollTop, listHeight, rowHeight)
-          if (focusedIndex >= 0 && (focusedIndex < nextWindow.start || focusedIndex >= nextWindow.end)
-            && node.contains(node.ownerDocument?.activeElement)) {
-            const nextIndex = Math.min(entries.length - 1, Math.max(nextWindow.start, Math.floor((scrollTop + listHeight / 2) / rowHeight)))
-            setFocusedIndex(nextIndex)
-            focusAfterRender.current = true
-          }
-          initialFocusDone.current = true
-        },
-      },
-      windowed.top > 0 ? h('div', { className: 'bt-message-nav-spacer', 'aria-hidden': true, style: { height: `${windowed.top}px` } }) : null,
-      visibleEntries.map((entry, localIndex) => {
-        const index = windowed.start + localIndex
-        return h('div', {
-          key: entry.key, className: 'bt-message-nav-item', role: 'listitem',
-          'aria-posinset': index + 1, 'aria-setsize': entries.length,
-        }, h('button', {
-          type: 'button', className: 'bt-message-nav-row', 'data-message-index': index,
-          tabIndex: index === activeFocusIndex ? 0 : -1,
-          'aria-current': index === current ? 'location' : undefined,
-          'aria-label': entry.text, title: entry.text,
-          onFocus: () => setFocusedIndex(index),
-          onClick: () => jump(entry),
-        },
-        h('span', { className: 'bt-message-nav-text' }, entry.text),
-        h('span', { className: 'bt-message-nav-mark', 'aria-hidden': true })))
-      }),
-      windowed.bottom > 0 ? h('div', { className: 'bt-message-nav-spacer', 'aria-hidden': true, style: { height: `${windowed.bottom}px` } }) : null)), document.body) : null)
+    onFocus: () => { listInteracted.current = true; setExpanded(true) },
+    onBlur: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false)
+    },
+    onKeyDown: moveFocus,
+  }, h('div', {
+    ref: list, className: 'bt-message-nav-list', role: 'list', 'aria-label': label,
+    onPointerDown: () => { initialPositioned.current = true },
+    onWheel: () => { initialPositioned.current = true },
+    onScroll: event => {
+      const node = event.currentTarget
+      const scrollTop = node.scrollTop
+      if (programmaticScrollTop.current === scrollTop) programmaticScrollTop.current = null
+      else {
+        programmaticScrollTop.current = null
+        listInteracted.current = true
+      }
+      setListScrollTop(scrollTop)
+      initialPositioned.current = true
+      const nextWindow = virtualMessageWindow(entries.length, scrollTop, listHeight, rowHeight)
+      if (focusedIndex >= 0 && (focusedIndex < nextWindow.start || focusedIndex >= nextWindow.end)
+        && node.contains(node.ownerDocument?.activeElement)) {
+        const nextIndex = Math.min(entries.length - 1, Math.max(nextWindow.start, Math.floor((scrollTop + listHeight / 2) / rowHeight)))
+        setFocusedIndex(nextIndex)
+        focusAfterRender.current = true
+      }
+    },
+  },
+  windowed.top > 0 ? h('div', { className: 'bt-message-nav-spacer', 'aria-hidden': true, style: { height: `${windowed.top}px` } }) : null,
+  visibleEntries.map((entry, localIndex) => {
+    const index = windowed.start + localIndex
+    return h('div', {
+      key: entry.key, className: 'bt-message-nav-item', role: 'listitem',
+      'aria-posinset': index + 1, 'aria-setsize': entries.length,
+    }, h('button', {
+      type: 'button', className: 'bt-message-nav-row', 'data-message-index': index,
+      tabIndex: index === activeFocusIndex ? 0 : -1,
+      'aria-current': index === current ? 'location' : undefined,
+      'aria-label': entry.text,
+      onFocus: () => setFocusedIndex(index),
+      onClick: () => jump(entry),
+    },
+    h('span', { className: 'bt-message-nav-text' }, entry.text),
+    h('span', { className: 'bt-message-nav-mark', 'aria-hidden': true })))
+  }),
+  windowed.bottom > 0 ? h('div', { className: 'bt-message-nav-spacer', 'aria-hidden': true, style: { height: `${windowed.bottom}px` } }) : null)), document.body)
+}
+
+export function installMessageNavigator(slots) {
+  return slots.inject('shell.overlay', () => slots.register(
+    { name: 'shell.overlay', id: 'message-navigator', order: 45 },
+    MessageNavigator,
+  ))
 }

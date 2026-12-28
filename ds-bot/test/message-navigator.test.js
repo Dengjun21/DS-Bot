@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentMessageIndex, messageEntriesOf, messageNavigatorPosition, virtualMessageWindow } from '../src/client/message-navigator.js'
+import { activeMessageScroller, currentMessageIndex, installMessageNavigator, messageEntriesOf, messageNavigatorPosition, virtualMessageWindow } from '../src/client/message-navigator.js'
 
 function row({ session = 'active', role = 'prompt', turn = 1, id, text = 'A message', connected, bubbles } = {}) {
   const attrs = {
@@ -90,10 +90,53 @@ test('the navigator virtualizes long lists with a small overscanned window', () 
   })
 })
 
-test('the popup stays within the viewport and flips above a trigger near the bottom edge', () => {
-  const position = messageNavigatorPosition({ top: 290, bottom: 312, right: 390 }, 400, 320)
-  assert.deepEqual(position, { top: 96, left: 70, width: 320 })
+test('the right-side rail stays in the viewport and centers short lists on the transcript', () => {
+  const full = messageNavigatorPosition({ top: 290, bottom: 312, right: 390 }, 400, 320)
+  assert.deepEqual(full, { top: 124, right: 18, width: 320 })
 
   const narrow = messageNavigatorPosition({ top: 8, bottom: 32, right: 310 }, 320, 800)
-  assert.deepEqual(narrow, { top: 40, left: 10, width: 300 })
+  assert.deepEqual(narrow, { top: 10, right: 10, width: 300 })
+
+  const short = messageNavigatorPosition({ top: 0, bottom: 600, right: 1024 }, 1024, 768, 3)
+  assert.deepEqual(short, { top: 241, right: 10, width: 320 })
+})
+
+test('the active message scroller is chosen from the largest visible conversation center', () => {
+  const createNode = ({ center = false, scroller = false, area = 1, children = [], messages = false, hidden = false } = {}) => ({
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible' }) } },
+    getBoundingClientRect: () => ({ width: area, height: 1 }),
+    matches: selector => (selector === '[data-bt-center]' && center)
+      || (selector === '[data-bt-scroll]' && scroller)
+      || (selector === '[data-bt-message-session]' && messages),
+    querySelectorAll: selector => selector === '[data-bt-center]' || selector === '[data-bt-scroll]' ? children : [],
+    querySelector: selector => selector === '[data-bt-message-session]' && messages ? {} : null,
+    closest: () => hidden ? {} : null,
+  })
+  const smallScroll = createNode({ scroller: true, area: 200, messages: true })
+  const smallCenter = createNode({ center: true, area: 200, children: [smallScroll] })
+  const activeScroll = createNode({ scroller: true, area: 900, messages: true })
+  const activeCenter = createNode({ center: true, area: 900, children: [activeScroll] })
+  const hiddenCenter = createNode({ center: true, area: 1200, hidden: true, children: [createNode({ scroller: true, area: 1200, messages: true })] })
+  const root = { querySelectorAll: selector => selector === '[data-bt-center]' ? [smallCenter, activeCenter, hiddenCenter] : [] }
+
+  assert.equal(activeMessageScroller(root), activeScroll)
+})
+
+test('the single navigator is registered as an additive shell overlay', () => {
+  const calls = []
+  let removed = false
+  const slots = {
+    inject(name, install) { calls.push(['inject', name]); return install() },
+    register(options, component) {
+      calls.push(['register', options, component])
+      return () => { removed = true }
+    },
+  }
+  const dispose = installMessageNavigator(slots)
+  assert.equal(calls[0][0], 'inject')
+  assert.equal(calls[0][1], 'shell.overlay')
+  assert.deepEqual(calls[1][1], { name: 'shell.overlay', id: 'message-navigator', order: 45 })
+  assert.equal(calls[1][2].name, 'MessageNavigator')
+  dispose()
+  assert.equal(removed, true)
 })
