@@ -34,6 +34,8 @@ export const ES = {
   'Upload failed': 'Error al subir',
   'Retry upload': 'Reintentar subida',
   'Could not copy the message': 'No se pudo copiar el mensaje',
+  'Jump to a message': 'Ir a un mensaje',
+  'No messages are currently loaded.': 'No hay mensajes cargados actualmente.',
   'Reconnecting…': 'Reconectando…',
   'Reconnect': 'Reconectar',
   'Waiting to confirm…': 'Esperando confirmación…',

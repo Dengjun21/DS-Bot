@@ -1306,6 +1306,18 @@ body[data-ds-dark-theme] .bt-menu{background:color-mix(in srgb,var(--bt-card) 96
 .bt-palette-empty-hint{font-size:13px;line-height:16px;color:var(--bt-ink-3)}
 .bt-head-search{flex:none;margin-left:2px;pointer-events:auto}
 .bt-head-search svg{width:16px;height:16px}
+.bt-menu.bt-message-nav{z-index:65;width:min(320px,calc(100vw - 20px));min-width:0;max-height:min(390px,58vh);max-height:min(390px,58dvh);overflow:hidden;padding:4px;gap:0}
+.bt-message-nav-list{display:block;--bt-message-nav-row-height:32px;max-height:min(380px,calc(58vh - 10px));max-height:min(380px,calc(58dvh - 10px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.bt-message-nav-spacer{width:100%;pointer-events:none}
+.bt-message-nav-item{height:var(--bt-message-nav-row-height);width:100%;box-sizing:border-box}
+.bt-menu button.bt-message-nav-row{display:flex;flex:none;height:var(--bt-message-nav-row-height);min-height:var(--bt-message-nav-row-height);gap:10px;justify-content:space-between;padding:6px 8px;border-radius:7px;box-sizing:border-box}
+.bt-message-nav-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;color:var(--bt-ink-2)}
+.bt-message-nav-mark{flex:none;width:10px;height:2px;border-radius:2px;background:var(--bt-ink-3);opacity:.28;transition:width .12s ease,opacity .12s ease,background-color .12s ease}
+.bt-message-nav-row:hover .bt-message-nav-mark{opacity:.55}
+.bt-message-nav-row[aria-current=location] .bt-message-nav-text{color:var(--bt-ink);font-weight:500}
+.bt-message-nav-row[aria-current=location] .bt-message-nav-mark{width:12px;background:var(--bt-ink);opacity:.8}
+.bt-message-nav-empty{padding:12px 10px;color:var(--bt-ink-3);font-size:13px;line-height:18px;text-align:center}
+@media (prefers-reduced-motion:reduce){.bt-message-nav-mark{transition:none}}
 .bt-gs-body{position:relative;flex:1;min-height:220px;max-height:min(420px,54vh);overflow-y:auto;padding:6px 8px;box-sizing:border-box}
 .bt-gs-row{display:flex;flex-direction:column;gap:3px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
 .bt-gs-row:hover,.bt-gs-row:focus-visible{background:var(--bt-hover)}
@@ -1816,6 +1828,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
   .bt-msg:has(>.bt-msg-line>.bt-tools[data-open]){margin-bottom:40px}
   .bt-tool{width:36px;height:36px}
   .bt-menu button,.bt-menu [role=menuitem],.bt-react-strip button{min-height:44px}
+  .bt-message-nav-list{--bt-message-nav-row-height:44px}
+  .bt-menu button.bt-message-nav-row{height:44px;min-height:44px}
   .bt-utools[data-open]{opacity:1;visibility:visible}
   .bt-utools button{width:44px;height:44px}
 }

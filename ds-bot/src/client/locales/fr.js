@@ -34,6 +34,8 @@ export const FR = {
   'Upload failed': 'Échec de l’envoi',
   'Retry upload': 'Réessayer l’envoi',
   'Could not copy the message': 'Impossible de copier le message',
+  'Jump to a message': 'Accéder à un message',
+  'No messages are currently loaded.': 'Aucun message n’est chargé pour le moment.',
   'Reconnecting…': 'Reconnexion…',
   'Reconnect': 'Reconnecter',
   'Waiting to confirm…': 'En attente de confirmation…',

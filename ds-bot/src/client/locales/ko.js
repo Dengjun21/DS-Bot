@@ -34,6 +34,8 @@ export const KO = {
   'Upload failed': '업로드 실패',
   'Retry upload': '다시 업로드',
   'Could not copy the message': '메시지를 복사할 수 없습니다',
+  'Jump to a message': '메시지로 이동',
+  'No messages are currently loaded.': '현재 불러온 메시지가 없습니다.',
   'Reconnecting…': '다시 연결하는 중…',
   'Reconnect': '다시 연결',
   'Waiting to confirm…': '확인 대기 중…',
