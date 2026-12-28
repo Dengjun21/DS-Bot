@@ -55,6 +55,16 @@ const clientModules = await (async () => {
 })()
 const { createClientModuleSystem, parseBootManifest } = clientModules
 
+test('the message navigator has a ten-marker scroll window and a bounded right rail', () => {
+  const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  assert.match(css, /\.bt-message-nav-rail\{position:fixed;display:block;[^}]*max-width:calc\(100vw - 20px\)/)
+  assert.match(css, /\.bt-message-nav-rail\[data-expanded=true\]\{[^}]*border-radius:20px;[^}]*background:var\(--bt-card\)/)
+  assert.match(css, /\.bt-message-nav-list\{[^}]*display:flex;flex-direction:column;[^}]*max-height:min\(360px,[^}]*overflow-y:auto;overflow-x:hidden/)
+  assert.match(css, /\.bt-message-nav-item\{display:block;flex:none;height:var\(--bt-message-nav-row-height\);width:100%/)
+  assert.match(css, /\.bt-message-nav-rail:not\(\[data-expanded=true\]\) \.bt-message-nav-text\{display:none\}/)
+  assert.match(css, /\.bt-message-nav-row\[aria-current=location\] \.bt-message-nav-mark\{width:12px;background:var\(--bt-ink\)/)
+})
+
 test('message bodies skip offscreen content without containing overflowing tools', () => {
   const { window, module } = bench([])
   const style = window.document.createElement('style')

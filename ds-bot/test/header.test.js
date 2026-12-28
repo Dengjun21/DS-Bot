@@ -91,7 +91,7 @@ test('a missing View or navigation face keeps the ordinary Bot header', () => {
   assert.equal(header({}).children[0].props['aria-label'], 'View conversation details')
 })
 
-test('the message navigator is available in chat and hidden in another Conversation View', () => {
+test('the message navigator is not duplicated in per-session headers', () => {
   const findNavigator = root => {
     const found = []
     const visit = node => {
@@ -102,7 +102,7 @@ test('the message navigator is available in chat and hidden in another Conversat
     visit(root)
     return found
   }
-  assert.equal(findNavigator(header({})).length, 1)
+  assert.equal(findNavigator(header({})).length, 0)
 
   const away = header({}, {
     useStore: hook({ view: 'trajectory' }),

@@ -48,20 +48,43 @@ const flushFrame = async () => {
   await React.act(async () => callback(Date.now()))
 }
 
-test('the open navigator scans across frames and renders only its virtual window', async t => {
+test('the single rail scans only the active transcript and each marker jumps independently', async t => {
   const total = 1000
   let inspected = 0
+  let transcriptOffset = 0
+  const jumps = []
   const shell = document.createElement('div')
   shell.setAttribute('data-bt-center', '')
+  shell.getBoundingClientRect = () => ({ top: 0, bottom: 768, left: 0, right: 1024, width: 1024, height: 768 })
   const scroller = document.createElement('div')
   scroller.setAttribute('data-bt-scroll', '')
-  scroller.getBoundingClientRect = () => ({ top: 0, height: 600, bottom: 600 })
+  scroller.getBoundingClientRect = () => ({ top: 0, bottom: 600, left: 0, right: 1024, width: 1024, height: 600 })
+  let hiddenTranscriptInspected = 0
+  const hiddenShell = document.createElement('div')
+  hiddenShell.setAttribute('data-bt-center', '')
+  hiddenShell.setAttribute('aria-hidden', 'true')
+  hiddenShell.getBoundingClientRect = () => ({ top: 0, bottom: 1200, left: 0, right: 1600, width: 1600, height: 1200 })
+  const hiddenScroller = document.createElement('div')
+  hiddenScroller.setAttribute('data-bt-scroll', '')
+  hiddenScroller.getBoundingClientRect = () => ({ top: 0, bottom: 1200, left: 0, right: 1600, width: 1600, height: 1200 })
+  const hiddenMessage = document.createElement('div')
+  hiddenMessage.setAttribute('data-bt-message-session', 'inactive')
+  hiddenMessage.setAttribute('data-bt-message-role', 'prompt')
+  hiddenMessage.textContent = 'Hidden conversation message'
+  const hiddenQuerySelectorAll = hiddenMessage.querySelectorAll.bind(hiddenMessage)
+  hiddenMessage.querySelectorAll = selector => {
+    if (selector === '.bt-ububble, .bt-bubble') hiddenTranscriptInspected += 1
+    return hiddenQuerySelectorAll(selector)
+  }
+  hiddenScroller.append(hiddenMessage)
+  hiddenShell.append(hiddenScroller)
   for (let index = 0; index < total; index += 1) {
     const message = document.createElement('div')
     message.setAttribute('data-bt-message-session', 'active')
     message.setAttribute('data-bt-message-role', 'prompt')
     message.setAttribute('data-bt-message-turn', String(index))
-    message.getBoundingClientRect = () => ({ top: index * 20, bottom: index * 20 + 20, height: 20 })
+    message.getBoundingClientRect = () => ({ top: index * 20 - transcriptOffset, bottom: index * 20 + 20 - transcriptOffset, height: 20 })
+    message.scrollIntoView = options => jumps.push({ index, options })
     const bubble = document.createElement('div')
     bubble.className = 'bt-ububble'
     bubble.textContent = `Message ${index}`
@@ -75,10 +98,11 @@ test('the open navigator scans across frames and renders only its virtual window
   }
   const mount = document.createElement('div')
   shell.append(scroller, mount)
-  document.body.append(shell)
+  document.body.append(shell, hiddenShell)
   t.after(async () => {
     await React.act(async () => root.unmount())
     shell.remove()
+    hiddenShell.remove()
     dom.window.close()
     for (const [name, descriptor] of oldGlobals) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor)
@@ -87,11 +111,7 @@ test('the open navigator scans across frames and renders only its virtual window
   })
 
   const root = createRoot(mount)
-  await React.act(async () => root.render(React.createElement(MessageNavigator, { sessionId: 'active' })))
-  const trigger = document.querySelector('.bt-message-nav-trigger')
-  assert.ok(trigger)
-  await React.act(async () => trigger.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
-
+  await React.act(async () => root.render(React.createElement(MessageNavigator)))
   assert.ok(inspected > 0 && inspected <= 120, `first frame scanned ${inspected} transcript rows`)
   const afterFirstFrame = inspected
   await flushFrame()
@@ -104,27 +124,73 @@ test('the open navigator scans across frames and renders only its virtual window
     framesRun += 1
   }
   assert.equal(inspected, total)
+  assert.equal(hiddenTranscriptInspected, 0, 'the navigator never scans a hidden conversation center')
   assert.ok(framesRun > 1, 'large transcripts span multiple animation frames')
 
+  const rail = document.querySelector('.bt-message-nav-rail')
+  assert.ok(rail)
+  assert.equal(document.querySelectorAll('.bt-message-nav-rail').length, 1, 'only one rail is mounted for the active transcript')
+  assert.equal(document.querySelector('.bt-message-nav-trigger'), null, 'the rail replaces per-session header triggers')
+  assert.equal(rail.style.right, '10px', 'the rail sits against the transcript’s right edge')
+  assert.equal(rail.style.position, 'fixed')
+  assert.equal(rail.style.width, '20px', 'the idle state is a narrow marker rail')
+  assert.equal(rail.classList.contains('bt-menu'), false, 'the rail is isolated from generic menu sizing')
+
   let rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 17, 'only the visible rows and five-row overscan on each side are mounted')
+  assert.equal(rows.length, 16, 'the ten-row viewport mounts only its visible rows plus the virtualized overscan')
   assert.equal(rows[0].getAttribute('data-message-index'), '0')
   assert.equal(rows[0].parentElement.getAttribute('aria-setsize'), String(total))
   assert.equal(rows[6].getAttribute('aria-current'), 'location')
+  assert.equal(rows[2].querySelector('.bt-message-nav-mark').getAttribute('aria-hidden'), 'true')
 
   const list = document.querySelector('.bt-message-nav-list')
-  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 380 })
-  Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => total * 32 })
+  assert.equal(list.style.height, '360px', 'the rail caps its viewport at ten 36px rows')
+  assert.equal(list.style.overflowY, 'auto', 'older markers remain reachable by scrolling')
+  assert.equal(list.style.overflowX, 'hidden', 'markers cannot widen the rail horizontally')
+  assert.equal(list.style.flexDirection, 'column', 'message markers stay in a vertical list')
+  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 360 })
+  Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => total * 36 })
+  transcriptOffset = 14000
+  await React.act(async () => scroller.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
+  await flushFrame()
+  assert.equal(document.querySelector('.bt-message-nav-row[aria-current="location"]')?.getAttribute('data-message-index'), '706')
+  assert.ok(list.scrollTop > 20000, 'the rail follows the current transcript position')
+  transcriptOffset = 0
+  await React.act(async () => scroller.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
+  await flushFrame()
+  rows = [...document.querySelectorAll('.bt-message-nav-row')]
+  assert.equal(rows[6].getAttribute('aria-current'), 'location')
+
+  await React.act(async () => rail.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true, relatedTarget: null })))
+  assert.equal(rail.getAttribute('data-expanded'), 'true', 'hover expands the snippet panel')
+  await React.act(async () => rail.dispatchEvent(new dom.window.MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })))
+  assert.equal(rail.hasAttribute('data-expanded'), false, 'leaving the rail restores the marker-only state')
+
+  await React.act(async () => rows[2].focus())
+  assert.equal(rail.getAttribute('data-expanded'), 'true', 'keyboard focus expands the preview')
+  assert.equal(rail.style.width, '320px')
+  await React.act(async () => rows[2].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
+  assert.equal(jumps[0].index, 2)
+  assert.equal(jumps[0].options.block, 'start')
+  assert.equal(scroller.children[2].classList.contains('bt-message-jump'), true)
+
+  const secondMarker = document.querySelector('.bt-message-nav-row[data-message-index="12"]')
+  await React.act(async () => secondMarker.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
+  assert.equal(jumps[1].index, 12, 'a different marker keeps its own target')
+  assert.equal(scroller.children[12].classList.contains('bt-message-jump'), true)
+
   list.scrollTop = 5000
   await React.act(async () => list.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
   rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 22)
-  assert.equal(rows[0].getAttribute('data-message-index'), '151')
-  assert.equal(rows[0].parentElement.getAttribute('aria-posinset'), '152')
-  assert.equal(rows.at(-1).getAttribute('data-message-index'), '172')
-  assert.ok(list.contains(document.activeElement), 'scrolling keeps keyboard focus inside the virtualized list')
-  assert.equal(document.activeElement.getAttribute('data-message-index'), '162')
+  assert.equal(rows.length, 20)
+  assert.equal(rows[0].getAttribute('data-message-index'), '133')
+  assert.equal(rows[0].parentElement.getAttribute('aria-posinset'), '134')
+  assert.equal(rows.at(-1).getAttribute('data-message-index'), '152')
+  assert.ok(list.contains(document.activeElement), 'keyboard focus stays within the virtualized list while scrolling')
+  assert.equal(document.activeElement.getAttribute('data-message-index'), '143')
 
+  list.scrollTop = 5760
+  await React.act(async () => list.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
   const updatedBubble = scroller.children[160].querySelector('.bt-ububble')
   await React.act(async () => {
     updatedBubble.textContent = 'Updated transcript text'
