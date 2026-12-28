@@ -111,7 +111,13 @@ test('the single rail scans only the active transcript and each marker jumps ind
   })
 
   const root = createRoot(mount)
-  await React.act(async () => root.render(React.createElement(MessageNavigator)))
+  const openedRooms = []
+  const room = { id: 'room-active' }
+  await React.act(async () => root.render(React.createElement(MessageNavigator, {
+    useRoster: select => select({ roomsById: { active: room } }),
+    useSessions: select => select({ byId: { active: { id: 'active', retainedBy: { mainView: 1 } } } }),
+    actions: { openGroupSearch: id => openedRooms.push(id) },
+  })))
   assert.ok(inspected > 0 && inspected <= 120, `first frame scanned ${inspected} transcript rows`)
   const afterFirstFrame = inspected
   await flushFrame()
@@ -133,22 +139,27 @@ test('the single rail scans only the active transcript and each marker jumps ind
   assert.equal(document.querySelector('.bt-message-nav-trigger'), null, 'the rail replaces per-session header triggers')
   assert.equal(rail.style.right, '10px', 'the rail sits against the transcript’s right edge')
   assert.equal(rail.style.position, 'fixed')
-  assert.equal(rail.style.width, '20px', 'the idle state is a narrow marker rail')
+  assert.equal(rail.style.width, 'var(--bt-message-nav-collapsed-width, 20px)', 'the idle rail stays narrow on desktop and can be wider for touch')
   assert.equal(rail.classList.contains('bt-menu'), false, 'the rail is isolated from generic menu sizing')
+  const searchButton = rail.querySelector('.bt-message-nav-search')
+  assert.equal(rail.firstElementChild, searchButton, 'group search is the first rail item')
+  assert.equal(searchButton.getAttribute('aria-label'), 'Search this group')
+  await React.act(async () => searchButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
+  assert.deepEqual(openedRooms, ['room-active'], 'the rail search action opens search for the active group')
 
   let rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 16, 'the ten-row viewport mounts only its visible rows plus the virtualized overscan')
+  assert.equal(rows.length, 16, 'the nine-row viewport mounts the centered reading window plus its overscan')
   assert.equal(rows[0].getAttribute('data-message-index'), '0')
   assert.equal(rows[0].parentElement.getAttribute('aria-setsize'), String(total))
   assert.equal(rows[6].getAttribute('aria-current'), 'location')
   assert.equal(rows[2].querySelector('.bt-message-nav-mark').getAttribute('aria-hidden'), 'true')
 
   const list = document.querySelector('.bt-message-nav-list')
-  assert.equal(list.style.height, '360px', 'the rail caps its viewport at ten 36px rows')
+  assert.equal(list.style.height, '324px', 'the rail keeps nine 36px message rows below its search item')
   assert.equal(list.style.overflowY, 'auto', 'older markers remain reachable by scrolling')
   assert.equal(list.style.overflowX, 'hidden', 'markers cannot widen the rail horizontally')
   assert.equal(list.style.flexDirection, 'column', 'message markers stay in a vertical list')
-  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 360 })
+  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 324 })
   Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => total * 36 })
   transcriptOffset = 14000
   await React.act(async () => scroller.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
@@ -182,10 +193,10 @@ test('the single rail scans only the active transcript and each marker jumps ind
   list.scrollTop = 5000
   await React.act(async () => list.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
   rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 20)
+  assert.equal(rows.length, 19)
   assert.equal(rows[0].getAttribute('data-message-index'), '133')
   assert.equal(rows[0].parentElement.getAttribute('aria-posinset'), '134')
-  assert.equal(rows.at(-1).getAttribute('data-message-index'), '152')
+  assert.equal(rows.at(-1).getAttribute('data-message-index'), '151')
   assert.ok(list.contains(document.activeElement), 'keyboard focus stays within the virtualized list while scrolling')
   assert.equal(document.activeElement.getAttribute('data-message-index'), '143')
 
@@ -198,4 +209,15 @@ test('the single rail scans only the active transcript and each marker jumps ind
   })
   const updatedRow = document.querySelector('.bt-message-nav-row[data-message-index="160"]')
   assert.equal(updatedRow.querySelector('.bt-message-nav-text').textContent, 'Updated transcript text')
+
+  await React.act(async () => {
+    scroller.replaceChildren()
+    await new Promise(resolve => setTimeout(resolve, 0))
+  })
+  while (frames.size > 0) await flushFrame()
+  assert.equal(document.querySelectorAll('.bt-message-nav-row').length, 0)
+  const emptySearch = document.querySelector('.bt-message-nav-search')
+  assert.ok(emptySearch, 'group search remains available when the active chat has no loaded messages')
+  await React.act(async () => emptySearch.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
+  assert.deepEqual(openedRooms, ['room-active', 'room-active'])
 })

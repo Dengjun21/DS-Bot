@@ -99,6 +99,9 @@ test('the right-side rail stays in the viewport and centers short lists on the t
 
   const short = messageNavigatorPosition({ top: 0, bottom: 600, right: 1024 }, 1024, 768, 3)
   assert.deepEqual(short, { top: 241, right: 10, width: 320 })
+
+  const withSearch = messageNavigatorPosition({ top: 0, bottom: 600, right: 1024 }, 1024, 768, 3, 36, true)
+  assert.deepEqual(withSearch, { top: 223, right: 10, width: 320 }, 'the fixed search slot is included in panel placement')
 })
 
 test('the active message scroller is chosen from the largest visible conversation center', () => {
@@ -120,6 +123,11 @@ test('the active message scroller is chosen from the largest visible conversatio
   const root = { querySelectorAll: selector => selector === '[data-bt-center]' ? [smallCenter, activeCenter, hiddenCenter] : [] }
 
   assert.equal(activeMessageScroller(root), activeScroll)
+
+  const emptyScroll = createNode({ scroller: true, area: 900 })
+  const emptyCenter = createNode({ center: true, area: 900, children: [emptyScroll] })
+  const emptyRoot = { querySelectorAll: selector => selector === '[data-bt-center]' ? [emptyCenter] : [] }
+  assert.equal(activeMessageScroller(emptyRoot), emptyScroll, 'the visible chat scroller is retained for an empty group')
 })
 
 test('the single navigator is registered as an additive shell overlay', () => {
@@ -132,10 +140,11 @@ test('the single navigator is registered as an additive shell overlay', () => {
       return () => { removed = true }
     },
   }
-  const dispose = installMessageNavigator(slots)
+  const inject = () => ({ actions: {} })
+  const dispose = installMessageNavigator(slots, inject)
   assert.equal(calls[0][0], 'inject')
   assert.equal(calls[0][1], 'shell.overlay')
-  assert.deepEqual(calls[1][1], { name: 'shell.overlay', id: 'message-navigator', order: 45 })
+  assert.deepEqual(calls[1][1], { name: 'shell.overlay', id: 'message-navigator', order: 45, inject })
   assert.equal(calls[1][2].name, 'MessageNavigator')
   dispose()
   assert.equal(removed, true)

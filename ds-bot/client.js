@@ -37163,10 +37163,18 @@ body[data-ds-dark-theme] .bt-menu{background:color-mix(in srgb,var(--bt-card) 96
 .bt-palette-empty-hint{font-size:13px;line-height:16px;color:var(--bt-ink-3)}
 .bt-head-search{flex:none;margin-left:2px;pointer-events:auto}
 .bt-head-search svg{width:16px;height:16px}
-.bt-message-nav-rail{position:fixed;display:block;z-index:65;min-width:0;max-width:calc(100vw - 20px);max-height:min(370px,58vh);max-height:min(370px,58dvh);overflow:hidden;box-sizing:border-box;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform-origin:right center;animation:none;transition:width .14s ease,border-radius .14s ease,background-color .14s ease,box-shadow .14s ease}
+.bt-message-nav-rail{--bt-message-nav-collapsed-width:20px;--bt-message-nav-row-height:36px;position:fixed;display:block;z-index:65;min-width:0;max-width:calc(100vw - 20px);max-height:min(370px,58vh);max-height:min(370px,58dvh);overflow:hidden;box-sizing:border-box;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform-origin:right center;animation:none;transition:width .14s ease,border-radius .14s ease,background-color .14s ease,box-shadow .14s ease}
 .bt-message-nav-rail[data-expanded=true]{padding:4px;border:.5px solid var(--bt-line-2);border-radius:20px;background:var(--bt-card);box-shadow:var(--bt-glass-shadow)}
 body[data-ds-dark-theme] .bt-message-nav-rail[data-expanded=true]{background:color-mix(in srgb,var(--bt-card) 96%,var(--bt-ink) 4%)}
-.bt-message-nav-list{--bt-message-nav-row-height:36px;display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;width:100%;min-width:0;max-width:100%;max-height:min(360px,calc(58vh - 10px));max-height:min(360px,calc(58dvh - 10px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.bt-message-nav-search{display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;height:var(--bt-message-nav-row-height);min-height:var(--bt-message-nav-row-height);box-sizing:border-box;padding:0;border:0;border-radius:999px;background:none;color:var(--bt-ink-2);font:inherit;font-size:13px;line-height:18px;cursor:pointer;touch-action:manipulation}
+.bt-message-nav-rail[data-expanded=true] .bt-message-nav-search{justify-content:flex-start;padding:6px 8px;border-radius:8px}
+.bt-message-nav-rail[data-expanded=true] .bt-message-nav-search:hover{background:var(--bt-hover)}
+.bt-message-nav-search svg{flex:none;width:16px;height:16px}
+.bt-message-nav-search:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-message-nav-search-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-message-nav-rail:not([data-expanded=true]) .bt-message-nav-search-label{display:none}
+.bt-message-nav-list{--bt-message-nav-row-height:inherit;display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;width:100%;min-width:0;max-width:100%;max-height:min(324px,calc(58vh - 10px));max-height:min(324px,calc(58dvh - 10px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.bt-message-nav-rail[data-search=true] .bt-message-nav-list{max-height:min(324px,calc(58vh - 46px));max-height:min(324px,calc(58dvh - 46px))}
 .bt-message-nav-rail:not([data-expanded=true]) .bt-message-nav-list{scrollbar-width:none}
 .bt-message-nav-rail:not([data-expanded=true]) .bt-message-nav-list::-webkit-scrollbar{display:none}
 .bt-message-nav-spacer{flex:none;width:100%;pointer-events:none}
@@ -37182,7 +37190,7 @@ body[data-ds-dark-theme] .bt-message-nav-rail[data-expanded=true]{background:col
 .bt-message-nav-row[aria-current=location] .bt-message-nav-text{color:var(--bt-ink);font-weight:500}
 .bt-message-nav-row[aria-current=location] .bt-message-nav-mark{width:12px;background:var(--bt-ink);opacity:.8}
 .bt-message-nav-empty{padding:12px 10px;color:var(--bt-ink-3);font-size:13px;line-height:18px;text-align:center}
-@media (pointer:coarse){.bt-message-nav-rail{max-height:min(450px,58vh);max-height:min(450px,58dvh)}.bt-message-nav-list{--bt-message-nav-row-height:44px;max-height:min(440px,calc(58vh - 10px));max-height:min(440px,calc(58dvh - 10px))}.bt-message-nav-rail button.bt-message-nav-row{height:44px;min-height:44px}}
+@media (pointer:coarse){.bt-message-nav-rail{--bt-message-nav-collapsed-width:44px;--bt-message-nav-row-height:44px;max-height:min(450px,58vh);max-height:min(450px,58dvh)}.bt-message-nav-list{max-height:min(396px,calc(58vh - 10px));max-height:min(396px,calc(58dvh - 10px))}.bt-message-nav-rail[data-search=true] .bt-message-nav-list{max-height:min(396px,calc(58vh - 54px));max-height:min(396px,calc(58dvh - 54px))}.bt-message-nav-rail button.bt-message-nav-row{height:44px;min-height:44px}}
 @media (prefers-reduced-motion:reduce){.bt-message-nav-mark,.bt-message-nav-rail{transition:none}}
 .bt-gs-body{position:relative;flex:1;min-height:220px;max-height:min(420px,54vh);overflow-y:auto;padding:6px 8px;box-sizing:border-box}
 .bt-gs-row{display:flex;flex-direction:column;gap:3px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
@@ -37693,8 +37701,9 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
   .bt-msg:has(>.bt-msg-line>.bt-tools[data-open]){margin-bottom:40px}
   .bt-tool{width:36px;height:36px}
   .bt-menu button,.bt-menu [role=menuitem],.bt-react-strip button{min-height:44px}
-  .bt-message-nav-rail{max-height:min(450px,58vh);max-height:min(450px,58dvh)}
-  .bt-message-nav-list{--bt-message-nav-row-height:44px;max-height:min(440px,calc(58vh - 10px));max-height:min(440px,calc(58dvh - 10px))}
+  .bt-message-nav-rail{--bt-message-nav-collapsed-width:44px;--bt-message-nav-row-height:44px;max-height:min(450px,58vh);max-height:min(450px,58dvh)}
+  .bt-message-nav-list{--bt-message-nav-row-height:inherit;max-height:min(396px,calc(58vh - 10px));max-height:min(396px,calc(58dvh - 10px))}
+  .bt-message-nav-rail[data-search=true] .bt-message-nav-list{max-height:min(396px,calc(58vh - 54px));max-height:min(396px,calc(58dvh - 54px))}
   .bt-message-nav-rail button.bt-message-nav-row{height:44px;min-height:44px}
   .bt-utools[data-open]{opacity:1;visibility:visible}
   .bt-utools button{width:44px;height:44px}
@@ -53857,7 +53866,8 @@ function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
     { ref: tools, className: "bt-tools", "data-open": panel !== null || tapped || void 0 },
     react ? (0, import_react43.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("Add reaction"), title: t("Add reaction"), "aria-expanded": panel?.kind === "react", onClick: (event) => open("react", event) }, (0, import_react43.createElement)(SmileIcon)) : null,
     sessionId ? (0, import_react43.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("Reply"), title: t("Reply"), onClick: () => actions.quote(sessionId, text) }, (0, import_react43.createElement)(ReplyIcon)) : null,
-    (0, import_react43.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("More message actions"), title: t("More"), "aria-haspopup": "menu", "aria-expanded": panel?.kind === "more", onClick: (event) => open("more", event) }, copied ? (0, import_react43.createElement)(CheckIcon) : (0, import_react43.createElement)(DotsIcon)),
+    (0, import_react43.createElement)("button", { type: "button", className: "bt-tool", "aria-label": copied ? t("Copied") : t("Copy"), title: copied ? t("Copied") : t("Copy"), onClick: copy2 }, copied ? (0, import_react43.createElement)(CheckIcon) : (0, import_react43.createElement)(CopyIcon)),
+    (0, import_react43.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("More message actions"), title: t("More"), "aria-haspopup": "menu", "aria-expanded": panel?.kind === "more", onClick: (event) => open("more", event) }, (0, import_react43.createElement)(DotsIcon)),
     panel?.kind === "react" ? (0, import_react_dom8.createPortal)((0, import_react43.createElement)(
       "div",
       { ref: pop, className: "bt-react-strip", role: "menu", "aria-label": t("Reactions"), style: place, onKeyDown: onMenuKeyDown },
@@ -53869,7 +53879,6 @@ function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
     panel?.kind === "more" ? (0, import_react_dom8.createPortal)((0, import_react43.createElement)(
       "div",
       { ref: pop, className: "bt-menu", role: "menu", "aria-label": t("Message actions"), style: place, onKeyDown: onMenuKeyDown },
-      item(t("Copy"), CopyIcon, copy2),
       item(t("Download"), DownloadIcon, download3)
     ), popupRoot) : null
   );
@@ -78574,13 +78583,6 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
     cleanHistory ? (0, import_react86.createElement)(CleanPartHistory, { key: sessionId, sessionId, roster, actions, useUi }) : null,
     !away && PendingLearning2 ? (0, import_react86.createElement)(PendingLearning2, { key: sessionId, sessionId, useRoster, actions }) : null,
     (0, import_react86.createElement)("span", { className: "bt-sr", role: "status" }, memoryNotice ? t("Memory updated") : ""),
-    room2 !== void 0 && !away ? (0, import_react86.createElement)("button", {
-      type: "button",
-      className: "bt-icon-btn bt-head-search",
-      "aria-label": t("Search this group"),
-      title: t("Search this group"),
-      onClick: () => actions.openGroupSearch(room2.id)
-    }, (0, import_react86.createElement)(SearchIcon)) : null,
     (0, import_react86.createElement)(NewMessagePills, { key: sessionId, sessionId, headRef, useSessions, useUi, useTurnClock }),
     (0, import_react86.createElement)(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, away, useRoster, useSessionStatus, useSession, useLive: useLive2, useWork, actions })
   );
@@ -80193,7 +80195,7 @@ function installHeaderNavigation(slots, face, component, priority) {
 // src/client/message-navigator.js
 var import_react90 = require("react");
 var import_react_dom17 = require("react-dom");
-var MAX_VISIBLE_MESSAGES = 10;
+var MAX_VISIBLE_MESSAGES = 9;
 var DEFAULT_ROW_HEIGHT = 36;
 var MAX_MENU_HEIGHT = MAX_VISIBLE_MESSAGES * DEFAULT_ROW_HEIGHT;
 var MENU_WIDTH = 320;
@@ -80205,6 +80207,13 @@ var PARTIAL_PUBLISH_INTERVAL_MS = 100;
 var ROW_OVERSCAN = 5;
 var MESSAGE_SELECTOR = "[data-bt-message-session]";
 var SCROLLER_SELECTOR = "[data-bt-scroll]";
+var EMPTY_ROSTER2 = { roomsById: {} };
+var EMPTY_SESSIONS = { byId: {} };
+var useEmptyRoster = (selector) => selector(EMPTY_ROSTER2);
+var useEmptySessions = (selector) => selector(EMPTY_SESSIONS);
+function mainViewSessionId(sessions) {
+  return Object.values(sessions?.byId ?? {}).find((session) => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null;
+}
 function textOf2(node) {
   if (!node) return "";
   return String(node.innerText || node.textContent || "").replace(/\s+/g, " ").trim();
@@ -80291,7 +80300,7 @@ function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight, overs
   const end = Math.min(total, first + visible + pad2);
   return { start, end, top: start * height, bottom: (total - end) * height };
 }
-function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity, itemHeight = DEFAULT_ROW_HEIGHT) {
+function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity, itemHeight = DEFAULT_ROW_HEIGHT, hasSearch = false) {
   const viewWidth = Math.max(1, Number.isFinite(viewportWidth) ? viewportWidth : 1);
   const viewHeight = Math.max(1, Number.isFinite(viewportHeight) ? viewportHeight : 1);
   const marginX = Math.min(10, Math.max(0, (viewWidth - 1) / 2));
@@ -80300,9 +80309,11 @@ function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount
   const count = Number.isFinite(itemCount) ? Math.max(0, Math.floor(itemCount)) : Infinity;
   const heightPerItem = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ROW_HEIGHT;
   const maxListHeight = MAX_VISIBLE_MESSAGES * heightPerItem;
-  const contentHeight = Math.min(maxListHeight, Number.isFinite(count) ? count * heightPerItem : maxListHeight);
-  const panelHeight = Math.max(heightPerItem, contentHeight) + 10;
-  const maxPanelHeight = Math.min(maxListHeight + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2));
+  const listHeight = Math.min(maxListHeight, Number.isFinite(count) ? count * heightPerItem : maxListHeight);
+  const searchHeight = hasSearch ? heightPerItem : 0;
+  const contentHeight = searchHeight + Math.max(hasSearch ? 0 : heightPerItem, listHeight);
+  const panelHeight = contentHeight + 10;
+  const maxPanelHeight = Math.min(maxListHeight + searchHeight + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2));
   const height = Math.min(panelHeight, maxPanelHeight);
   const topEdge = Number.isFinite(rect?.top) ? rect.top : 0;
   const bottomEdge = Number.isFinite(rect?.bottom) ? rect.bottom : viewHeight;
@@ -80335,8 +80346,10 @@ function activeMessageScroller(root = typeof document === "undefined" ? null : d
   const center = centers.length > 0 ? chooseVisible(centers) : null;
   if (centers.length > 0 && !center) return null;
   const scope = center ?? root;
-  const candidates = [...scope.matches?.(SCROLLER_SELECTOR) ? [scope] : [], ...scope.querySelectorAll(SCROLLER_SELECTOR)].filter((node, index, all) => all.indexOf(node) === index).filter((node) => node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR));
-  return candidates.length > 0 ? chooseVisible(candidates) : null;
+  const candidates = [...scope.matches?.(SCROLLER_SELECTOR) ? [scope] : [], ...scope.querySelectorAll(SCROLLER_SELECTOR)].filter((node, index, all) => all.indexOf(node) === index);
+  const withMessages = candidates.filter((node) => node.matches?.(MESSAGE_SELECTOR) || node.querySelector?.(MESSAGE_SELECTOR));
+  const choices = withMessages.length > 0 ? withMessages : center ? candidates : [];
+  return choices.length > 0 ? chooseVisible(choices) : null;
 }
 function subtreeHasAnchor(node) {
   if (!node || node.nodeType !== 1 && node.nodeType !== 11) return false;
@@ -80350,7 +80363,9 @@ function anchorOf3(node) {
   const element = node?.nodeType === 1 ? node : node?.parentElement;
   return element?.closest?.(MESSAGE_SELECTOR) ?? null;
 }
-function MessageNavigator() {
+function MessageNavigator({ useRoster, useSessions, actions } = {}) {
+  const roomsById = (useRoster ?? useEmptyRoster)((value) => value?.roomsById ?? EMPTY_ROSTER2.roomsById);
+  const activeSessionId = (useSessions ?? useEmptySessions)(mainViewSessionId);
   const [scroller, setScroller] = (0, import_react90.useState)(null);
   const [entries2, setEntries] = (0, import_react90.useState)([]);
   const [current2, setCurrent] = (0, import_react90.useState)(-1);
@@ -80374,6 +80389,10 @@ function MessageNavigator() {
   const activeFocusIndex = focusedIndex >= 0 && focusedIndex < entries2.length ? focusedIndex : current2 >= 0 ? current2 : entries2.length > 0 ? 0 : -1;
   const windowed = virtualMessageWindow(entries2.length, listScrollTop, listHeight, rowHeight);
   const visibleEntries = entries2.slice(windowed.start, windowed.end);
+  const currentEntry = (current2 >= 0 ? entries2[current2] : null) ?? entries2[0];
+  const room2 = roomsById[activeSessionId] ?? roomsById[currentEntry?.sessionId];
+  const searchLabel = t("Search this group");
+  const hasGroupSearch = room2 !== void 0 && typeof actions?.openGroupSearch === "function";
   useEscape(() => setExpanded(false), expanded, { priority: ESCAPE_PRIORITY.MENU });
   (0, import_react90.useEffect)(() => {
     if (typeof document === "undefined" || !document.body) return void 0;
@@ -80600,7 +80619,8 @@ function MessageNavigator() {
         viewport?.width ?? window.innerWidth,
         viewport?.height ?? window.innerHeight,
         entries2.length,
-        rowHeight
+        rowHeight,
+        hasGroupSearch
       ));
     };
     update();
@@ -80614,7 +80634,7 @@ function MessageNavigator() {
       window.removeEventListener("scroll", update, true);
       document.removeEventListener("scroll", update, true);
     };
-  }, [scroller, entries2.length, rowHeight]);
+  }, [scroller, entries2.length, rowHeight, hasGroupSearch]);
   (0, import_react90.useLayoutEffect)(() => {
     if (!scroller || entries2.length === 0) return;
     const listNode = list.current;
@@ -80697,109 +80717,124 @@ function MessageNavigator() {
     listInteracted.current = false;
     setExpanded(false);
   };
-  if (!scroller || !position || entries2.length === 0 || typeof document === "undefined") return null;
-  return (0, import_react_dom17.createPortal)((0, import_react90.createElement)("div", {
-    ref: panel,
-    className: "bt-message-nav-rail",
-    role: "region",
-    "aria-label": label,
-    "aria-busy": scanning || void 0,
-    "data-expanded": expanded ? "true" : void 0,
-    style: {
-      ...position,
-      position: "fixed",
-      left: "auto",
-      width: expanded ? position.width : RAIL_WIDTH2,
-      maxWidth: "calc(100vw - 20px)",
-      boxSizing: "border-box",
-      overflow: "hidden"
-    },
-    onMouseEnter: () => setExpanded(true),
-    onMouseLeave: () => {
-      if (!panel.current?.contains?.(panel.current.ownerDocument?.activeElement)) setExpanded(false);
-    },
-    onFocus: () => {
-      listInteracted.current = true;
-      setExpanded(true);
-    },
-    onBlur: (event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
-    },
-    onKeyDown: moveFocus
-  }, (0, import_react90.createElement)(
+  if (!scroller || !position || !hasGroupSearch && entries2.length === 0 || typeof document === "undefined") return null;
+  const listMaxHeight = MAX_VISIBLE_MESSAGES * rowHeight;
+  const viewportOverhead = (hasGroupSearch ? rowHeight : 0) + 10;
+  return (0, import_react_dom17.createPortal)((0, import_react90.createElement)(
     "div",
     {
-      ref: list,
-      className: "bt-message-nav-list",
-      role: "list",
+      ref: panel,
+      className: "bt-message-nav-rail",
+      role: "region",
       "aria-label": label,
+      "aria-busy": scanning || void 0,
+      "data-expanded": expanded ? "true" : void 0,
+      "data-search": hasGroupSearch ? "true" : void 0,
       style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "stretch",
+        ...position,
+        position: "fixed",
+        left: "auto",
+        width: expanded ? position.width : `var(--bt-message-nav-collapsed-width, ${RAIL_WIDTH2}px)`,
+        maxWidth: "calc(100vw - 20px)",
         boxSizing: "border-box",
-        width: "100%",
-        maxWidth: "100%",
-        height: `${Math.min(entries2.length, MAX_VISIBLE_MESSAGES) * rowHeight}px`,
-        maxHeight: `min(${MAX_VISIBLE_MESSAGES * rowHeight}px, calc(58dvh - 10px))`,
-        overflowY: "auto",
-        overflowX: "hidden"
+        overflow: "hidden"
       },
-      onPointerDown: () => {
-        initialPositioned.current = true;
+      onMouseEnter: () => setExpanded(true),
+      onMouseLeave: () => {
+        if (!panel.current?.contains?.(panel.current.ownerDocument?.activeElement)) setExpanded(false);
       },
-      onWheel: () => {
-        initialPositioned.current = true;
+      onFocus: () => {
+        listInteracted.current = true;
+        setExpanded(true);
       },
-      onScroll: (event) => {
-        const node = event.currentTarget;
-        const scrollTop = node.scrollTop;
-        if (programmaticScrollTop.current === scrollTop) programmaticScrollTop.current = null;
-        else {
-          programmaticScrollTop.current = null;
-          listInteracted.current = true;
-        }
-        setListScrollTop(scrollTop);
-        initialPositioned.current = true;
-        const nextWindow = virtualMessageWindow(entries2.length, scrollTop, listHeight, rowHeight);
-        if (focusedIndex >= 0 && (focusedIndex < nextWindow.start || focusedIndex >= nextWindow.end) && node.contains(node.ownerDocument?.activeElement)) {
-          const nextIndex = Math.min(entries2.length - 1, Math.max(nextWindow.start, Math.floor((scrollTop + listHeight / 2) / rowHeight)));
-          setFocusedIndex(nextIndex);
-          focusAfterRender.current = true;
-        }
-      }
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+      },
+      onKeyDown: moveFocus
     },
-    windowed.top > 0 ? (0, import_react90.createElement)("div", { className: "bt-message-nav-spacer", "aria-hidden": true, style: { height: `${windowed.top}px` } }) : null,
-    visibleEntries.map((entry, localIndex) => {
-      const index = windowed.start + localIndex;
-      return (0, import_react90.createElement)("div", {
-        key: entry.key,
-        className: "bt-message-nav-item",
-        role: "listitem",
-        "aria-posinset": index + 1,
-        "aria-setsize": entries2.length
-      }, (0, import_react90.createElement)(
-        "button",
-        {
-          type: "button",
-          className: "bt-message-nav-row",
-          "data-message-index": index,
-          tabIndex: index === activeFocusIndex ? 0 : -1,
-          "aria-current": index === current2 ? "location" : void 0,
-          "aria-label": entry.text,
-          onFocus: () => setFocusedIndex(index),
-          onClick: () => jump(entry)
+    hasGroupSearch ? (0, import_react90.createElement)("button", {
+      type: "button",
+      className: "bt-message-nav-search",
+      "aria-label": searchLabel,
+      title: searchLabel,
+      "aria-haspopup": "dialog",
+      onClick: () => actions.openGroupSearch(room2.id)
+    }, (0, import_react90.createElement)(SearchIcon), (0, import_react90.createElement)("span", { className: "bt-message-nav-search-label" }, searchLabel)) : null,
+    (0, import_react90.createElement)(
+      "div",
+      {
+        ref: list,
+        className: "bt-message-nav-list",
+        role: "list",
+        "aria-label": label,
+        style: {
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+          boxSizing: "border-box",
+          width: "100%",
+          maxWidth: "100%",
+          height: `${Math.min(entries2.length, MAX_VISIBLE_MESSAGES) * rowHeight}px`,
+          maxHeight: `min(${listMaxHeight}px, calc(58dvh - ${viewportOverhead}px))`,
+          overflowY: "auto",
+          overflowX: "hidden"
         },
-        (0, import_react90.createElement)("span", { className: "bt-message-nav-text" }, entry.text),
-        (0, import_react90.createElement)("span", { className: "bt-message-nav-mark", "aria-hidden": true })
-      ));
-    }),
-    windowed.bottom > 0 ? (0, import_react90.createElement)("div", { className: "bt-message-nav-spacer", "aria-hidden": true, style: { height: `${windowed.bottom}px` } }) : null
-  )), document.body);
+        onPointerDown: () => {
+          initialPositioned.current = true;
+        },
+        onWheel: () => {
+          initialPositioned.current = true;
+        },
+        onScroll: (event) => {
+          const node = event.currentTarget;
+          const scrollTop = node.scrollTop;
+          if (programmaticScrollTop.current === scrollTop) programmaticScrollTop.current = null;
+          else {
+            programmaticScrollTop.current = null;
+            listInteracted.current = true;
+          }
+          setListScrollTop(scrollTop);
+          initialPositioned.current = true;
+          const nextWindow = virtualMessageWindow(entries2.length, scrollTop, listHeight, rowHeight);
+          if (focusedIndex >= 0 && (focusedIndex < nextWindow.start || focusedIndex >= nextWindow.end) && node.contains(node.ownerDocument?.activeElement)) {
+            const nextIndex = Math.min(entries2.length - 1, Math.max(nextWindow.start, Math.floor((scrollTop + listHeight / 2) / rowHeight)));
+            setFocusedIndex(nextIndex);
+            focusAfterRender.current = true;
+          }
+        }
+      },
+      windowed.top > 0 ? (0, import_react90.createElement)("div", { className: "bt-message-nav-spacer", "aria-hidden": true, style: { height: `${windowed.top}px` } }) : null,
+      visibleEntries.map((entry, localIndex) => {
+        const index = windowed.start + localIndex;
+        return (0, import_react90.createElement)("div", {
+          key: entry.key,
+          className: "bt-message-nav-item",
+          role: "listitem",
+          "aria-posinset": index + 1,
+          "aria-setsize": entries2.length
+        }, (0, import_react90.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "bt-message-nav-row",
+            "data-message-index": index,
+            tabIndex: index === activeFocusIndex ? 0 : -1,
+            "aria-current": index === current2 ? "location" : void 0,
+            "aria-label": entry.text,
+            onFocus: () => setFocusedIndex(index),
+            onClick: () => jump(entry)
+          },
+          (0, import_react90.createElement)("span", { className: "bt-message-nav-text" }, entry.text),
+          (0, import_react90.createElement)("span", { className: "bt-message-nav-mark", "aria-hidden": true })
+        ));
+      }),
+      windowed.bottom > 0 ? (0, import_react90.createElement)("div", { className: "bt-message-nav-spacer", "aria-hidden": true, style: { height: `${windowed.bottom}px` } }) : null
+    )
+  ), document.body);
 }
-function installMessageNavigator(slots) {
+function installMessageNavigator(slots, inject2) {
   return slots.inject("shell.overlay", () => slots.register(
-    { name: "shell.overlay", id: "message-navigator", order: 45 },
+    { name: "shell.overlay", id: "message-navigator", order: 45, ...inject2 ? { inject: inject2 } : {} },
     MessageNavigator
   ));
 }
@@ -89118,7 +89153,7 @@ ${rules.join("\n")}` : rules.join("\n");
     // Desktop's "··· More"), which comes back in Agent mode.
     () => shadow("settings.launcher", { priority: BOT_PRIORITY, inject: face }, AccountLauncher),
     () => shadow("shell.overlay", { id: "bot-computer", order: 40, inject: face }, ComputerIndicator),
-    () => installMessageNavigator(ctx.slots),
+    () => installMessageNavigator(ctx.slots, face),
     () => shadow("shell.overlay", { id: "bot", order: 50, inject: face }, Overlays),
     () => shadow("shell.overlay", { id: "bot-signin", order: 55, inject: face }, DeepSeekSignIn),
     () => shadow("shell.overlay", { id: "bot-toast", order: 60, inject: face }, ErrorToast)

@@ -346,8 +346,11 @@ test('MessageTools copy uses writeClipboard fallback and reports clipboard failu
   toolsMode = true
   sIdx = 0
   const renderedTools = tools2.type(tools2.props)
-  const copyBtn = findAll(renderedTools, n => n.type === 'button' && n.props.role === 'menuitem' && n.children.includes('Copy'))[0]
-  assert.ok(copyBtn, 'Copy menu item renders')
+  const toolButtons = findAll(renderedTools, n => n.type === 'button' && n.props.className === 'bt-tool')
+  assert.deepEqual(toolButtons.map(button => button.props['aria-label']), ['Reply', 'Copy', 'More message actions'])
+  const copyBtn = toolButtons[1]
+  assert.equal(findAll(renderedTools, n => n.type === 'button' && n.props.role === 'menuitem' && n.children.includes('Copy')).length, 0,
+    'Copy is not nested in the More menu')
   shouldSucceed = true
   copyBtn.props.onClick()
   await new Promise(resolve => setImmediate(resolve))
