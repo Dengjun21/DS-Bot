@@ -80209,8 +80209,15 @@ var MESSAGE_SELECTOR = "[data-bt-message-session]";
 var SCROLLER_SELECTOR = "[data-bt-scroll]";
 var EMPTY_ROSTER2 = { roomsById: {} };
 var EMPTY_SESSIONS = { byId: {} };
+var EMPTY_UI = { details: null, view: "details", panelYield: false, leftDrawer: false };
 var useEmptyRoster = (selector) => selector(EMPTY_ROSTER2);
 var useEmptySessions = (selector) => selector(EMPTY_SESSIONS);
+var useEmptyUi = (selector) => selector(EMPTY_UI);
+var useNavigatorDefaultFrame = (selector) => selector({
+  viewport: typeof window === "undefined" ? 0 : window.innerWidth,
+  sidebarWidth: FALLBACK_SIDEBAR_WIDTH
+});
+var useNavigatorDefaultSidebarPref = (selector) => selector("open");
 function mainViewSessionId(sessions) {
   return Object.values(sessions?.byId ?? {}).find((session) => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null;
 }
@@ -80363,9 +80370,21 @@ function anchorOf3(node) {
   const element = node?.nodeType === 1 ? node : node?.parentElement;
   return element?.closest?.(MESSAGE_SELECTOR) ?? null;
 }
-function MessageNavigator({ useRoster, useSessions, actions } = {}) {
+function MessageNavigator({ useRoster, useSessions, useUi, useFrame, useSidebarPref, actions } = {}) {
   const roomsById = (useRoster ?? useEmptyRoster)((value) => value?.roomsById ?? EMPTY_ROSTER2.roomsById);
   const activeSessionId = (useSessions ?? useEmptySessions)(mainViewSessionId);
+  const ui = (useUi ?? useEmptyUi)((value) => value);
+  const frameSnap = (useFrame ?? useNavigatorDefaultFrame)((value) => value);
+  const sidebarPref = (useSidebarPref ?? useNavigatorDefaultSidebarPref)((value) => value);
+  const panelView = ui?.view ?? "details";
+  const panelLayout = ui?.details ? frameLayout({
+    viewport: frameSnap?.viewport ?? 0,
+    sidebarWidth: frameSnap?.sidebarWidth ?? FALLBACK_SIDEBAR_WIDTH,
+    pref: sidebarPref ?? "open",
+    drawer: ui?.leftDrawer === true,
+    panel: { view: panelView, yielded: ui?.panelYield === true }
+  }) : null;
+  const workingPanelOpen = panelView === "workspace" && (panelLayout?.panel === "shown" || panelLayout?.panel === "overlay");
   const [scroller, setScroller] = (0, import_react90.useState)(null);
   const [entries2, setEntries] = (0, import_react90.useState)([]);
   const [current2, setCurrent] = (0, import_react90.useState)(-1);
@@ -80393,6 +80412,7 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
   const room2 = roomsById[activeSessionId] ?? roomsById[currentEntry?.sessionId];
   const searchLabel = t("Search this group");
   const hasGroupSearch = room2 !== void 0 && typeof actions?.openGroupSearch === "function";
+  const showGroupSearch = hasGroupSearch && !workingPanelOpen;
   useEscape(() => setExpanded(false), expanded, { priority: ESCAPE_PRIORITY.MENU });
   (0, import_react90.useEffect)(() => {
     if (typeof document === "undefined" || !document.body) return void 0;
@@ -80620,7 +80640,7 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
         viewport?.height ?? window.innerHeight,
         entries2.length,
         rowHeight,
-        hasGroupSearch
+        showGroupSearch
       ));
     };
     update();
@@ -80634,7 +80654,7 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
       window.removeEventListener("scroll", update, true);
       document.removeEventListener("scroll", update, true);
     };
-  }, [scroller, entries2.length, rowHeight, hasGroupSearch]);
+  }, [scroller, entries2.length, rowHeight, showGroupSearch]);
   (0, import_react90.useLayoutEffect)(() => {
     if (!scroller || entries2.length === 0) return;
     const listNode = list.current;
@@ -80717,9 +80737,9 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
     listInteracted.current = false;
     setExpanded(false);
   };
-  if (!scroller || !position || !hasGroupSearch && entries2.length === 0 || typeof document === "undefined") return null;
+  if (!scroller || !position || !showGroupSearch && entries2.length === 0 || typeof document === "undefined") return null;
   const listMaxHeight = MAX_VISIBLE_MESSAGES * rowHeight;
-  const viewportOverhead = (hasGroupSearch ? rowHeight : 0) + 10;
+  const viewportOverhead = (showGroupSearch ? rowHeight : 0) + 10;
   return (0, import_react_dom17.createPortal)((0, import_react90.createElement)(
     "div",
     {
@@ -80729,7 +80749,7 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
       "aria-label": label,
       "aria-busy": scanning || void 0,
       "data-expanded": expanded ? "true" : void 0,
-      "data-search": hasGroupSearch ? "true" : void 0,
+      "data-search": showGroupSearch ? "true" : void 0,
       style: {
         ...position,
         position: "fixed",
@@ -80752,7 +80772,7 @@ function MessageNavigator({ useRoster, useSessions, actions } = {}) {
       },
       onKeyDown: moveFocus
     },
-    hasGroupSearch ? (0, import_react90.createElement)("button", {
+    showGroupSearch ? (0, import_react90.createElement)("button", {
       type: "button",
       className: "bt-message-nav-search",
       "aria-label": searchLabel,

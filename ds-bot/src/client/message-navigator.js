@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { highlightMessage } from './message-jump.js'
+import { frameLayout, FALLBACK_SIDEBAR_WIDTH } from './frame-layout.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { SearchIcon } from './icons.js'
 import { t } from './i18n.js'
@@ -19,8 +20,15 @@ const MESSAGE_SELECTOR = '[data-bt-message-session]'
 const SCROLLER_SELECTOR = '[data-bt-scroll]'
 const EMPTY_ROSTER = { roomsById: {} }
 const EMPTY_SESSIONS = { byId: {} }
+const EMPTY_UI = { details: null, view: 'details', panelYield: false, leftDrawer: false }
 const useEmptyRoster = selector => selector(EMPTY_ROSTER)
 const useEmptySessions = selector => selector(EMPTY_SESSIONS)
+const useEmptyUi = selector => selector(EMPTY_UI)
+const useNavigatorDefaultFrame = selector => selector({
+  viewport: typeof window === 'undefined' ? 0 : window.innerWidth,
+  sidebarWidth: FALLBACK_SIDEBAR_WIDTH,
+})
+const useNavigatorDefaultSidebarPref = selector => selector('open')
 
 function mainViewSessionId(sessions) {
   return Object.values(sessions?.byId ?? {}).find(session => (session?.retainedBy?.mainView ?? 0) > 0)?.id ?? null
@@ -194,9 +202,22 @@ function anchorOf(node) {
   return element?.closest?.(MESSAGE_SELECTOR) ?? null
 }
 
-export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
+export function MessageNavigator({ useRoster, useSessions, useUi, useFrame, useSidebarPref, actions } = {}) {
   const roomsById = (useRoster ?? useEmptyRoster)(value => value?.roomsById ?? EMPTY_ROSTER.roomsById)
   const activeSessionId = (useSessions ?? useEmptySessions)(mainViewSessionId)
+  const ui = (useUi ?? useEmptyUi)(value => value)
+  const frameSnap = (useFrame ?? useNavigatorDefaultFrame)(value => value)
+  const sidebarPref = (useSidebarPref ?? useNavigatorDefaultSidebarPref)(value => value)
+  const panelView = ui?.view ?? 'details'
+  const panelLayout = ui?.details ? frameLayout({
+    viewport: frameSnap?.viewport ?? 0,
+    sidebarWidth: frameSnap?.sidebarWidth ?? FALLBACK_SIDEBAR_WIDTH,
+    pref: sidebarPref ?? 'open',
+    drawer: ui?.leftDrawer === true,
+    panel: { view: panelView, yielded: ui?.panelYield === true },
+  }) : null
+  const workingPanelOpen = panelView === 'workspace'
+    && (panelLayout?.panel === 'shown' || panelLayout?.panel === 'overlay')
   const [scroller, setScroller] = useState(null)
   const [entries, setEntries] = useState([])
   const [current, setCurrent] = useState(-1)
@@ -226,6 +247,7 @@ export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
   const room = roomsById[activeSessionId] ?? roomsById[currentEntry?.sessionId]
   const searchLabel = t('Search this group')
   const hasGroupSearch = room !== undefined && typeof actions?.openGroupSearch === 'function'
+  const showGroupSearch = hasGroupSearch && !workingPanelOpen
 
   useEscape(() => setExpanded(false), expanded, { priority: ESCAPE_PRIORITY.MENU })
 
@@ -465,7 +487,7 @@ export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
         viewport?.height ?? window.innerHeight,
         entries.length,
         rowHeight,
-        hasGroupSearch,
+        showGroupSearch,
       ))
     }
     update()
@@ -479,7 +501,7 @@ export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
       window.removeEventListener('scroll', update, true)
       document.removeEventListener('scroll', update, true)
     }
-  }, [scroller, entries.length, rowHeight, hasGroupSearch])
+  }, [scroller, entries.length, rowHeight, showGroupSearch])
 
   useLayoutEffect(() => {
     if (!scroller || entries.length === 0) return
@@ -570,14 +592,16 @@ export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
     setExpanded(false)
   }
 
-  if (!scroller || !position || (!hasGroupSearch && entries.length === 0) || typeof document === 'undefined') return null
+  // Keep transcript navigation available in the workspace, but remove its
+  // group-search action while the workspace panel is actually visible.
+  if (!scroller || !position || (!showGroupSearch && entries.length === 0) || typeof document === 'undefined') return null
   const listMaxHeight = MAX_VISIBLE_MESSAGES * rowHeight
-  const viewportOverhead = (hasGroupSearch ? rowHeight : 0) + 10
+  const viewportOverhead = (showGroupSearch ? rowHeight : 0) + 10
   return createPortal(h('div', {
     ref: panel, className: 'bt-message-nav-rail', role: 'region',
     'aria-label': label, 'aria-busy': scanning || undefined,
     'data-expanded': expanded ? 'true' : undefined,
-    'data-search': hasGroupSearch ? 'true' : undefined,
+    'data-search': showGroupSearch ? 'true' : undefined,
     style: {
       ...position,
       position: 'fixed',
@@ -597,7 +621,7 @@ export function MessageNavigator({ useRoster, useSessions, actions } = {}) {
     },
     onKeyDown: moveFocus,
   },
-  hasGroupSearch ? h('button', {
+  showGroupSearch ? h('button', {
     type: 'button', className: 'bt-message-nav-search',
     'aria-label': searchLabel, title: searchLabel, 'aria-haspopup': 'dialog',
     onClick: () => actions.openGroupSearch(room.id),

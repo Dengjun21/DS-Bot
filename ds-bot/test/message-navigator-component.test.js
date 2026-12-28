@@ -113,11 +113,23 @@ test('the single rail scans only the active transcript and each marker jumps ind
   const root = createRoot(mount)
   const openedRooms = []
   const room = { id: 'room-active' }
-  await React.act(async () => root.render(React.createElement(MessageNavigator, {
+  let panelView = null
+  let panelYield = false
+  let viewportWidth = 1600
+  const navigatorProps = {
     useRoster: select => select({ roomsById: { active: room } }),
     useSessions: select => select({ byId: { active: { id: 'active', retainedBy: { mainView: 1 } } } }),
+    useUi: select => select({
+      details: panelView ? 'active' : null,
+      view: panelView ?? 'details',
+      panelYield,
+      leftDrawer: false,
+    }),
+    useFrame: select => select({ viewport: viewportWidth, sidebarWidth: 280 }),
+    useSidebarPref: select => select('open'),
     actions: { openGroupSearch: id => openedRooms.push(id) },
-  })))
+  }
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
   assert.ok(inspected > 0 && inspected <= 120, `first frame scanned ${inspected} transcript rows`)
   const afterFirstFrame = inspected
   await flushFrame()
@@ -153,6 +165,24 @@ test('the single rail scans only the active transcript and each marker jumps ind
   assert.equal(rows[0].parentElement.getAttribute('aria-setsize'), String(total))
   assert.equal(rows[6].getAttribute('aria-current'), 'location')
   assert.equal(rows[2].querySelector('.bt-message-nav-mark').getAttribute('aria-hidden'), 'true')
+
+  panelView = 'details'
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.ok(document.querySelector('.bt-message-nav-search'), 'a non-work panel does not hide group search')
+  panelView = 'workspace'
+  viewportWidth = 900
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.ok(document.querySelector('.bt-message-nav-search'), 'a workspace panel folded for lack of room does not hide group search')
+  panelYield = true
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.equal(document.querySelector('.bt-message-nav-search'), null, 'group search hides while the yielded workspace panel is shown')
+  assert.ok(document.querySelector('.bt-message-nav-rail'), 'message navigation stays available while the workspace is open')
+  assert.ok(document.querySelector('.bt-message-nav-row'), 'workspace visibility hides only the search control, not message markers')
+  panelView = null
+  panelYield = false
+  viewportWidth = 1600
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.ok(document.querySelector('.bt-message-nav-search'), 'closing the workspace restores group search')
 
   const list = document.querySelector('.bt-message-nav-list')
   assert.equal(list.style.height, '324px', 'the rail keeps nine 36px message rows below its search item')
@@ -220,4 +250,13 @@ test('the single rail scans only the active transcript and each marker jumps ind
   assert.ok(emptySearch, 'group search remains available when the active chat has no loaded messages')
   await React.act(async () => emptySearch.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })))
   assert.deepEqual(openedRooms, ['room-active', 'room-active'])
+
+  panelView = 'workspace'
+  panelYield = true
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.equal(document.querySelector('.bt-message-nav-rail'), null, 'the empty rail stays hidden when workspace mode removes its only action')
+  panelView = null
+  panelYield = false
+  await React.act(async () => root.render(React.createElement(MessageNavigator, navigatorProps)))
+  assert.ok(document.querySelector('.bt-message-nav-search'), 'closing the work panel restores group search in an empty conversation')
 })
