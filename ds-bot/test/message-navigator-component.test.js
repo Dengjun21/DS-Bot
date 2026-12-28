@@ -132,17 +132,23 @@ test('the single rail scans only the active transcript and each marker jumps ind
   assert.equal(document.querySelectorAll('.bt-message-nav-rail').length, 1, 'only one rail is mounted for the active transcript')
   assert.equal(document.querySelector('.bt-message-nav-trigger'), null, 'the rail replaces per-session header triggers')
   assert.equal(rail.style.right, '10px', 'the rail sits against the transcript’s right edge')
+  assert.equal(rail.style.position, 'fixed')
   assert.equal(rail.style.width, '20px', 'the idle state is a narrow marker rail')
+  assert.equal(rail.classList.contains('bt-menu'), false, 'the rail is isolated from generic menu sizing')
 
   let rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 17, 'only the visible rows and five-row overscan on each side are mounted')
+  assert.equal(rows.length, 16, 'the ten-row viewport mounts only its visible rows plus the virtualized overscan')
   assert.equal(rows[0].getAttribute('data-message-index'), '0')
   assert.equal(rows[0].parentElement.getAttribute('aria-setsize'), String(total))
   assert.equal(rows[6].getAttribute('aria-current'), 'location')
   assert.equal(rows[2].querySelector('.bt-message-nav-mark').getAttribute('aria-hidden'), 'true')
 
   const list = document.querySelector('.bt-message-nav-list')
-  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 380 })
+  assert.equal(list.style.height, '360px', 'the rail caps its viewport at ten 36px rows')
+  assert.equal(list.style.overflowY, 'auto', 'older markers remain reachable by scrolling')
+  assert.equal(list.style.overflowX, 'hidden', 'markers cannot widen the rail horizontally')
+  assert.equal(list.style.flexDirection, 'column', 'message markers stay in a vertical list')
+  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 360 })
   Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => total * 36 })
   transcriptOffset = 14000
   await React.act(async () => scroller.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
@@ -176,12 +182,12 @@ test('the single rail scans only the active transcript and each marker jumps ind
   list.scrollTop = 5000
   await React.act(async () => list.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))
   rows = [...document.querySelectorAll('.bt-message-nav-row')]
-  assert.equal(rows.length, 21)
+  assert.equal(rows.length, 20)
   assert.equal(rows[0].getAttribute('data-message-index'), '133')
   assert.equal(rows[0].parentElement.getAttribute('aria-posinset'), '134')
-  assert.equal(rows.at(-1).getAttribute('data-message-index'), '153')
+  assert.equal(rows.at(-1).getAttribute('data-message-index'), '152')
   assert.ok(list.contains(document.activeElement), 'keyboard focus stays within the virtualized list while scrolling')
-  assert.equal(document.activeElement.getAttribute('data-message-index'), '144')
+  assert.equal(document.activeElement.getAttribute('data-message-index'), '143')
 
   list.scrollTop = 5760
   await React.act(async () => list.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })))

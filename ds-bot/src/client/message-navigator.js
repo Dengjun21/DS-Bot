@@ -4,7 +4,9 @@ import { highlightMessage } from './message-jump.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
 
-const MAX_MENU_HEIGHT = 380
+const MAX_VISIBLE_MESSAGES = 10
+const DEFAULT_ROW_HEIGHT = 36
+const MAX_MENU_HEIGHT = MAX_VISIBLE_MESSAGES * DEFAULT_ROW_HEIGHT
 const MENU_WIDTH = 320
 const RAIL_WIDTH = 20
 const RAIL_GAP = 8
@@ -98,7 +100,7 @@ export function currentMessageIndex(entries, scroller) {
 
 export function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight, overscan = ROW_OVERSCAN) {
   const total = Number.isInteger(count) && count > 0 ? count : 0
-  const height = Number.isFinite(rowHeight) && rowHeight > 0 ? rowHeight : 36
+  const height = Number.isFinite(rowHeight) && rowHeight > 0 ? rowHeight : DEFAULT_ROW_HEIGHT
   if (total === 0) return { start: 0, end: 0, top: 0, bottom: 0 }
   const viewport = Math.max(height, Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : height)
   const top = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0)
@@ -110,16 +112,18 @@ export function virtualMessageWindow(count, scrollTop, viewportHeight, rowHeight
   return { start, end, top: start * height, bottom: (total - end) * height }
 }
 
-export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity) {
+export function messageNavigatorPosition(rect, viewportWidth, viewportHeight, itemCount = Infinity, itemHeight = DEFAULT_ROW_HEIGHT) {
   const viewWidth = Math.max(1, Number.isFinite(viewportWidth) ? viewportWidth : 1)
   const viewHeight = Math.max(1, Number.isFinite(viewportHeight) ? viewportHeight : 1)
   const marginX = Math.min(10, Math.max(0, (viewWidth - 1) / 2))
   const marginY = Math.min(10, Math.max(0, (viewHeight - 1) / 2))
   const width = Math.max(1, Math.min(MENU_WIDTH, viewWidth - marginX * 2))
   const count = Number.isFinite(itemCount) ? Math.max(0, Math.floor(itemCount)) : Infinity
-  const contentHeight = Math.min(MAX_MENU_HEIGHT, Number.isFinite(count) ? count * 36 : MAX_MENU_HEIGHT)
-  const panelHeight = Math.max(36, contentHeight) + 10
-  const maxPanelHeight = Math.min(MAX_MENU_HEIGHT + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2))
+  const heightPerItem = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ROW_HEIGHT
+  const maxListHeight = MAX_VISIBLE_MESSAGES * heightPerItem
+  const contentHeight = Math.min(maxListHeight, Number.isFinite(count) ? count * heightPerItem : maxListHeight)
+  const panelHeight = Math.max(heightPerItem, contentHeight) + 10
+  const maxPanelHeight = Math.min(maxListHeight + 10, viewHeight * 0.58, Math.max(1, viewHeight - marginY * 2))
   const height = Math.min(panelHeight, maxPanelHeight)
   const topEdge = Number.isFinite(rect?.top) ? rect.top : 0
   const bottomEdge = Number.isFinite(rect?.bottom) ? rect.bottom : viewHeight
@@ -440,6 +444,7 @@ export function MessageNavigator() {
         viewport?.width ?? window.innerWidth,
         viewport?.height ?? window.innerHeight,
         entries.length,
+        rowHeight,
       ))
     }
     update()
@@ -453,7 +458,7 @@ export function MessageNavigator() {
       window.removeEventListener('scroll', update, true)
       document.removeEventListener('scroll', update, true)
     }
-  }, [scroller, entries.length])
+  }, [scroller, entries.length, rowHeight])
 
   useLayoutEffect(() => {
     if (!scroller || entries.length === 0) return
@@ -546,10 +551,18 @@ export function MessageNavigator() {
 
   if (!scroller || !position || entries.length === 0 || typeof document === 'undefined') return null
   return createPortal(h('div', {
-    ref: panel, className: 'bt-menu bt-message-nav-rail', role: 'region',
+    ref: panel, className: 'bt-message-nav-rail', role: 'region',
     'aria-label': label, 'aria-busy': scanning || undefined,
     'data-expanded': expanded ? 'true' : undefined,
-    style: { ...position, width: expanded ? position.width : RAIL_WIDTH },
+    style: {
+      ...position,
+      position: 'fixed',
+      left: 'auto',
+      width: expanded ? position.width : RAIL_WIDTH,
+      maxWidth: 'calc(100vw - 20px)',
+      boxSizing: 'border-box',
+      overflow: 'hidden',
+    },
     onMouseEnter: () => setExpanded(true),
     onMouseLeave: () => {
       if (!panel.current?.contains?.(panel.current.ownerDocument?.activeElement)) setExpanded(false)
@@ -561,6 +574,18 @@ export function MessageNavigator() {
     onKeyDown: moveFocus,
   }, h('div', {
     ref: list, className: 'bt-message-nav-list', role: 'list', 'aria-label': label,
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      boxSizing: 'border-box',
+      width: '100%',
+      maxWidth: '100%',
+      height: `${Math.min(entries.length, MAX_VISIBLE_MESSAGES) * rowHeight}px`,
+      maxHeight: `min(${MAX_VISIBLE_MESSAGES * rowHeight}px, calc(58dvh - 10px))`,
+      overflowY: 'auto',
+      overflowX: 'hidden',
+    },
     onPointerDown: () => { initialPositioned.current = true },
     onWheel: () => { initialPositioned.current = true },
     onScroll: event => {
