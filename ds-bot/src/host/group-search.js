@@ -2,6 +2,7 @@
 // search reads that book instead of a second store. A hit carries its neighbours so
 // the message can be read in context. Text stays whole: the list snippets it, and
 // opening a hit shows the line.
+import { groupUserMessageId } from '../shared/group-message-id.js'
 import { searchTextFor } from './search-text.js'
 
 const SEARCH_MAX = 20
@@ -11,11 +12,20 @@ const QUERY_MAX = 200
 // One result line: only real chat messages (skipping ledger anchors, round summaries,
 // notices, lookups, and blank/working/approval records).
 function lineOf(record) {
-  if (record === undefined || record.event !== undefined || record.kind !== undefined) return undefined
+  if (record === undefined || record.event !== undefined || record.kind !== undefined || record.schedule === true) return undefined
   if (typeof record.text !== 'string' || record.text.trim() === '') return undefined
   const line = { seq: record.seq, time: record.time, text: record.text }
   if (record.botId !== undefined) line.botId = record.botId
   if (record.who !== undefined) line.name = record.who
+  // Session-derived ledger rows also include drained user messages and rows recovered
+  // while backfilling older parts; those may not carry `session: true`.
+  const hasSessionEvent = record.session === true || Number.isSafeInteger(record.eventSeq) || typeof record.messageId === 'string'
+  if (hasSessionEvent) {
+    const messageId = record.botId === undefined
+      ? groupUserMessageId({ messageId: record.messageId, sessionId: record.eventSession, eventSeq: record.eventSeq })
+      : (typeof record.exchangeId === 'string' && record.exchangeId !== '' ? `post:${record.exchangeId}` : undefined)
+    if (messageId !== undefined) line.messageId = messageId
+  }
   return line
 }
 

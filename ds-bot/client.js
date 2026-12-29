@@ -36547,11 +36547,32 @@ function jumpToMountedMessage(root, target, currentSession, isCurrent) {
   };
   setTimeout(find, 0);
 }
+function groupHistoryCursorKey(cursor) {
+  if (cursor == null) return null;
+  if (typeof cursor === "object" && Number.isInteger(cursor.part)) {
+    return `room:${cursor.part}:${Number.isInteger(cursor.beforeSeq) ? cursor.beforeSeq : "start"}`;
+  }
+  return `room:${String(cursor)}`;
+}
 function messageJumpStep({ row, waiting, failed, cursor }, triedCursors) {
   if (row) return "found";
   if (waiting) return "wait";
   if (failed || cursor == null || triedCursors.has(cursor)) return "stop";
   return "load";
+}
+
+// src/shared/message-jump-event.js
+var MESSAGE_JUMP_EVENT = "ds-bot:message-jump";
+function dispatchMessageJump(sessionId, target, browserWindow = globalThis.window) {
+  if (typeof sessionId !== "string" || sessionId === "" || target === null || typeof target !== "object") return false;
+  const CustomEventClass = browserWindow?.CustomEvent ?? globalThis.CustomEvent;
+  if (typeof browserWindow?.dispatchEvent !== "function" || typeof CustomEventClass !== "function") return false;
+  const event = new CustomEventClass(MESSAGE_JUMP_EVENT, {
+    detail: { sessionId, target },
+    cancelable: true
+  });
+  browserWindow.dispatchEvent(event);
+  return event.defaultPrevented === true;
 }
 
 // src/client/motion.js
@@ -55746,7 +55767,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
   const hasMeta = row.via !== void 0 || showTime && Number.isFinite(row.time);
   return (0, import_react43.createElement)(
     "div",
-    { className: "bt-urow", ...messageAnchor(row.sessionId, row.turn, "prompt") },
+    { className: "bt-urow", ...messageAnchor(row.sessionId, row.turn, "prompt", row.messageId) },
     attachments,
     showBubble ? (0, import_react43.createElement)(
       "div",
@@ -56814,7 +56835,12 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       if (reply.kind === "user") {
         return (0, import_react43.createElement)(EarlierUser, {
           key: `user-${index}`,
-          row: { ...reply, time },
+          row: {
+            ...reply,
+            time,
+            sessionId: reply.sessionId ?? sessionId,
+            ...Number.isInteger(reply.roomSeq) ? { messageId: `line:${reply.roomSeq}` } : {}
+          },
           sessionId,
           roster,
           actions,
@@ -82896,45 +82922,6 @@ function snippetOf(text, terms) {
   return `${from > 0 ? "…" : ""}${source.slice(from, from + SNIPPET_CHARS)}${from + SNIPPET_CHARS < source.length ? "…" : ""}`;
 }
 var authorOf = (line, roster) => line?.botId === void 0 ? t("You") : roster.byId[line.botId]?.name ?? line?.name ?? t("a Bot");
-function Line({ line, roster, terms, className }) {
-  return (0, import_react94.createElement)(
-    "div",
-    { className },
-    (0, import_react94.createElement)(
-      "div",
-      { className: "bt-gs-meta" },
-      (0, import_react94.createElement)("span", { className: "bt-gs-author" }, authorOf(line, roster)),
-      Number.isFinite(line.time) ? (0, import_react94.createElement)("span", { className: "bt-gs-when" }, clockLabel(line.time)) : null
-    ),
-    (0, import_react94.createElement)("div", { className: "bt-gs-line" }, marked(line.text, terms))
-  );
-}
-function Detail({ hit, roster, terms, back }) {
-  return (0, import_react94.createElement)(
-    "div",
-    { className: "bt-gs-detail" },
-    (0, import_react94.createElement)(
-      "button",
-      { type: "button", className: "bt-gs-back", onClick: back },
-      (0, import_react94.createElement)("span", { className: "bt-gs-back-ico", "aria-hidden": true }, (0, import_react94.createElement)(ChevronRightIcon)),
-      t("Back to results")
-    ),
-    (0, import_react94.createElement)(
-      "div",
-      { className: "bt-gs-meta" },
-      (0, import_react94.createElement)("span", { className: "bt-gs-author" }, authorOf(hit, roster)),
-      Number.isFinite(hit.time) ? (0, import_react94.createElement)("span", { className: "bt-gs-when" }, clockLabel(hit.time)) : null
-    ),
-    (0, import_react94.createElement)("div", { className: "bt-gs-full" }, marked(hit.text, terms)),
-    hit.before !== void 0 || hit.after !== void 0 ? (0, import_react94.createElement)(
-      "div",
-      { className: "bt-gs-context", "aria-label": t("Around this message") },
-      (0, import_react94.createElement)("div", { className: "bt-gs-context-label" }, t("Around this message")),
-      hit.before !== void 0 ? (0, import_react94.createElement)(Line, { line: hit.before, roster, terms, className: "bt-gs-ctx" }) : null,
-      hit.after !== void 0 ? (0, import_react94.createElement)(Line, { line: hit.after, roster, terms, className: "bt-gs-ctx" }) : null
-    ) : null
-  );
-}
 function GroupSearch({ room: room2, roster, token, actions }) {
   const [query, setQuery] = (0, import_react94.useState)("");
   const [answer, setAnswer] = (0, import_react94.useState)(null);
@@ -82942,7 +82929,6 @@ function GroupSearch({ room: room2, roster, token, actions }) {
   const [paging, setPaging] = (0, import_react94.useState)(false);
   const [error, setError] = (0, import_react94.useState)(null);
   const [moreError, setMoreError] = (0, import_react94.useState)(null);
-  const [picked, setPicked] = (0, import_react94.useState)(null);
   const [leaving, setLeaving] = (0, import_react94.useState)(false);
   const input = (0, import_react94.useRef)(null);
   const generation = (0, import_react94.useRef)(0);
@@ -82988,10 +82974,17 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       moreCall.current?.abort();
     };
   }, [text, room2.id]);
-  (0, import_react94.useEffect)(() => {
-    setPicked(null);
-  }, [text]);
   const results = answer?.results ?? [];
+  const jumpToHit = (hit) => {
+    const sessionIds = [...new Set([room2.sessionId, room2.id, ...room2.ownParts ?? []].filter((id) => typeof id === "string" && id !== ""))];
+    actions.openSession(room2.sessionId ?? room2.id, {
+      group: true,
+      role: hit.botId === void 0 ? "prompt" : "response",
+      messageId: typeof hit.messageId === "string" && hit.messageId !== "" ? hit.messageId : `line:${hit.seq}`,
+      sessionIds
+    });
+    actions.closeGroupSearch?.(token);
+  };
   const loadMore = () => {
     if (paging || answer?.query !== text || answer?.hasMore !== true) return void 0;
     const oldest = results.at(-1)?.seq;
@@ -83017,7 +83010,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       setMoreError(failure);
     });
   };
-  const body = picked !== null ? (0, import_react94.createElement)(Detail, { hit: picked, roster, terms, back: () => setPicked(null) }) : text.length < MIN_QUERY ? (0, import_react94.createElement)(
+  const body = text.length < MIN_QUERY ? (0, import_react94.createElement)(
     "div",
     { className: "bt-palette-empty" },
     (0, import_react94.createElement)("span", { className: "bt-palette-empty-icon", "aria-hidden": true }, (0, import_react94.createElement)(SearchIcon)),
@@ -83037,7 +83030,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       key: `${hit.seq ?? index}`,
       type: "button",
       className: "bt-gs-row",
-      onClick: () => setPicked(hit)
+      onClick: () => jumpToHit(hit)
     },
     (0, import_react94.createElement)(
       "div",
@@ -83049,7 +83042,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
   ));
   const current2 = answer?.query === text;
   const more = current2 && answer?.hasMore === true ? (0, import_react94.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: paging, onClick: () => void loadMore() }, t("Load more")) : null;
-  const footer = current2 && picked === null && error === null && text.length >= MIN_QUERY && results.length > 0 ? (0, import_react94.createElement)(
+  const footer = current2 && error === null && text.length >= MIN_QUERY && results.length > 0 ? (0, import_react94.createElement)(
     "div",
     { className: "bt-gs-foot" },
     (0, import_react94.createElement)("span", null, results.length === 1 ? t("1 match") : t("{count} matches", { count: results.length })),
@@ -83081,7 +83074,6 @@ function GroupSearch({ room: room2, roster, token, actions }) {
         }),
         query !== "" ? (0, import_react94.createElement)("button", { type: "button", className: "bt-palette-clear", "aria-label": t("Clear search"), onClick: () => {
           setQuery("");
-          setPicked(null);
           input.current?.focus();
         } }, (0, import_react94.createElement)(CloseIcon)) : (0, import_react94.createElement)("button", { type: "button", className: "bt-palette-clear", "aria-label": t("Close"), onClick: close }, (0, import_react94.createElement)(CloseIcon))
       ),
@@ -90134,11 +90126,12 @@ ${rules.join("\n")}` : rules.join("\n");
       if (isAgentSessionId(id)) return actions.openAgentSession(id);
       nav.bumpNavSeq();
       const target = partFor(id);
+      const jump = messageJumpTarget(id, message);
       const fromInbox = ui.getSnapshot().inbox === true;
       ui.set((state) => state.newChat || state.exchange || state.menu || state.palette || state.groupSearch || state.inbox || state.inboxTarget ? { ...state, newChat: null, exchange: null, memberWatch: null, menu: null, palette: null, groupSearch: null, inbox: false, inboxTarget: fromInbox ? target : null } : state);
       setPlain(false);
+      if (jump && target === id && dispatchMessageJump(id, message)) return;
       show2(target);
-      const jump = messageJumpTarget(id, message);
       const seq = nav.actions.navSeq();
       if (jump && target === id) jumpToMountedMessage(document, jump, mainView, () => seq === nav.actions.navSeq());
     },
