@@ -7,7 +7,7 @@ import { Segmented, useLinger } from './motion.js'
 import { WorkingFolders } from './folder-menu.js'
 import { PermissionPicker } from './permission-picker.js'
 import { ChatBackgroundSection } from './appearance-page.js'
-import { hostText, t } from './i18n.js'
+import { t } from './i18n.js'
 import { ApprovalSettings } from './approval-settings.js'
 import { groupBy } from './list-groups.js'
 
@@ -96,7 +96,6 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const [addQuery, setAddQuery] = useState('')
   const [addSelection, setAddSelection] = useState(() => new Set())
   const [addingBusy, setAddingBusy] = useState(false)
-  const [addError, setAddError] = useState('')
   const [copying, setCopying] = useState(false)
   const [copyName, setCopyName] = useState('')
   const [copyBusy, setCopyBusy] = useState(false)
@@ -125,30 +124,22 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
     if (readOnly || addingBusy) return
     setAddSelection(new Set())
     setAddQuery('')
-    setAddError('')
     setAdding(true)
   }
   const cancelAdding = () => {
     if (addingBusy) return
     setAddSelection(new Set())
-    setAddError('')
     setAdding(false)
   }
   const addSelected = async () => {
     if (readOnly || addingBusy || selectedAdds.length === 0) return
     setAddingBusy(true)
-    setAddError('')
     try {
-      let failure
-      const request = Promise.resolve().then(() => actions.updateRoom(room.id, { add: selectedAdds })).catch(error => { failure = error; throw error })
-      const done = await run(request)
-      if (done === false) setAddError(hostText(failure?.message ?? t('Could not save. Try again.')))
-      else {
+      const done = await update({ add: selectedAdds })
+      if (done !== false) {
         setAddSelection(new Set())
         setAdding(false)
       }
-    } catch (error) {
-      setAddError(hostText(error?.message ?? t('Could not save. Try again.')))
     } finally {
       setAddingBusy(false)
     }
@@ -248,12 +239,11 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
               h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, bot.name)),
               h('span', { className: 'bt-gs-pick-mark', 'aria-hidden': true }, selected ? h(CheckIcon) : h(PlusIcon)))
             })),
-          addError ? h('div', { key: 'error', className: 'bt-set-row bt-error', role: 'alert' }, addError) : null,
           h('div', { key: 'actions', className: 'bt-set-row bt-bs-row bt-gs-add-actions' },
             h('span', { className: 'bt-set-hint', 'aria-live': 'polite' }, t('{count} selected', { count: selectedAdds.length })),
             h('div', { className: 'bt-gs-add-buttons' },
               h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: addingBusy, onClick: cancelAdding }, t('Cancel')),
-              h('button', { type: 'button', className: 'bt-send bt-soft-sm bt-gs-add-submit', disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t(addingBusy ? 'Saving…' : 'Add'))))]
+              h('button', { type: 'button', className: 'bt-send bt-soft-sm bt-gs-add-submit', disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t('Add'))))]
         : outside.length > 0
           ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly, onClick: startAdding }, h(PlusIcon), t('Add member'))
           : null,

@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { terminalWorkResultText } from './work-result.js'
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 const IS_WINDOWS = process.platform === 'win32'
 const CRITICAL_CORRUPT_SUFFIXES = ['', '-wal', '-journal']
@@ -247,6 +247,33 @@ function mapReady(row) {
   }
 }
 
+function mapHandoffAlert(row) {
+  if (!row) return undefined
+  return {
+    alertId: row.alert_id,
+    dedupKey: row.dedup_key,
+    roomId: row.room_id,
+    sourceBotId: row.source_bot_id,
+    sourceSessionId: row.source_session_id,
+    sourceTurn: row.source_turn,
+    sourceExchangeId: row.source_exchange_id,
+    targetBotId: row.target_bot_id,
+    targetName: row.target_name,
+    classification: 'pending_dependency',
+    evidence: row.evidence,
+    excerpt: row.excerpt,
+    status: row.status,
+    wakeStatus: row.wake_status,
+    attempts: row.attempts,
+    nextAttemptAt: row.next_attempt_at,
+    leaseUntil: row.lease_until,
+    lastError: row.last_error,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deliveredAt: row.delivered_at,
+  }
+}
+
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS works (
   work_id TEXT PRIMARY KEY,
@@ -412,6 +439,36 @@ CREATE TABLE IF NOT EXISTS ready (
 
 CREATE INDEX IF NOT EXISTS idx_ready_dispatch ON ready (priority_rank ASC, enqueued_at ASC, work_id ASC);
 CREATE INDEX IF NOT EXISTS idx_ready_bot_dispatch ON ready (bot_id, priority_rank ASC, enqueued_at ASC, work_id ASC);
+
+-- A Jev watchdog alert is not an assignment. It records a likely untracked
+-- handoff and an at-least-once wake to the room admin, with a stable dedup key.
+CREATE TABLE IF NOT EXISTS handoff_alerts (
+  alert_id TEXT PRIMARY KEY,
+  dedup_key TEXT NOT NULL UNIQUE,
+  room_id TEXT NOT NULL,
+  source_bot_id TEXT NOT NULL,
+  source_session_id TEXT NOT NULL,
+  source_turn INTEGER,
+  source_exchange_id TEXT,
+  target_bot_id TEXT,
+  target_name TEXT,
+  evidence TEXT NOT NULL,
+  excerpt TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+  wake_status TEXT NOT NULL DEFAULT 'pending' CHECK (wake_status IN ('pending', 'delivered', 'failed')),
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  next_attempt_at INTEGER,
+  lease_until INTEGER,
+  last_error TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  delivered_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_handoff_alerts_wake
+  ON handoff_alerts (wake_status, next_attempt_at, lease_until, created_at);
+CREATE INDEX IF NOT EXISTS idx_handoff_alerts_room_status
+  ON handoff_alerts (room_id, status, created_at);
 `
 
 export function openCoordinationDb({
@@ -4345,6 +4402,130 @@ export function openCoordinationDb({
     return db.prepare(sql).all(...args).map(mapWait)
   }
 
+  function getHandoffAlert(alertId) {
+    ensureOpen()
+    return mapHandoffAlert(db.prepare('SELECT * FROM handoff_alerts WHERE alert_id = ?').get(alertId))
+  }
+  function getHandoffAlertByDedupKey(dedupKey) {
+    ensureOpen()
+    return mapHandoffAlert(db.prepare('SELECT * FROM handoff_alerts WHERE dedup_key = ?').get(dedupKey))
+  }
+  function createHandoffAlert({
+    alertId,
+    dedupKey,
+    roomId,
+    sourceBotId,
+    sourceSessionId,
+    sourceTurn,
+    sourceExchangeId,
+    targetBotId,
+    targetName,
+    evidence,
+    excerpt,
+  }) {
+    ensureWritable()
+    nonEmptyString(dedupKey, 'dedupKey')
+    nonEmptyString(roomId, 'roomId')
+    nonEmptyString(sourceBotId, 'sourceBotId')
+    nonEmptyString(sourceSessionId, 'sourceSessionId')
+    nonEmptyString(evidence, 'evidence')
+    const id = alertId ?? `hha_${idGenerator()}`
+    nonEmptyString(id, 'alertId')
+    const ts = now()
+    return transaction(() => {
+      const inserted = db.prepare(`
+        INSERT INTO handoff_alerts (
+          alert_id, dedup_key, room_id, source_bot_id, source_session_id,
+          source_turn, source_exchange_id, target_bot_id, target_name,
+          evidence, excerpt, status, wake_status, attempts, next_attempt_at,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', 0, ?, ?, ?)
+        ON CONFLICT(dedup_key) DO NOTHING
+      `).run(
+        id,
+        dedupKey,
+        roomId,
+        sourceBotId,
+        sourceSessionId,
+        Number.isSafeInteger(sourceTurn) ? sourceTurn : null,
+        typeof sourceExchangeId === 'string' && sourceExchangeId !== '' ? sourceExchangeId : null,
+        typeof targetBotId === 'string' && targetBotId !== '' ? targetBotId : null,
+        typeof targetName === 'string' && targetName !== '' ? targetName : null,
+        evidence.slice(0, 1200),
+        String(excerpt ?? evidence).slice(0, 2400),
+        ts,
+        ts,
+        ts,
+      )
+      const alert = mapHandoffAlert(db.prepare('SELECT * FROM handoff_alerts WHERE dedup_key = ?').get(dedupKey))
+      return { alert, created: inserted.changes === 1 }
+    })
+  }
+  function listHandoffAlerts({ roomId, status = 'open', wakeStatus, dueAt, limit = 100 } = {}) {
+    ensureOpen()
+    const where = []
+    const args = []
+    if (roomId !== undefined) { where.push('room_id = ?'); args.push(roomId) }
+    if (status !== undefined) { where.push('status = ?'); args.push(status) }
+    if (Array.isArray(wakeStatus) && wakeStatus.length > 0) {
+      where.push(`wake_status IN (${wakeStatus.map(() => '?').join(', ')})`)
+      args.push(...wakeStatus)
+    } else if (wakeStatus !== undefined) {
+      where.push('wake_status = ?')
+      args.push(wakeStatus)
+    }
+    if (dueAt !== undefined) {
+      if (wakeStatus === undefined) where.push("wake_status = 'pending'")
+      where.push('next_attempt_at <= ? AND (lease_until IS NULL OR lease_until <= ?)')
+      args.push(dueAt, dueAt)
+    }
+    const bounded = typeof limit === 'number' && Number.isFinite(limit)
+    const sql = `SELECT * FROM handoff_alerts${where.length > 0 ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at ASC, alert_id ASC${bounded ? ' LIMIT ?' : ''}`
+    if (bounded) args.push(limit)
+    return db.prepare(sql).all(...args).map(mapHandoffAlert)
+  }
+  function claimHandoffAlertWake(alertId, { now: timestamp = now(), leaseMs = 30_000 } = {}) {
+    ensureWritable()
+    nonEmptyString(alertId, 'alertId')
+    const lease = Number.isFinite(leaseMs) ? Math.max(1, Math.trunc(leaseMs)) : 30_000
+    return transaction(() => {
+      const res = db.prepare(`
+        UPDATE handoff_alerts
+        SET attempts = attempts + 1, lease_until = ?, updated_at = ?
+        WHERE alert_id = ? AND status = 'open' AND wake_status = 'pending'
+          AND next_attempt_at <= ? AND (lease_until IS NULL OR lease_until <= ?)
+      `).run(timestamp + lease, timestamp, alertId, timestamp, timestamp)
+      if (res.changes !== 1) return undefined
+      return mapHandoffAlert(db.prepare('SELECT * FROM handoff_alerts WHERE alert_id = ?').get(alertId))
+    })
+  }
+  function markHandoffAlertWakeDelivered(alertId, { at = now() } = {}) {
+    ensureWritable()
+    nonEmptyString(alertId, 'alertId')
+    return transaction(() => {
+      const res = db.prepare(`
+        UPDATE handoff_alerts
+        SET wake_status = 'delivered', next_attempt_at = NULL, lease_until = NULL,
+            last_error = NULL, delivered_at = COALESCE(delivered_at, ?), updated_at = ?
+        WHERE alert_id = ? AND status = 'open' AND wake_status <> 'delivered'
+      `).run(at, at, alertId)
+      return { updated: res.changes === 1, alert: getHandoffAlert(alertId) }
+    })
+  }
+  function markHandoffAlertWakeFailed(alertId, { at = now(), nextAttemptAt, error, terminal = false } = {}) {
+    ensureWritable()
+    nonEmptyString(alertId, 'alertId')
+    const detail = String(error ?? 'Admin wake delivery failed').replace(/[\r\n]+/g, ' ').slice(0, 500)
+    return transaction(() => {
+      const res = db.prepare(`
+        UPDATE handoff_alerts
+        SET wake_status = ?, next_attempt_at = ?, lease_until = NULL, last_error = ?, updated_at = ?
+        WHERE alert_id = ? AND status = 'open' AND wake_status <> 'delivered'
+      `).run(terminal ? 'failed' : 'pending', terminal ? null : (Number.isFinite(nextAttemptAt) ? nextAttemptAt : at), detail, at, alertId)
+      return { updated: res.changes === 1, alert: getHandoffAlert(alertId) }
+    })
+  }
+
   // Finds card waits by identity in SQLite itself. Closed waits can be arbitrarily far back in
   // history, so callers recovering a late card answer must never scan a capped ascending page.
   function findUserQuestionWaitsByCard({ cardKind, cardId, callId, includeClosed = false, exactCardOnly = false } = {}) {
@@ -4493,6 +4674,13 @@ export function openCoordinationDb({
     listInbox,
     replaceInboxDeliveryKey,
     listWaits,
+    getHandoffAlert,
+    getHandoffAlertByDedupKey,
+    createHandoffAlert,
+    listHandoffAlerts,
+    claimHandoffAlertWake,
+    markHandoffAlertWakeDelivered,
+    markHandoffAlertWakeFailed,
     findUserQuestionWaitsByCard,
     getSnapshot,
   }

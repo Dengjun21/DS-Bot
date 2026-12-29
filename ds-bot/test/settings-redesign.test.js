@@ -465,50 +465,6 @@ test('group settings add several selected Bots in one update', async () => {
   })
 })
 
-test('group member picker shows host errors beside Add and keeps the selection for retry', async () => {
-  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
-  await withGlobals(async () => {
-    const harness = makeStatefulReact()
-    const mod = { exports: {} }
-    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
-      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
-    ))
-    const bots = [...baseRoster.bots, { id: 'editor', name: 'Editor' }]
-    const room = { ...baseRoster.rooms[0], members: ['chief', 'writer'], admin: 'chief', mode: 'admin', notice: '' }
-    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(bot => [bot.id, bot])), rooms: [room], roomsById: { r1: room } }
-    let attempts = 0, finish
-    const actions = { updateRoom: async () => { if (++attempts === 1) throw new Error('A group chat holds at most 12 Bots'); await new Promise(resolve => { finish = resolve }) }, setFlags: async () => {} }
-    const render = () => harness.render(harness.React.createElement(mod.exports.GroupSettingsForm, {
-      room, roster, actions, run: promise => Promise.resolve(promise).then(() => true, () => false),
-    }))
-    try {
-      let tree = render()
-      findAll(tree, node => node.type === 'button' && textOf(node) === 'Add member')[0].props.onClick()
-      tree = render()
-      findAll(tree, node => node.props?.role === 'checkbox' && textOf(node).includes('Editor'))[0].props.onClick()
-      tree = render()
-      await findAll(tree, node => node.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0].props.onClick()
-      tree = render()
-      assert.match(textOf(findAll(tree, node => node.props?.role === 'alert')[0]), /at most 12 Bots/)
-      assert.equal(findAll(tree, node => node.props?.role === 'checkbox' && textOf(node).includes('Editor'))[0].props['aria-checked'], true)
-      const retry = findAll(tree, node => node.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0].props.onClick()
-      tree = render()
-      const saving = findAll(tree, node => node.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0]
-      assert.equal(saving.props.disabled, true)
-      assert.equal(textOf(saving), 'Saving…')
-      await Promise.resolve()
-      finish()
-      await retry
-      tree = render()
-      assert.equal(attempts, 2)
-      assert.equal(findAll(tree, node => node.props?.role === 'alert').length, 0)
-      assert.ok(findAll(tree, node => node.type === 'button' && textOf(node) === 'Add member').length > 0)
-    } finally {
-      harness.unmount()
-    }
-  })
-})
-
 test('SettingsDialog opens on Overview, lists 11 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {

@@ -64859,7 +64859,6 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const [addQuery, setAddQuery] = (0, import_react60.useState)("");
   const [addSelection, setAddSelection] = (0, import_react60.useState)(() => /* @__PURE__ */ new Set());
   const [addingBusy, setAddingBusy] = (0, import_react60.useState)(false);
-  const [addError, setAddError] = (0, import_react60.useState)("");
   const [copying, setCopying] = (0, import_react60.useState)(false);
   const [copyName, setCopyName] = (0, import_react60.useState)("");
   const [copyBusy, setCopyBusy] = (0, import_react60.useState)(false);
@@ -64891,33 +64890,22 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     if (readOnly || addingBusy) return;
     setAddSelection(/* @__PURE__ */ new Set());
     setAddQuery("");
-    setAddError("");
     setAdding(true);
   };
   const cancelAdding = () => {
     if (addingBusy) return;
     setAddSelection(/* @__PURE__ */ new Set());
-    setAddError("");
     setAdding(false);
   };
   const addSelected = async () => {
     if (readOnly || addingBusy || selectedAdds.length === 0) return;
     setAddingBusy(true);
-    setAddError("");
     try {
-      let failure;
-      const request2 = Promise.resolve().then(() => actions.updateRoom(room2.id, { add: selectedAdds })).catch((error) => {
-        failure = error;
-        throw error;
-      });
-      const done = await run2(request2);
-      if (done === false) setAddError(hostText(failure?.message ?? t("Could not save. Try again.")));
-      else {
+      const done = await update({ add: selectedAdds });
+      if (done !== false) {
         setAddSelection(/* @__PURE__ */ new Set());
         setAdding(false);
       }
-    } catch (error) {
-      setAddError(hostText(error?.message ?? t("Could not save. Try again.")));
     } finally {
       setAddingBusy(false);
     }
@@ -65081,7 +65069,6 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
             );
           })
         ),
-        addError ? (0, import_react60.createElement)("div", { key: "error", className: "bt-set-row bt-error", role: "alert" }, addError) : null,
         (0, import_react60.createElement)(
           "div",
           { key: "actions", className: "bt-set-row bt-bs-row bt-gs-add-actions" },
@@ -65090,7 +65077,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
             "div",
             { className: "bt-gs-add-buttons" },
             (0, import_react60.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: addingBusy, onClick: cancelAdding }, t("Cancel")),
-            (0, import_react60.createElement)("button", { type: "button", className: "bt-send bt-soft-sm bt-gs-add-submit", disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t(addingBusy ? "Saving…" : "Add"))
+            (0, import_react60.createElement)("button", { type: "button", className: "bt-send bt-soft-sm bt-gs-add-submit", disabled: addingBusy || selectedAdds.length === 0, onClick: addSelected }, t("Add"))
           )
         )
       ] : outside.length > 0 ? (0, import_react60.createElement)("button", { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", disabled: readOnly, onClick: startAdding }, (0, import_react60.createElement)(PlusIcon), t("Add member")) : null,
@@ -84121,7 +84108,7 @@ function hasOwnAction(item, bot, roster, hooks) {
     case "mail":
       return Boolean(bot && (roster.mailRequests?.[item.botId] ?? []).some((entry) => entry.id === item.ref));
     case "handoff":
-      return Boolean(bot && (item.surface === "computer" ? hooks.computerHolds[item.botId] : hooks.browserHolds[item.botId]));
+      return Boolean(bot && (item.surface === "computer" ? hooks.computerHolds[item.botId] : item.surface === "browser" ? hooks.browserHolds[item.botId] : false));
     case "paused":
       return hooks.paused.some((entry) => entry.id === item.ref);
     case "room-paused":
@@ -84220,13 +84207,16 @@ function ItemBody({ item, bot, summary, roster, actions, hooks }) {
       return request2 && bot ? (0, import_react98.createElement)(MailSendCard, { sessionId: request2.sessionId ?? currentPart(bot), bot, request: request2, roster, actions, inline: true }) : compact2("Open in chat", open);
     }
     case "handoff": {
-      if (!bot) return compact2("Open in chat", open);
+      if (!bot || item.surface === "watchdog") return compact2("Open in chat", open);
       if (item.surface === "computer") {
-        const hold2 = hooks.computerHolds[item.botId];
-        return hold2 ? (0, import_react98.createElement)(PendingComputerHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold: hold2, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+        const hold = hooks.computerHolds[item.botId];
+        return hold ? (0, import_react98.createElement)(PendingComputerHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
       }
-      const hold = hooks.browserHolds[item.botId];
-      return hold ? (0, import_react98.createElement)(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+      if (item.surface === "browser") {
+        const hold = hooks.browserHolds[item.botId];
+        return hold ? (0, import_react98.createElement)(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+      }
+      return compact2("Open in chat", open);
     }
     case "paused": {
       const work = hooks.paused.find((entry) => entry.id === item.ref);
