@@ -1,6 +1,8 @@
 // French (fr) localization for DS Bot client and DSH settings namespaces.
+import { KNOWLEDGE_FR } from './knowledge-fr.js'
 
 export const FR = {
+  ...KNOWLEDGE_FR,
   'Session views': 'Vues de la session',
   'Prompt trace': 'Trace du prompt',
   'Inactive': 'Inactif',

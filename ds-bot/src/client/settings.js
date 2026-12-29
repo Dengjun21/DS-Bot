@@ -17,7 +17,7 @@ import { SelectMenu } from './select-menu.js'
 import { isLocalRoute } from './agent-routes.js'
 import { noteClientError } from './diagnostics.js'
 import { requestWindowReload } from './reload-action.js'
-import { t } from './i18n.js'
+import { subscribeLocale, t } from './i18n.js'
 import { runningEnterMode } from './enter-key.js'
 import { PREFERENCE_ITEMS, PreferenceSelect, SettingsPreferences } from './settings-preferences.js'
 import { TEAM_TERMS, termOf } from './team-term.js'
@@ -569,6 +569,8 @@ const OWN_HEAD_PARTS = new Set(['groups', 'schedules', 'capabilities', 'feedback
 
 // While `leaving`, the dialog plays its exit and takes no input.
 export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false, dsh }) {
+  const [, setLocaleRevision] = useState(0)
+  useEffect(() => subscribeLocale(() => setLocaleRevision(value => value + 1)), [])
   const [error, setError] = useState('')
   const [palette, setPalette] = useState(false)
   const [paletteFailures, setPaletteFailures] = useState(0)

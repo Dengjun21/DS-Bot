@@ -1,6 +1,8 @@
 // German (de) localization for DS Bot client and DSH settings namespaces.
+import { KNOWLEDGE_DE } from './knowledge-de.js'
 
 export const DE = {
+  ...KNOWLEDGE_DE,
   'Session views': 'Sitzungsansichten',
   'Prompt trace': 'Prompt-Verlauf',
   'Inactive': 'Inaktiv',

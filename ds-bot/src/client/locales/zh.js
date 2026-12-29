@@ -1,6 +1,8 @@
 // Simplified Chinese (zh) localization for DS Bot client and host messages.
+import { KNOWLEDGE_ZH } from './knowledge-zh.js'
 
 export const ZH = {
+  ...KNOWLEDGE_ZH,
   'Session views': '会话视图',
   'Prompt trace': '提示词轨迹',
   'Inactive': '未运行',

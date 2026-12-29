@@ -1,6 +1,8 @@
 // Japanese (ja) localization for DS Bot client and DSH settings namespaces.
+import { KNOWLEDGE_JA } from './knowledge-ja.js'
 
 export const JA = {
+  ...KNOWLEDGE_JA,
   'Session views': 'セッション表示',
   'Prompt trace': 'プロンプトの履歴',
   'Inactive': '停止中',
