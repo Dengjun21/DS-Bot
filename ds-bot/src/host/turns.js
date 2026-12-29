@@ -2224,9 +2224,25 @@ export function install(rt) {
         // before the reply through whichever path settles the turn: a live round
         // waiter takes them synchronously ahead of resolving, a late turn awaits
         // their post before the answer goes out.
+        let watchdogStarted = false
         const groupReply = () => {
           echoed = true
-          return rt.withRoomSteps?.(id, held, replyText(), { local: localRoom, info, lastTextBlock }) ?? { steps: held, reply: replyText() }
+          const split = rt.withRoomSteps?.(id, held, replyText(), { local: localRoom, info, lastTextBlock }) ?? { steps: held, reply: replyText() }
+          const watchdogWake = typeof info?.exchangeId === 'string' && info.exchangeId.startsWith('handoff-alert:')
+          if (!watchdogStarted && groupOwner !== undefined && !retry && !suppressed
+            && failure === undefined && reason?.kind === 'completed' && !cutOff
+            && !wroteCall && !promisedOnly && !watchdogWake
+            && state.questions?.[id] === undefined && state.views?.[id] === undefined) {
+            watchdogStarted = true
+            const completedText = [split?.steps, split?.reply]
+              .filter(value => typeof value === 'string' && value.trim() !== '')
+              .join('\n\n')
+            if (completedText !== '') {
+              void Promise.resolve(rt.checkUntrackedGroupHandoff?.({ sessionId: id, info, turn, text: completedText }))
+                .catch(error => rt.warn('ds-bot: group handoff watchdog in %s failed: %s', id, error?.message ?? error))
+            }
+          }
+          return split
         }
         // In-round delivery of the held steps: the waiter is still live here, so the
         // lines go out as its own step posts — `said`/`posted` count them and they

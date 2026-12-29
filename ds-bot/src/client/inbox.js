@@ -54,7 +54,9 @@ function hasOwnAction(item, bot, roster, hooks) {
     case 'secret': return Boolean(bot && (roster.secretRequests?.[item.botId] ?? []).some(entry => entry.id === item.ref))
     case 'connector': return Boolean(bot && (roster.connectorRequests?.[item.botId] ?? []).some(entry => entry.id === item.ref))
     case 'mail': return Boolean(bot && (roster.mailRequests?.[item.botId] ?? []).some(entry => entry.id === item.ref))
-    case 'handoff': return Boolean(bot && (item.surface === 'computer' ? hooks.computerHolds[item.botId] : hooks.browserHolds[item.botId]))
+    case 'handoff': return Boolean(bot && (item.surface === 'computer'
+      ? hooks.computerHolds[item.botId]
+      : item.surface === 'browser' ? hooks.browserHolds[item.botId] : false))
     case 'paused': return hooks.paused.some(entry => entry.id === item.ref)
     case 'room-paused':
     case 'blocked': return true
@@ -157,13 +159,16 @@ function ItemBody({ item, bot, summary, roster, actions, hooks }) {
       return request && bot ? h(MailSendCard, { sessionId: request.sessionId ?? currentPart(bot), bot, request, roster, actions, inline: true }) : compact('Open in chat', open)
     }
     case 'handoff': {
-      if (!bot) return compact('Open in chat', open)
+      if (!bot || item.surface === 'watchdog') return compact('Open in chat', open)
       if (item.surface === 'computer') {
         const hold = hooks.computerHolds[item.botId]
         return hold ? h(PendingComputerHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, actions: guardedActions, inline: true }) : compact('Open in chat', open)
       }
-      const hold = hooks.browserHolds[item.botId]
-      return hold ? h(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact('Open in chat', open)
+      if (item.surface === 'browser') {
+        const hold = hooks.browserHolds[item.botId]
+        return hold ? h(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact('Open in chat', open)
+      }
+      return compact('Open in chat', open)
     }
     case 'paused': {
       const work = hooks.paused.find(entry => entry.id === item.ref)
