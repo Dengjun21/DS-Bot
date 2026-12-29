@@ -24979,7 +24979,11 @@ var init_knowledge_ru = __esm({
       "No files in this category.": "В этой категории нет файлов.",
       "Review proposal": "Проверить предложение",
       "Review {title}": "Проверить {title}",
-      "Knowledge sections": "Разделы знаний"
+      "Knowledge sections": "Разделы знаний",
+      "Members": "Участники",
+      "Tasks": "Задачи",
+      "No results": "Нет результатов",
+      "Other": "Другое"
     };
   }
 });
@@ -25164,7 +25168,11 @@ var init_knowledge_pt = __esm({
       "No files in this category.": "Não há arquivos nesta categoria.",
       "Review proposal": "Revisar proposta",
       "Review {title}": "Revisar {title}",
-      "Knowledge sections": "Seções de conhecimento"
+      "Knowledge sections": "Seções de conhecimento",
+      "Members": "Membros",
+      "Tasks": "Tarefas",
+      "No results": "Nenhum resultado",
+      "Other": "Outros"
     };
   }
 });
@@ -40674,6 +40682,18 @@ var CHANGES_CSS = `
 @media (max-width:640px){.bt-changes{margin-left:0}}
 `;
 
+// src/client/list-groups.js
+function groupBy(items, keyOf) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group === void 0) groups.set(key, [item]);
+    else group.push(item);
+  }
+  return [...groups.entries()];
+}
+
 // src/client/goal.js
 var import_react7 = require("react");
 var REPORTED = /* @__PURE__ */ new Set(["reported", "done"]);
@@ -40806,6 +40826,8 @@ function GoalPanel({ goal, view, room: room2, roster, actions, working }) {
   const at2 = RUNNING.has(view.status) && goal.current < view.stages.length ? goal.current : -1;
   const [selected, setSelected] = (0, import_react7.useState)(at2);
   const [checks, setChecks] = (0, import_react7.useState)(false);
+  const [taskQuery, setTaskQuery] = (0, import_react7.useState)("");
+  (0, import_react7.useEffect)(() => setTaskQuery(""), [selected]);
   const [armed, setArmed] = (0, import_react7.useState)(false);
   (0, import_react7.useEffect)(() => setSelected(RUNNING.has(view.status) && goal.current < view.stages.length ? goal.current : -1), [view.status, goal.current]);
   (0, import_react7.useEffect)(() => {
@@ -40826,6 +40848,7 @@ function GoalPanel({ goal, view, room: room2, roster, actions, working }) {
   }, [view.stages.length]);
   const control = (action) => void Promise.resolve(actions.goalControl(room2.id, goal.id, action)).catch((error) => actions.reportError(error, "goal"));
   const stage = selected >= 0 ? view.stages[selected] : void 0;
+  const matchingTasks = (stage?.tasks ?? []).filter((task) => `${task.bot?.name ?? ""} ${task.task}`.toLocaleLowerCase().includes(taskQuery.trim().toLocaleLowerCase()));
   const sec = (key, label, ...body) => (0, import_react7.createElement)(
     "div",
     { key, className: "bt-goal-sec" },
@@ -40843,7 +40866,7 @@ function GoalPanel({ goal, view, room: room2, roster, actions, working }) {
       { className: "bt-goal-body" },
       view.status === "drafting" ? null : (0, import_react7.createElement)(
         "div",
-        { ref: stepper, className: "bt-goal-steps", role: "group", "aria-label": t("Stages") },
+        { ref: stepper, className: "bt-goal-steps", "data-many": view.stages.length > 20 || void 0, role: "group", "aria-label": t("Stages") },
         view.stages.map((stageView, i) => (0, import_react7.createElement)("button", {
           key: stageView.n,
           type: "button",
@@ -40877,7 +40900,13 @@ function GoalPanel({ goal, view, room: room2, roster, actions, working }) {
           stage.acceptance ? (0, import_react7.createElement)("div", { className: "bt-goal-line" }, t("Done when: {text}", { text: stage.acceptance })) : null,
           selected === at2 && stage.reworks > 0 && stage.feedback ? (0, import_react7.createElement)("div", { className: "bt-goal-rw" }, stage.reworks > 1 ? t("Sent back {n} times by {admin}. Last time: {feedback}", { n: stage.reworks, admin, feedback: stage.feedback }) : t("Sent back by {admin}: {feedback}", { admin, feedback: stage.feedback })) : null,
           stage.evidence !== void 0 && stage.status === "passed" ? (0, import_react7.createElement)("div", { className: "bt-goal-evi" }, t("Evidence: {text}", { text: stage.evidence })) : null,
-          stage.tasks.length > 0 ? (0, import_react7.createElement)("div", { className: "bt-goal-tasks" }, stage.tasks.map((task, i) => (0, import_react7.createElement)(TaskRow, { key: i, task, working }))) : null
+          stage.tasks.length > 12 ? (0, import_react7.createElement)("input", { type: "search", className: "bt-input bt-goal-search", value: taskQuery, placeholder: t("Search"), "aria-label": `${t("Search")} · ${t("Tasks")}`, onChange: (e) => setTaskQuery(e.target.value) }) : null,
+          stage.tasks.length > 0 ? (0, import_react7.createElement)("div", { className: "bt-goal-tasks" }, matchingTasks.length === 0 ? (0, import_react7.createElement)("span", null, t("No results")) : stage.tasks.length > 12 ? groupBy(matchingTasks, (task) => task.bot?.id ?? "").map(([id, tasks]) => (0, import_react7.createElement)(
+            "section",
+            { key: id, className: "bt-goal-task-group", "aria-label": tasks[0].bot?.name ?? t("Other") },
+            (0, import_react7.createElement)("div", { className: "bt-goal-group-title" }, tasks[0].bot?.name ?? t("Other")),
+            tasks.map((task, i) => (0, import_react7.createElement)(TaskRow, { key: i, task, working }))
+          )) : matchingTasks.map((task, i) => (0, import_react7.createElement)(TaskRow, { key: i, task, working }))) : null
         )
       ),
       checks && hasChecks ? (0, import_react7.createElement)(
@@ -41135,6 +41164,8 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 .bt-goal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
 /* The stepper: one shrinking node per stage on a hairline. */
 .bt-goal-steps{display:flex;align-items:center;gap:6px;padding:10px 14px 0}
+.bt-goal-steps[data-many]{overflow-x:auto;overscroll-behavior-inline:contain}
+.bt-goal-steps[data-many] .bt-goal-step{flex:0 0 24px}
 .bt-goal-step{position:relative;flex:0 1 20px;min-width:8px;height:20px;display:flex;align-items:center;justify-content:center;border:0;background:none;cursor:pointer;padding:0}
 .bt-goal-step::before{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:1px;background:var(--bt-line-2)}
 .bt-goal-step:first-child::before{left:50%}
@@ -41160,7 +41191,10 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 .bt-goal-text{overflow-wrap:anywhere}
 .bt-goal-rules{margin:0;padding-left:18px}
 .bt-goal-evi{margin-top:8px;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bt-goal-search{width:100%;box-sizing:border-box;margin-top:10px}
 .bt-goal-tasks{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bt-goal-task-group{display:flex;flex-direction:column;gap:8px}
+.bt-goal-group-title{font-size:12px;font-weight:600;color:var(--bt-ink-3)}
 .bt-goal-task{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .bt-goal-task[data-task=pending]{opacity:.55}
 .bt-goal-tav{position:relative;flex:none;display:inline-flex;margin-top:1px}
@@ -64601,6 +64635,8 @@ var ROOM_MODES = [
   ["everyone", "Everyone", "Every member answers in turn, admin first."]
 ];
 var shownMode = (room2, roster) => roster.byId[room2.admin] ? room2.mode : "everyone";
+var matchesBot = (bot, query) => `${bot.name ?? ""} ${bot.role ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+var memberSearch = (value, onChange) => (0, import_react60.createElement)("div", { className: "bt-set-row bt-gs-search" }, (0, import_react60.createElement)("input", { type: "search", className: "bt-input", value, placeholder: t("Search"), "aria-label": `${t("Search")} · ${t("Members")}`, onChange: (e) => onChange(e.target.value) }));
 function copyNameFor(room2, rooms) {
   const base = room2.name || "Group";
   const names = new Set((rooms ?? []).map((entry) => entry.name?.toLocaleLowerCase()));
@@ -64696,6 +64732,8 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const [editorShown, editorLeaving] = useLinger(editing && !readOnly, 120);
   const closeEditor = (0, import_react60.useCallback)(() => setEditing(false), []);
   const [adding, setAdding] = (0, import_react60.useState)(false);
+  const [memberQuery, setMemberQuery] = (0, import_react60.useState)("");
+  const [addQuery, setAddQuery] = (0, import_react60.useState)("");
   const [addSelection, setAddSelection] = (0, import_react60.useState)(() => /* @__PURE__ */ new Set());
   const [addingBusy, setAddingBusy] = (0, import_react60.useState)(false);
   const [copying, setCopying] = (0, import_react60.useState)(false);
@@ -64708,6 +64746,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     return () => clearTimeout(timer2);
   }, [confirming]);
   const members = room2.members.map((id) => roster.byId[id]).filter(Boolean);
+  const matchingMembers = members.filter((member) => matchesBot(member, memberQuery));
   const outside = roster.bots.filter((bot) => !room2.members.includes(bot.id));
   const selectedAdds = outside.filter((bot) => addSelection.has(bot.id)).map((bot) => bot.id);
   const admin = roster.byId[room2.admin];
@@ -64727,6 +64766,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const startAdding = () => {
     if (readOnly || addingBusy) return;
     setAddSelection(/* @__PURE__ */ new Set());
+    setAddQuery("");
     setAdding(true);
   };
   const cancelAdding = () => {
@@ -64779,6 +64819,22 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     if (!success) return;
     setCopying(false);
     actions.openSettings?.("groups", copied.id);
+  };
+  const memberRow = (member) => {
+    const leads = room2.admin === member.id;
+    return (0, import_react60.createElement)(
+      "div",
+      { key: member.id, className: "bt-set-row bt-bs-row bt-gs-member" },
+      (0, import_react60.createElement)(
+        "button",
+        { type: "button", className: "bt-gs-who", title: t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
+        (0, import_react60.createElement)(BotAvatar, { bot: member, size: 26, main: isMainOf(roster, member.id), admin: leads, live: false }),
+        (0, import_react60.createElement)("span", { className: "bt-row-title" }, member.name),
+        leads ? (0, import_react60.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
+      ),
+      leads ? (0, import_react60.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, title: t("Leave the group without an admin"), onClick: () => update({ admin: null }) }, t("Unset")) : (0, import_react60.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, onClick: () => update({ admin: member.id }) }, t("Make admin")),
+      members.length > 2 ? (0, import_react60.createElement)("button", { type: "button", className: "bt-x", disabled: readOnly, "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ remove: [member.id] }) }, "×") : null
+    );
   };
   return (0, import_react60.createElement)(
     "div",
@@ -64858,27 +64914,20 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     (0, import_react60.createElement)(
       Card2,
       { title: t("Members · {count}", { count: members.length }) },
-      members.map((member) => {
-        const leads = room2.admin === member.id;
-        return (0, import_react60.createElement)(
-          "div",
-          { key: member.id, className: "bt-set-row bt-bs-row bt-gs-member" },
-          (0, import_react60.createElement)(
-            "button",
-            { type: "button", className: "bt-gs-who", title: t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
-            (0, import_react60.createElement)(BotAvatar, { bot: member, size: 26, main: isMainOf(roster, member.id), admin: leads, live: false }),
-            (0, import_react60.createElement)("span", { className: "bt-row-title" }, member.name),
-            leads ? (0, import_react60.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
-          ),
-          leads ? (0, import_react60.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, title: t("Leave the group without an admin"), onClick: () => update({ admin: null }) }, t("Unset")) : (0, import_react60.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, onClick: () => update({ admin: member.id }) }, t("Make admin")),
-          members.length > 2 ? (0, import_react60.createElement)("button", { type: "button", className: "bt-x", disabled: readOnly, "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ remove: [member.id] }) }, "×") : null
-        );
-      }),
+      members.length > 12 ? memberSearch(memberQuery, setMemberQuery) : null,
+      members.length > 12 ? groupBy(matchingMembers, (member) => typeof member.role === "string" ? member.role.trim() : "").map(([role, group]) => (0, import_react60.createElement)(
+        "section",
+        { key: role, className: "bt-gs-member-group", "aria-label": role || t("Other") },
+        (0, import_react60.createElement)("div", { className: "bt-gs-group-title" }, role || t("Other")),
+        group.map(memberRow)
+      )) : matchingMembers.map(memberRow),
+      members.length > 12 && matchingMembers.length === 0 ? (0, import_react60.createElement)("div", { className: "bt-set-row bt-set-hint" }, t("No results")) : null,
       adding && !readOnly ? [
+        outside.length > 12 ? (0, import_react60.createElement)("div", { key: "search" }, memberSearch(addQuery, setAddQuery)) : null,
         (0, import_react60.createElement)(
           "div",
           { key: "picks", className: "bt-gs-add-picks", role: "group", "aria-label": t("Select Bots") },
-          outside.map((bot) => {
+          outside.filter((bot) => matchesBot(bot, addQuery)).map((bot) => {
             const selected = addSelection.has(bot.id);
             return (0, import_react60.createElement)(
               "button",
@@ -64975,6 +65024,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
   const [admin, setAdmin] = (0, import_react60.useState)(null);
   const [members, setMembers] = (0, import_react60.useState)([]);
   const [name, setName] = (0, import_react60.useState)("");
+  const [query, setQuery] = (0, import_react60.useState)("");
   const [busy, setBusy] = (0, import_react60.useState)(false);
   const toggle = (id) => setMembers((list) => list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
   const pickAdmin = (id) => {
@@ -65002,6 +65052,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
   return (0, import_react60.createElement)(
     "div",
     { className: "bt-set-card bt-ng" },
+    roster.bots.length > 12 ? memberSearch(query, setQuery) : null,
     (0, import_react60.createElement)(
       "div",
       { className: "bt-set-row bt-bs-row bt-bs-stack" },
@@ -65009,7 +65060,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react60.createElement)(
         "div",
         { className: "bt-ng-picks", role: "radiogroup", "aria-label": t("Group admin") },
-        roster.bots.map((bot) => chip(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
+        roster.bots.filter((bot) => matchesBot(bot, query)).map((bot) => chip(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
       )
     ),
     admin === null ? null : (0, import_react60.createElement)(
@@ -65019,7 +65070,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react60.createElement)(
         "div",
         { className: "bt-ng-picks", role: "group", "aria-label": t("Members") },
-        roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
+        roster.bots.filter((bot) => bot.id !== admin && matchesBot(bot, query)).map((bot) => chip(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
       )
     ),
     admin === null || members.length === 0 ? null : (0, import_react60.createElement)(
@@ -65040,7 +65091,8 @@ var GROUP_SETTINGS_CSS = `
 .bt-ng{animation:bt-q-in .4s cubic-bezier(.22,1,.36,1),bt-veil-in .2s ease-out}
 .bt-ng-step{animation:bt-veil-in .22s ease-out}
 .bt-ng-label{display:inline-flex;align-items:center;gap:6px}
-.bt-ng-picks{display:flex;flex-wrap:wrap;gap:6px}
+.bt-ng-picks{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow-y:auto}
+.bt-gs-search input{width:100%;min-width:0}
 .bt-ng-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 5px;border-radius:999px;border:.5px solid var(--bt-line);background:var(--bt-card);color:var(--bt-ink-2);font:inherit;font-size:13px;cursor:pointer;transition:background-color .12s ease,color .12s ease,border-color .12s ease,scale .3s cubic-bezier(.34,1.56,.64,1)}
 .bt-ng-chip:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-ng-chip:active{scale:.96}
@@ -65048,12 +65100,13 @@ var GROUP_SETTINGS_CSS = `
 .bt-ng-chip .bt-admin-star{animation:bt-check-pop .4s cubic-bezier(.34,1.56,.64,1)}
 .bt-ng-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.bt-ng,.bt-ng-step,.bt-ng-chip .bt-admin-star{animation:none}}
+.bt-gs-group-title{padding:8px 12px 3px;font-size:12px;font-weight:600;color:var(--bt-ink-3);overflow-wrap:anywhere}
 .bt-gs-member{gap:8px}
 .bt-gs-who{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .bt-gs-who .bt-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-gs-who:hover .bt-row-title{text-decoration:underline;text-underline-offset:2px}
 .bt-gs-add{gap:8px;color:var(--bt-ink-2)}
-.bt-gs-add-picks{display:flex;flex-direction:column;gap:2px}
+.bt-gs-add-picks{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow-y:auto}
 .bt-gs-pick{gap:10px;width:100%;text-align:left;cursor:pointer;animation:bt-rise .16s ease-out}
 .bt-gs-pick[aria-checked=true]{background:var(--bt-active);border-color:var(--bt-line-2);color:var(--bt-ink)}
 .bt-gs-pick:disabled{cursor:default;opacity:.7}
@@ -85884,10 +85937,20 @@ function TaskRow3({ task, bot, room: room2, actions }) {
 }
 function TaskBoard({ room: room2, roster, actions }) {
   const [historyOpen, setHistoryOpen] = (0, import_react104.useState)(false);
+  const [query, setQuery] = (0, import_react104.useState)("");
   const all = Object.values(room2.tasks ?? {}).sort((a, b2) => a.startedAt - b2.startedAt);
   const open = all.filter((task) => OPEN.includes(task.status));
   const past = all.filter((task) => !OPEN.includes(task.status)).reverse();
+  const matches3 = (task) => `${roster.byId?.[task.botId]?.name ?? ""} ${task.goal ?? ""} ${task.progress ?? ""} ${task.result ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const row = (task) => (0, import_react104.createElement)(TaskRow3, { key: task.id, task, bot: roster.byId?.[task.botId], room: room2, actions });
+  const groupedRows = (tasks) => all.length > 12 ? groupBy(tasks, (task) => task.botId ?? "").map(([id, group]) => (0, import_react104.createElement)(
+    "section",
+    { key: id, className: "bt-task-group", "aria-label": roster.byId?.[id]?.name ?? t("Other") },
+    (0, import_react104.createElement)("div", { className: "bt-task-group-title" }, roster.byId?.[id]?.name ?? t("Other")),
+    group.map(row)
+  )) : tasks.map(row);
+  const matchingOpen = open.filter(matches3);
+  const matchingPast = past.filter(matches3);
   return (0, import_react104.createElement)(
     "div",
     { className: "bt-tasks" },
@@ -85897,25 +85960,28 @@ function TaskBoard({ room: room2, roster, actions }) {
       (0, import_react104.createElement)("div", { className: "bt-section-title" }, t("Tasks")),
       open.length > 0 ? (0, import_react104.createElement)("span", { className: "bt-tasks-count" }, open.length) : null
     ),
+    all.length > 12 ? (0, import_react104.createElement)("input", { type: "search", className: "bt-input bt-task-search", value: query, placeholder: t("Search"), "aria-label": `${t("Search")} · ${t("Tasks")}`, onChange: (e) => setQuery(e.target.value) }) : null,
     (0, import_react104.createElement)(
       "div",
       { className: "bt-task-list" },
-      open.length === 0 ? (0, import_react104.createElement)("div", { className: "bt-muted bt-tasks-empty" }, t("No task is running in this group.")) : open.map(row)
+      open.length === 0 ? (0, import_react104.createElement)("div", { className: "bt-muted bt-tasks-empty" }, t("No task is running in this group.")) : matchingOpen.length ? groupedRows(matchingOpen) : (0, import_react104.createElement)("div", { className: "bt-muted bt-tasks-empty" }, t("No results"))
     ),
     past.length > 0 ? (0, import_react104.createElement)(
       "button",
       { type: "button", className: "bt-more", "aria-expanded": historyOpen, onClick: () => setHistoryOpen((value) => !value) },
       historyOpen ? t("Hide history") : t("History ({count})", { count: past.length })
     ) : null,
-    historyOpen ? (0, import_react104.createElement)("div", { className: "bt-task-list bt-task-history" }, past.map(row)) : null
+    historyOpen ? (0, import_react104.createElement)("div", { className: "bt-task-list bt-task-history" }, matchingPast.length ? groupedRows(matchingPast) : (0, import_react104.createElement)("div", { className: "bt-muted bt-tasks-empty" }, t("No results"))) : null
   );
 }
 var TASK_CSS = `
 .bt-tasks{margin-top:16px}
+.bt-task-search{width:100%;box-sizing:border-box;margin:4px 0 8px}
 .bt-tasks-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .bt-tasks-head>.bt-section-title{margin:0}
 .bt-tasks-count{font-size:12px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-tasks-empty{padding:4px 8px}
+.bt-task-group-title{padding:8px 8px 2px;font-size:12px;font-weight:600;color:var(--bt-ink-3)}
 .bt-task-list{display:flex;flex-direction:column;gap:2px;margin:0 -8px}
 .bt-task{padding:8px;border-radius:12px;transition:background-color .12s ease}
 .bt-task:hover{background:var(--bt-hover)}

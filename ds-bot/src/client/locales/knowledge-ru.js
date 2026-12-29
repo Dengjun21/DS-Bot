@@ -172,4 +172,8 @@ export const KNOWLEDGE_RU = {
   "Review proposal": "Проверить предложение",
   "Review {title}": "Проверить {title}",
   "Knowledge sections": "Разделы знаний",
+  "Members": "Участники",
+  "Tasks": "Задачи",
+  "No results": "Нет результатов",
+  "Other": "Другое",
 }

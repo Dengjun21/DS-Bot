@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import { afterRound } from './relay-rows.js'
 import { format } from 'node:util'
 import { createRuntime } from '../index.js'
+import { botStats, listClaims, openKnowledge, putCard, putClaim, syncBot } from '../src/host/knowledge/store.js'
 import { fakeContext } from './fake-ctx.js'
 import { API_ACTOR } from '../src/host/roster.js'
 import { createApiRoutes } from '../src/host/api/routes.js'
@@ -2160,4 +2161,57 @@ test('missing-Session recovery commits replacement ownership before rebinding si
   const migratedNotes = restartA.rt.coordDb.listInbox('fg:chief', { unreadOnly: true }).filter(m => m.kind === 'note')
   assert.equal(migratedNotes.length, 1)
   assert.match(migratedNotes[0].bodyPreview, /Survive any crash boundary\./)
+})
+
+
+test('large group creation and membership updates persist through restart', async t => {
+  const first = start(undefined, { keepHome: true })
+  const { rt: host, home } = first
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const state = (await first.call('state', {})).value
+  const chief = state.mainBotId
+  for (let i = 0; i < 40; i++) {
+    const id = `specialist-${i}`
+    host.state.bots[id] = { id, name: `Specialist ${i}`, role: 'Specialist', sessionId: id, createdAt: i + 1 }
+  }
+  await host.save()
+  const ids = Array.from({ length: 40 }, (_, i) => `specialist-${i}`)
+  const created = await first.call('create-room', { name: 'Large project', members: [chief, ...ids.slice(0, 24)], admin: chief })
+  assert.ok(created.value, JSON.stringify(created.error))
+  assert.equal(created.value.members.length, 25)
+  const updated = await first.call('update-room', { id: created.value.id, add: ids.slice(24) })
+  assert.ok(updated.value, JSON.stringify(updated.error))
+  assert.equal(updated.value.room.members.length, 41)
+  await first.stop()
+  const restarted = start(undefined, { home, keepHome: true })
+  t.after(restarted.stop)
+  const restored = (await restarted.call('state', {})).value.rooms.find(room => room.id === created.value.id)
+  assert.equal(restored.members.length, 41)
+  assert.deepEqual(new Set(restored.members), new Set([chief, ...ids]))
+})
+
+
+test('creating and adding a Bot to a group never grants Knowledge claims', async t => {
+  const host = start(undefined)
+  t.after(host.stop)
+  const chief = (await host.call('state', {})).value.mainBotId
+  const kb = await openKnowledge(host.home)
+  try {
+    const card = putCard(kb.db, { title: 'Private manual', text: 'Only the explicitly claimed Bot may read this.' })
+    putClaim(kb.db, { botId: chief, scope: { cardIds: [card.id] } })
+    assert.equal(syncBot(kb, chief).cards, 1)
+    const writer = (await host.call('create-bot', { name: 'Writer' })).value
+    const reviewer = (await host.call('create-bot', { name: 'Reviewer' })).value
+    assert.ok(writer?.id && reviewer?.id)
+    const room = (await host.call('create-room', { name: 'Project', members: [chief, writer.id], admin: chief })).value
+    assert.ok(room?.id)
+    assert.ok((await host.call('update-room', { id: room.id, add: [reviewer.id] })).value)
+    for (const bot of [writer, reviewer]) {
+      assert.equal(listClaims(kb.db, bot.id).length, 0)
+      assert.equal(syncBot(kb, bot.id).cards, 0)
+      assert.equal(botStats(kb, bot.id).docs, 0)
+    }
+    assert.equal(listClaims(kb.db, chief).length, 1)
+    assert.equal(botStats(kb, chief).docs, 1)
+  } finally { kb.close() }
 })

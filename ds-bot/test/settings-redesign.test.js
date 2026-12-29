@@ -2134,3 +2134,98 @@ test('Overview tiles/links and anchor bar goPart dismiss an active walkthrough t
     }
   })
 })
+
+test('large group candidate search preserves selections across filters', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const bots = [...baseRoster.bots, ...Array.from({ length: 20 }, (_, i) => ({ id: `candidate-${i}`, name: `Candidate ${i}` }))]
+    const room = { ...baseRoster.rooms[0], mode: 'admin', notice: '' }
+    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(bot => [bot.id, bot])), rooms: [room], roomsById: { r1: room } }
+    const calls = []
+    const render = () => harness.render(harness.React.createElement(mod.exports.GroupSettingsForm, {
+      room, roster, actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } },
+      run: promise => Promise.resolve(promise).then(() => true),
+    }))
+    try {
+      let tree = render()
+      findAll(tree, n => n.type === 'button' && textOf(n) === 'Add member')[0].props.onClick()
+      tree = render()
+      const search = () => findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Members')[0]
+      const picks = () => findAll(tree, n => n.props?.role === 'checkbox' && n.props?.className === 'bt-set-row bt-bs-row bt-gs-pick')
+      search().props.onChange({ target: { value: 'Candidate 1' } })
+      tree = render()
+      assert.equal(picks().length, 11)
+      picks().find(n => textOf(n).includes('Candidate 10')).props.onClick()
+      tree = render()
+      search().props.onChange({ target: { value: 'Candidate 2' } })
+      tree = render()
+      assert.equal(picks().length, 1)
+      picks()[0].props.onClick()
+      tree = render()
+      await findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0].props.onClick()
+      assert.deepEqual(calls, [['r1', { add: ['candidate-2', 'candidate-10'] }]])
+    } finally { harness.unmount() }
+  })
+})
+
+test('large group members are grouped by role and remain searchable and editable', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const bots = Array.from({ length: 16 }, (_, i) => ({ id: `bot-${i}`, name: `Bot ${i}`, role: i % 2 ? 'Design' : 'Engineering' }))
+    const room = { ...baseRoster.rooms[0], members: bots.map(b => b.id), admin: 'bot-0', mode: 'admin', notice: '' }
+    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(b => [b.id, b])), rooms: [room], roomsById: { r1: room } }
+    const calls = []
+    const render = () => harness.render(harness.React.createElement(mod.exports.GroupSettingsForm, {
+      room, roster, actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } }, run: value => value,
+    }))
+    try {
+      let tree = render()
+      const groups = () => findAll(tree, n => n.props?.className === 'bt-gs-member-group')
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Engineering', 'Design'])
+      assert.equal(findAll(groups()[0], n => n.props?.className === 'bt-set-row bt-bs-row bt-gs-member').length, 8)
+      findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Members')[0].props.onChange({ target: { value: 'Bot 3' } })
+      tree = render()
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Design'])
+      assert.match(textOf(groups()[0]), /Bot 3/)
+      findAll(groups()[0], n => n.type === 'button' && n.props?.['aria-label'] === 'Remove Bot 3 from the group')[0].props.onClick()
+      assert.deepEqual(calls, [['r1', { remove: ['bot-3'] }]])
+    } finally { harness.unmount() }
+  })
+})
+
+test('large task board groups open and historical work by Bot and filters both', async () => {
+  const code = await loadBundle("export { TaskBoard } from './src/client/task-board.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const tasks = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`task-${i}`, { id: `task-${i}`, botId: i % 2 ? 'writer' : 'chief', status: i < 14 ? 'active' : 'done', goal: `Deliver ${i}`, startedAt: i + 1 }]))
+    const room = { ...baseRoster.rooms[0], tasks }
+    const render = () => harness.render(harness.React.createElement(mod.exports.TaskBoard, { room, roster: baseRoster, actions: {} }))
+    try {
+      let tree = render()
+      const groups = () => findAll(tree, n => n.props?.className === 'bt-task-group')
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Chief', 'Writer'])
+      findAll(tree, n => n.type === 'button' && textOf(n) === 'History (2)')[0].props.onClick()
+      tree = render()
+      assert.equal(groups().length, 4)
+      findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Tasks')[0].props.onChange({ target: { value: 'Writer' } })
+      tree = render()
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Writer', 'Writer'])
+      assert.doesNotMatch(textOf(tree), /Deliver 14/)
+      assert.match(textOf(tree), /Deliver 15/)
+    } finally { harness.unmount() }
+  })
+})

@@ -615,3 +615,17 @@ test('built plugin client.js registers all 9 non-English locales synchronously w
     for (const off of cleanups.reverse()) { try { off() } catch { /* ignore */ } }
   }
 })
+
+test('large group and task search labels are translated in every displayed non-English language', async () => {
+  const mock = fakeLocale('en')
+  const off = installLocale(mock)
+  try {
+    for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt']) {
+      mock.setActive(loc)
+      await ensureLocale(loc)
+      for (const key of ['Search', 'Members', 'Tasks', 'No results', 'Other']) {
+        assert.notEqual(t(key), key, `${loc}: ${key}`)
+      }
+    }
+  } finally { off() }
+})

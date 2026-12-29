@@ -7,6 +7,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import { BotMark } from './mark.js'
 import { clockLabel } from './text.js'
 import { t } from './i18n.js'
+import { groupBy } from './list-groups.js'
 
 const OPEN = ['active', 'review', 'blocked']
 const STATUS_KEY = { active: 'In progress', review: 'Awaiting review', blocked: 'Blocked', done: 'Done', cancelled: 'Cancelled' }
@@ -76,27 +77,38 @@ function TaskRow({ task, bot, room, actions }) {
 
 export function TaskBoard({ room, roster, actions }) {
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const all = Object.values(room.tasks ?? {}).sort((a, b) => a.startedAt - b.startedAt)
   const open = all.filter(task => OPEN.includes(task.status))
   const past = all.filter(task => !OPEN.includes(task.status)).reverse()
+  const matches = task => `${roster.byId?.[task.botId]?.name ?? ''} ${task.goal ?? ''} ${task.progress ?? ''} ${task.result ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const row = task => h(TaskRow, { key: task.id, task, bot: roster.byId?.[task.botId], room, actions })
+  const groupedRows = tasks => all.length > 12 ? groupBy(tasks, task => task.botId ?? '').map(([id, group]) =>
+    h('section', { key: id, className: 'bt-task-group', 'aria-label': roster.byId?.[id]?.name ?? t('Other') },
+      h('div', { className: 'bt-task-group-title' }, roster.byId?.[id]?.name ?? t('Other')),
+      group.map(row))) : tasks.map(row)
+  const matchingOpen = open.filter(matches)
+  const matchingPast = past.filter(matches)
   return h('div', { className: 'bt-tasks' },
     h('div', { className: 'bt-tasks-head' },
       h('div', { className: 'bt-section-title' }, t('Tasks')),
       open.length > 0 ? h('span', { className: 'bt-tasks-count' }, open.length) : null),
+    all.length > 12 ? h('input', { type: 'search', className: 'bt-input bt-task-search', value: query, placeholder: t('Search'), 'aria-label': `${t('Search')} · ${t('Tasks')}`, onChange: e => setQuery(e.target.value) }) : null,
     h('div', { className: 'bt-task-list' },
-      open.length === 0 ? h('div', { className: 'bt-muted bt-tasks-empty' }, t('No task is running in this group.')) : open.map(row)),
+      open.length === 0 ? h('div', { className: 'bt-muted bt-tasks-empty' }, t('No task is running in this group.')) : matchingOpen.length ? groupedRows(matchingOpen) : h('div', { className: 'bt-muted bt-tasks-empty' }, t('No results'))),
     past.length > 0 ? h('button', { type: 'button', className: 'bt-more', 'aria-expanded': historyOpen, onClick: () => setHistoryOpen(value => !value) },
       historyOpen ? t('Hide history') : t('History ({count})', { count: past.length })) : null,
-    historyOpen ? h('div', { className: 'bt-task-list bt-task-history' }, past.map(row)) : null)
+    historyOpen ? h('div', { className: 'bt-task-list bt-task-history' }, matchingPast.length ? groupedRows(matchingPast) : h('div', { className: 'bt-muted bt-tasks-empty' }, t('No results'))) : null)
 }
 
 export const TASK_CSS = `
 .bt-tasks{margin-top:16px}
+.bt-task-search{width:100%;box-sizing:border-box;margin:4px 0 8px}
 .bt-tasks-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .bt-tasks-head>.bt-section-title{margin:0}
 .bt-tasks-count{font-size:12px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-tasks-empty{padding:4px 8px}
+.bt-task-group-title{padding:8px 8px 2px;font-size:12px;font-weight:600;color:var(--bt-ink-3)}
 .bt-task-list{display:flex;flex-direction:column;gap:2px;margin:0 -8px}
 .bt-task{padding:8px;border-radius:12px;transition:background-color .12s ease}
 .bt-task:hover{background:var(--bt-hover)}
