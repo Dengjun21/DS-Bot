@@ -99,6 +99,82 @@ test('schema initialization, WAL mode, foreground uniqueness, and logical addres
   assert.equal(db.getWorkByApiIdempotencyKey('tok1:botA:req-42').workId, run1.work.workId)
 })
 
+test('version 4 coordination databases upgrade additively to the handoff-alert schema', (t) => {
+  const { db, path } = makeDb(t)
+  const work = db.createWork({ botId: 'botA', kind: 'room_work', roomId: 'room-1', title: 'existing work' }).work
+  db.close()
+
+  const raw = new DatabaseSync(path)
+  raw.exec('DROP INDEX IF EXISTS idx_handoff_alerts_wake; DROP INDEX IF EXISTS idx_handoff_alerts_room_status; DROP TABLE IF EXISTS handoff_alerts; PRAGMA user_version = 4')
+  raw.close()
+
+  const upgraded = openCoordinationDb({ path })
+  t.after(() => upgraded.close())
+  assert.equal(upgraded.schemaVersion(), SCHEMA_VERSION)
+  assert.equal(upgraded.getWork(work.workId).title, 'existing work')
+  assert.deepEqual(upgraded.listHandoffAlerts(), [])
+  const verify = new DatabaseSync(path)
+  t.after(() => verify.close())
+  assert.deepEqual(new Set(verify.prepare('PRAGMA table_info(handoff_alerts)').all().map(column => column.name)), new Set([
+    'alert_id', 'dedup_key', 'room_id', 'source_bot_id', 'source_session_id', 'source_turn', 'source_exchange_id',
+    'target_bot_id', 'target_name', 'evidence', 'excerpt', 'status', 'wake_status', 'attempts', 'next_attempt_at',
+    'lease_until', 'last_error', 'created_at', 'updated_at', 'delivered_at',
+  ]))
+})
+
+test('durable group handoff alerts deduplicate and retain a retryable admin wake', (t) => {
+  const { db } = makeDb(t)
+  const first = db.createHandoffAlert({
+    dedupKey: 'watchdog-event-1',
+    roomId: 'room-1',
+    sourceBotId: 'botA',
+    sourceSessionId: 'group-session-a',
+    sourceTurn: 7,
+    sourceExchangeId: 'room-exchange-7',
+    targetBotId: 'botB',
+    targetName: 'Writer',
+    evidence: 'Waiting on Writer to review this.',
+    excerpt: 'I am waiting on Writer to review this.',
+  })
+  assert.equal(first.created, true)
+  assert.equal(first.alert.classification, 'pending_dependency')
+  assert.equal(first.alert.wakeStatus, 'pending')
+  assert.equal(first.alert.attempts, 0)
+
+  const duplicate = db.createHandoffAlert({
+    dedupKey: 'watchdog-event-1',
+    roomId: 'room-1',
+    sourceBotId: 'botA',
+    sourceSessionId: 'group-session-a',
+    sourceTurn: 7,
+    evidence: 'Waiting on Writer to review this.',
+    excerpt: 'a duplicate classification',
+  })
+  assert.equal(duplicate.created, false)
+  assert.equal(duplicate.alert.alertId, first.alert.alertId)
+  assert.equal(db.listHandoffAlerts({ roomId: 'room-1' }).length, 1)
+
+  const attempt = db.claimHandoffAlertWake(first.alert.alertId, { now: first.alert.createdAt, leaseMs: 1000 })
+  assert.equal(attempt.attempts, 1)
+  assert.equal(db.claimHandoffAlertWake(first.alert.alertId, { now: first.alert.createdAt, leaseMs: 1000 }), undefined)
+  const retryAt = first.alert.createdAt + 5000
+  db.markHandoffAlertWakeFailed(first.alert.alertId, {
+    at: first.alert.createdAt,
+    nextAttemptAt: retryAt,
+    error: 'admin session\r\nnot available',
+  })
+  assert.equal(db.getHandoffAlert(first.alert.alertId).lastError, 'admin session not available')
+  assert.equal(db.getHandoffAlert(first.alert.alertId).wakeStatus, 'pending')
+  assert.equal(db.listHandoffAlerts({ wakeStatus: 'pending', dueAt: retryAt - 1 }).length, 0)
+  assert.equal(db.listHandoffAlerts({ wakeStatus: 'pending', dueAt: retryAt }).length, 1)
+
+  const retry = db.claimHandoffAlertWake(first.alert.alertId, { now: retryAt })
+  assert.equal(retry.attempts, 2)
+  assert.equal(db.markHandoffAlertWakeDelivered(first.alert.alertId, { at: retryAt }).updated, true)
+  assert.equal(db.getHandoffAlert(first.alert.alertId).wakeStatus, 'delivered')
+  assert.equal(db.listHandoffAlerts({ wakeStatus: ['pending', 'failed'] }).length, 0)
+})
+
 test('inbox ordering, dedupKey idempotency, ready deduplication, priority order, and zero-wake note invariant', (t) => {
   const { db } = makeDb(t)
   const fg = db.ensureForegroundWork({ botId: 'botA' }).work

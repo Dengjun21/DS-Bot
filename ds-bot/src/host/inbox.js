@@ -153,6 +153,33 @@ export function install(rt) {
       }
     }
 
+    // Failed or retrying admin wakes for durable Jev confirmation alerts. A delivered
+    // wake is visible to the admin in its group session; only delivery problems need
+    // the user's follow-up inbox surface.
+    let handoffAlerts = []
+    try {
+      handoffAlerts = rt.existingCoordDb?.()?.listHandoffAlerts?.({
+        status: 'open',
+        wakeStatus: ['pending', 'failed'],
+        limit: 100,
+      }) ?? []
+    } catch (error) {
+      rt.warn?.('ds-bot: reading durable group handoff alerts failed: %s', error?.message ?? error)
+    }
+    for (const alert of handoffAlerts) {
+      const room = rt.roomOf?.(alert.roomId)
+      const sourceName = rt.botOf?.(alert.sourceBotId)?.name ?? 'a group member'
+      const adminName = room?.admin ? rt.botOf?.(room.admin)?.name : undefined
+      const place = {
+        ...(room?.admin ? { botId: room.admin } : { botId: alert.sourceBotId }),
+        roomId: alert.roomId,
+      }
+      const text = alert.wakeStatus === 'failed'
+        ? `Could not wake ${adminName ?? 'the group admin'} after ${alert.attempts} attempts about a possible untracked handoff from ${sourceName}; follow up in ${room?.name ?? 'the group'}${alert.lastError ? ` (${alert.lastError})` : ''}.`
+        : `The admin wake about a possible untracked handoff from ${sourceName} did not go through yet; a retry is scheduled for ${room?.name ?? 'the group'}.`
+      add('handoff', alert.alertId, alert.updatedAt ?? alert.createdAt, place, { surface: 'watchdog', text: clip(text) })
+    }
+
     // A Bot a model failure stopped, or one still waiting for a model to be picked —
     // known only once the model list has been read.
     const catalogKnown = (rt.cachedCatalog?.() ?? []).length > 0
