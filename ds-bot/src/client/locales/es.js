@@ -1,6 +1,8 @@
 // Spanish (es) localization for DS Bot client and DSH settings namespaces.
+import { KNOWLEDGE_ES } from './knowledge-es.js'
 
 export const ES = {
+  ...KNOWLEDGE_ES,
   'Session views': 'Vistas de sesión',
   'Prompt trace': 'Traza del prompt',
   'Inactive': 'Inactivo',

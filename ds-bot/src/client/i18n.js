@@ -1,5 +1,5 @@
 // Interface copy follows the active locale. Keys are the English text so English needs no
-// dictionary; `zh`, `zh-TW`, `ja`, `ko`, `es`, `fr` and `de` load dynamically on demand.
+// dictionary; supported locale packs load dynamically on demand.
 // Single-file consumers (such as the DSH plugin bundle) import `./locales/all.js` to
 // pre-register every pack synchronously.
 import { DEFAULT_TERM, applyTerm, termOf } from './team-term.js'
@@ -13,6 +13,8 @@ export const LANGUAGES = [
   { id: 'es', label: 'Español', fallback: 'en' },
   { id: 'fr', label: 'Français', fallback: 'en' },
   { id: 'de', label: 'Deutsch', fallback: 'en' },
+  { id: 'ru', label: 'Русский', fallback: 'en' },
+  { id: 'pt', label: 'Português', fallback: 'en' },
 ]
 
 export const DICTIONARY = {}
@@ -20,7 +22,7 @@ export const DICTIONARY = {}
 const HOST_ERROR_TABLE = {}
 const DSH_LOCALE_PACKS = {}
 
-const SUPPORTED_LOCALES = new Set(['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de'])
+const SUPPORTED_LOCALES = new Set(['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt'])
 
 const DATE_LOCALES = {
   zh: 'zh-CN',
@@ -30,6 +32,8 @@ const DATE_LOCALES = {
   es: 'es-ES',
   fr: 'fr-FR',
   de: 'de-DE',
+  ru: 'ru-RU',
+  pt: 'pt-BR',
   en: 'en-US',
 }
 
@@ -124,11 +128,16 @@ const LOCALE_LOADERS = {
     const { DSH_DE, HOST_ERRORS_DE, DE } = await importLocaleChunk('de', () => import('./locales/de.js'), attempt)
     return { dict: DE, hostErrors: HOST_ERRORS_DE, dsh: DSH_DE }
   },
+  ru: async (attempt = 0) => { const { KNOWLEDGE_RU } = await importLocaleChunk('knowledge-ru', () => import('./locales/knowledge-ru.js'), attempt); return { dict: KNOWLEDGE_RU } },
+  pt: async (attempt = 0) => { const { KNOWLEDGE_PT } = await importLocaleChunk('knowledge-pt', () => import('./locales/knowledge-pt.js'), attempt); return { dict: KNOWLEDGE_PT } },
 }
 
 const loadedPacks = new Map()
 const pendingLoads = new Map()
 const activeSyncHooks = new Set()
+const localeListeners = new Set()
+const notifyLocale = () => { for (const listener of [...localeListeners]) listener() }
+export function subscribeLocale(listener) { localeListeners.add(listener); return () => localeListeners.delete(listener) }
 let zhTwTools = null
 
 /** Test seam: override locale chunk import / retry timing in unit tests. */
@@ -168,6 +177,7 @@ export function registerLocalePack(langId, pack) {
     zhTwTools = { convertDict: pack.convertDict, toTraditional: pack.toTraditional }
   }
   for (const hook of Array.from(activeSyncHooks)) hook(langId)
+  notifyLocale()
 }
 
 export function ensureLocale(tag, options = {}) {
@@ -225,6 +235,7 @@ export function setTeamTerm(id) {
   teamTerm = next
   termRevision += 1
   for (const fn of activeSyncHooks) fn()
+  notifyLocale()
 }
 
 // `locale` is the DSH locale service; without one, copy stays English.
@@ -327,6 +338,7 @@ export function installLocale(locale, options = {}) {
     pushOff(locale.subscribe(() => {
       syncDshNamespaces()
       ensureActive()
+      notifyLocale()
     }))
   }
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -351,10 +363,11 @@ export function installLocale(locale, options = {}) {
   }
 
   ensureActive()
+  notifyLocale()
 
   return () => {
     disposed = true
-    if (service === locale) { service = null; bound = null }
+    if (service === locale) { service = null; bound = null; notifyLocale() }
     for (let i = offs.length - 1; i >= 0; i--) offs[i]()
   }
 }

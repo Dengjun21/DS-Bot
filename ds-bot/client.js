@@ -39,6 +39,152 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// src/client/locales/knowledge-zh.js
+var KNOWLEDGE_ZH;
+var init_knowledge_zh = __esm({
+  "src/client/locales/knowledge-zh.js"() {
+    KNOWLEDGE_ZH = {
+      " (claim limit reached)": "（已达到认领上限）",
+      " (limit reached)": "（已达上限）",
+      "Absolute path on this computer": "此计算机上的绝对路径",
+      "Approve and publish": "批准并发布",
+      "Approve and write Markdown": "批准并写入 Markdown",
+      "At most 1000 files can be selected.": "最多可选择 1000 个文件。",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Bot 自动更新失败：{error}。已移除的内容可能仍可访问。请使用“同步所选 Bot”重试。",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Bot 自动更新失败：{error}。请使用“同步所选 Bot”重试。",
+      "Automatically synced {count} {bots}{limit}.": "已自动同步 {count} 个{bots}{limit}。",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Bot 副本已更新{limit}。",
+      "Bot knowledge": "Bot 知识",
+      "Bots": "Bots",
+      "Cancel": "取消",
+      "Category": "分类",
+      "Category claimed. Updating the Bot’s copy automatically.": "已认领分类，正在自动更新 Bot 副本。",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "选择文件夹会递归导入 Markdown 到本地知识库，不会修改源文件。重新导入以获取更改；缺失文件只报告，不删除。",
+      "Claim removed. Updating the Bot’s copy automatically.": "已移除认领，正在自动更新 Bot 副本。",
+      "Claim selected files for selected Bot": "为所选 Bot 认领所选文件",
+      "Claim this category for selected Bot": "为所选 Bot 认领此分类",
+      "Claim this item": "认领此条目",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "认领更改和索引完成后会自动更新 Bot 的本地副本。更新成功前，已移除的内容可能仍可访问。",
+      "Clear selection": "清除选择",
+      "Create": "创建",
+      "Create Markdown file": "创建 Markdown 文件",
+      "Current Markdown file contents": "当前 Markdown 文件内容",
+      "Current file contents": "当前文件内容",
+      "Enter a page from 1 to {pages}.": "请输入 1 到 {pages} 之间的页码。",
+      "Files": "文件",
+      "Files on this page": "本页文件",
+      "Folder path": "文件夹路径",
+      "Folder: {folder}": "文件夹：{folder}",
+      "Go": "跳转",
+      "Go to {label} page": "转到{label}页面",
+      "Import / reimport folder": "导入 / 重新导入文件夹",
+      "Import and browse": "导入与浏览",
+      "Imported folder": "已导入的文件夹",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "已导入 {files} 个文件：新增 {created}，更新 {updated}，缺失 {missing}，跳过链接 {skipped}。{details}",
+      "Importing folder…": "正在导入文件夹…",
+      "Indexing could not start: {error}. Retry above.": "无法启动索引：{error}。请在上方重试。",
+      "Item claimed. Updating the Bot’s copy automatically.": "已认领条目，正在自动更新 Bot 副本。",
+      "Keyword search of document and lesson text (up to 50 results).": "按关键词搜索文档和经验内容（最多 50 条结果）。",
+      "Knowledge": "知识",
+      "Knowledge library": "知识库",
+      "Knowledge management is unavailable while DS Bot is read-only.": "DS Bot 处于只读模式，无法管理知识。",
+      "Lesson indexing": "经验索引",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "经验已发布，但无法启动索引：{error}。请在“已审核经验”中重试。",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "经验已发布。认领后可分享给 Bot；请在“已审核经验”中查看索引状态。",
+      "Markdown published: {path}.{index}{sync}": "Markdown 已发布：{path}。{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "索引完成后会自动同步匹配的 Bot。",
+      "Missing: {paths}": "缺失：{paths}",
+      "Next": "此已完成索引没有自动同步记录。",
+      "No automatic sync recorded for this completed index.": "下一页",
+      "Page": "页码",
+      "Page {current} of {pages}": "第 {current} 页，共 {pages} 页",
+      "Pause indexing / sync": "暂停索引 / 同步",
+      "Pause lesson indexing / sync": "暂停经验索引 / 同步",
+      "Pending proposals": "待审核提案",
+      "Pending proposals ({count})": "待审核提案（{count}）",
+      "Previous": "上一页",
+      "Proposal rejected.": "提案已拒绝。",
+      "Proposed content (complete file for Markdown)": "建议内容（Markdown 须为完整文件）",
+      "Publication": "发布方式",
+      "Reject": "拒绝",
+      "Relative Markdown path": "Markdown 相对路径",
+      "Remove claim": "移除认领",
+      "Replace": "替换",
+      "Replace existing Markdown file": "替换现有 Markdown 文件",
+      "Review": "审核",
+      "Review target file": "审核目标文件",
+      "Reviewed lessons": "已审核经验",
+      "SQLite lesson only": "仅保存为 SQLite 经验",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "仅保存在 SQLite 的经验显示在这里。已批准的 Markdown 文件显示在导入文件夹浏览器中。",
+      "Scroll the file list; page controls stay below it.": "滚动文件列表；分页控件保持在下方。",
+      "Search": "搜索",
+      "Search knowledge": "搜索知识",
+      "Search knowledge text": "搜索知识内容",
+      "Search text": "搜索内容",
+      "Select Bot": "选择 Bot",
+      "Select all files on this page": "选择本页所有文件",
+      "Select an imported folder above": "请先在上方选择已导入的文件夹",
+      "Select folder": "选择文件夹",
+      "Selected knowledge": "所选知识",
+      "Semantic indexing": "语义索引",
+      "Start / resume indexing": "开始 / 恢复索引",
+      "Start / resume lesson indexing": "开始 / 恢复经验索引",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "同步完成：{cards} 张卡片，{chunks} 个片段{limit}。",
+      "Sync selected Bot": "同步所选 Bot",
+      "Tags (comma-separated)": "标签（用逗号分隔）",
+      "Target folder: {path}": "目标文件夹：{path}",
+      "The file does not currently exist.": "文件目前不存在。",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "该文件在中断的发布过程中已写入。请保持内容不变并重试，以完成索引。",
+      "Title": "标题",
+      "Updating Bot copy…": "正在更新 Bot 副本…",
+      "Use selected file as target": "使用所选文件作为目标",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "使用上方选中的已导入文件夹。新路径中的文件夹会成为分类。替换会使用完整的建议内容。现有分类认领可能包含此文件。",
+      "View {title}": "查看 {title}",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "导入的知识和审核后的经验与 Bot 的个人记忆分开保存。认领更改和索引完成后会自动更新相关 Bot。",
+      "complete": "已完成",
+      "failed — {error}": "失败 — {error}",
+      "file": "个文件",
+      "files": "个文件",
+      "idle": "空闲",
+      "not yet synced": "尚未同步",
+      "paused": "已暂停",
+      "queued": "已排队",
+      "running": "运行中",
+      "synced {date}": "已同步 {date}",
+      "syncing": "同步中",
+      "{action}: {path}": "{action}：{path}",
+      "{count} results{limit}": "{count} 条结果{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "已一起认领 {count} 个文件，正在自动更新 Bot 副本。",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "此文件夹已选择 {count} {files}（最多 1000 个）。切换分类或页面时会保留选择；一批文件是一项认领。",
+      "{first}–{last} of {total}": "{first}–{last}，共 {total}",
+      "{label} is disabled.": "{label}已禁用。",
+      "{label} page number": "{label}页码",
+      "{label} page {number}": "{label}第 {number} 页",
+      "{label} pages": "{label}分页",
+      "{label} · {cards} cards · {status}": "{label} · {cards} 张卡片 · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}：{state} · 已索引 {embedded} / {total} 个片段。",
+      "File already exists; choose update and review it": "文件已存在；请选择更新并进行审核",
+      "File changed since review. Review it again before publishing": "文件自审核后已更改。发布前请重新审核",
+      "File changed during publication. Review it again": "文件在发布期间发生更改。请重新审核",
+      "File does not exist; choose create": "文件不存在；请选择创建",
+      "Imported folder is unavailable or has changed; reimport it": "已导入的文件夹不可用或已更改；请重新导入",
+      "Target changed; review it again": "目标已更改；请重新审核",
+      "Target folders must be real directories, not symbolic links": "目标文件夹必须是真实目录，不能是符号链接",
+      "Target must be a regular file, not a symbolic or hard link": "目标必须是普通文件，不能是符号链接或硬链接",
+      "Use a relative Markdown path inside the selected folder": "请使用所选文件夹内的 Markdown 相对路径",
+      "Use a relative Markdown path with valid folder names and a .md filename": "请使用包含有效文件夹名称和 .md 文件名的 Markdown 相对路径",
+      "Review the target before publishing": "发布前请审核目标",
+      "Semantic indexing is disabled": "语义索引已禁用",
+      "DS Bot is read-only": "DS Bot 处于只读模式",
+      "Knowledge folder must be a directory": "知识文件夹必须是目录",
+      "One or more files are not available in this folder": "一个或多个文件不在此文件夹中",
+      "Select between 1 and 1000 files": "请选择 1 到 1000 个文件",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 文件已写入，但发布未完成：{error}。请保持提案不变并重试。"
+    };
+  }
+});
+
 // src/client/locales/zh.js
 var zh_exports = {};
 __export(zh_exports, {
@@ -48,7 +194,9 @@ __export(zh_exports, {
 var ZH, HOST_ERRORS, HOST_ZH;
 var init_zh = __esm({
   "src/client/locales/zh.js"() {
+    init_knowledge_zh();
     ZH = {
+      ...KNOWLEDGE_ZH,
       "Session views": "会话视图",
       "Prompt trace": "提示词轨迹",
       "Inactive": "未运行",
@@ -3610,6 +3758,152 @@ var init_zh_tw = __esm({
   }
 });
 
+// src/client/locales/knowledge-ja.js
+var KNOWLEDGE_JA;
+var init_knowledge_ja = __esm({
+  "src/client/locales/knowledge-ja.js"() {
+    KNOWLEDGE_JA = {
+      " (claim limit reached)": "（クレーム上限に到達）",
+      " (limit reached)": "（上限に到達）",
+      "Absolute path on this computer": "このコンピューター上の絶対パス",
+      "Approve and publish": "承認して公開",
+      "Approve and write Markdown": "承認して Markdown に書き込む",
+      "At most 1000 files can be selected.": "選択できるファイルは最大 1000 件です。",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Bot の自動更新に失敗しました: {error}。解除した内容がまだ利用できる場合があります。「選択した Bot を同期」で再試行してください。",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Bot の自動更新に失敗しました: {error}。「選択した Bot を同期」で再試行してください。",
+      "Automatically synced {count} {bots}{limit}.": "{count} {bots} を自動同期しました{limit}。",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Bot のコピーを更新しました{limit}。",
+      "Bot knowledge": "Bot の知識",
+      "Bots": "Bots",
+      "Cancel": "キャンセル",
+      "Category": "カテゴリ",
+      "Category claimed. Updating the Bot’s copy automatically.": "カテゴリをクレームしました。Bot のコピーを自動更新しています。",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "フォルダーを選ぶと、元ファイルを変更せずに Markdown が再帰的にローカルライブラリへインポートされます。変更を反映するには再インポートしてください。見つからないファイルは報告されますが削除されません。",
+      "Claim removed. Updating the Bot’s copy automatically.": "クレームを解除しました。Bot のコピーを自動更新しています。",
+      "Claim selected files for selected Bot": "選択したファイルを選択した Bot にクレーム",
+      "Claim this category for selected Bot": "このカテゴリを選択した Bot にクレーム",
+      "Claim this item": "この項目をクレーム",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "クレームの変更とインデックス完了時に Bot のローカルコピーが自動更新されます。更新成功までは解除した内容が残る場合があります。",
+      "Clear selection": "選択を解除",
+      "Create": "作成",
+      "Create Markdown file": "Markdown ファイルを作成",
+      "Current Markdown file contents": "現在の Markdown ファイルの内容",
+      "Current file contents": "現在のファイルの内容",
+      "Enter a page from 1 to {pages}.": "1 から {pages} までのページ番号を入力してください。",
+      "Files": "ファイル",
+      "Files on this page": "このページのファイル",
+      "Folder path": "フォルダーパス",
+      "Folder: {folder}": "フォルダー: {folder}",
+      "Go": "移動",
+      "Go to {label} page": "{label}のページに移動",
+      "Import / reimport folder": "フォルダーをインポート / 再インポート",
+      "Import and browse": "インポートと閲覧",
+      "Imported folder": "インポート済みフォルダー",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "{files} ファイルをインポート: 新規 {created}、更新 {updated}、欠落 {missing}、リンクを {skipped} 件スキップ。{details}",
+      "Importing folder…": "フォルダーをインポート中…",
+      "Indexing could not start: {error}. Retry above.": "インデックスを開始できません: {error}。上で再試行してください。",
+      "Item claimed. Updating the Bot’s copy automatically.": "項目をクレームしました。Bot のコピーを自動更新しています。",
+      "Keyword search of document and lesson text (up to 50 results).": "文書と教訓をキーワード検索します（最大 50 件）。",
+      "Knowledge": "知識",
+      "Knowledge library": "知識ライブラリ",
+      "Knowledge management is unavailable while DS Bot is read-only.": "DS Bot が読み取り専用のため、知識を管理できません。",
+      "Lesson indexing": "教訓のインデックス",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "教訓は公開されましたが、インデックスを開始できません: {error}。「レビュー済みの教訓」で再試行してください。",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "教訓を公開しました。Bot に共有するにはクレームし、「レビュー済みの教訓」でインデックス状態を確認してください。",
+      "Markdown published: {path}.{index}{sync}": "Markdown を公開しました: {path}。{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "インデックス完了後、該当する Bot が自動同期されます。",
+      "Missing: {paths}": "欠落: {paths}",
+      "Next": "完了したインデックスの自動同期記録はありません。",
+      "No automatic sync recorded for this completed index.": "次へ",
+      "Page": "ページ",
+      "Page {current} of {pages}": "{current} / {pages} ページ",
+      "Pause indexing / sync": "インデックス / 同期を一時停止",
+      "Pause lesson indexing / sync": "教訓のインデックス / 同期を一時停止",
+      "Pending proposals": "レビュー待ちの提案",
+      "Pending proposals ({count})": "レビュー待ちの提案（{count}）",
+      "Previous": "前へ",
+      "Proposal rejected.": "提案を却下しました。",
+      "Proposed content (complete file for Markdown)": "提案内容（Markdown はファイル全体）",
+      "Publication": "公開方法",
+      "Reject": "却下",
+      "Relative Markdown path": "Markdown の相対パス",
+      "Remove claim": "クレームを解除",
+      "Replace": "置換",
+      "Replace existing Markdown file": "既存の Markdown ファイルを置換",
+      "Review": "レビュー",
+      "Review target file": "対象ファイルを確認",
+      "Reviewed lessons": "レビュー済みの教訓",
+      "SQLite lesson only": "SQLite の教訓のみ",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "SQLite の教訓はここに表示されます。承認された Markdown はインポート済みフォルダーに表示されます。",
+      "Scroll the file list; page controls stay below it.": "ファイル一覧をスクロールできます。ページ操作は下に固定されます。",
+      "Search": "検索",
+      "Search knowledge": "知識を検索",
+      "Search knowledge text": "知識の内容を検索",
+      "Search text": "テキストを検索",
+      "Select Bot": "Bot を選択",
+      "Select all files on this page": "このページのすべてのファイルを選択",
+      "Select an imported folder above": "上でインポート済みフォルダーを選択してください",
+      "Select folder": "フォルダーを選択",
+      "Selected knowledge": "選択した知識",
+      "Semantic indexing": "セマンティックインデックス",
+      "Start / resume indexing": "インデックスを開始 / 再開",
+      "Start / resume lesson indexing": "教訓のインデックスを開始 / 再開",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "同期完了: {cards} カード、{chunks} チャンク{limit}。",
+      "Sync selected Bot": "選択した Bot を同期",
+      "Tags (comma-separated)": "タグ（カンマ区切り）",
+      "Target folder: {path}": "対象フォルダー: {path}",
+      "The file does not currently exist.": "ファイルは現在存在しません。",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "中断された公開でファイルはすでに書き込まれています。内容を変えずに再試行してインデックスを完了してください。",
+      "Title": "タイトル",
+      "Updating Bot copy…": "Bot のコピーを更新中…",
+      "Use selected file as target": "選択したファイルを対象にする",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "上で選んだインポート済みフォルダーを使います。新しいパスのフォルダーはカテゴリになります。置換には提案内容全体を使用します。既存のカテゴリクレームに含まれる場合があります。",
+      "View {title}": "{title} を表示",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "インポートした知識とレビュー済みの教訓は Bot の個人メモリーとは別です。クレームの変更とインデックス完了時に関連 Bot が自動更新されます。",
+      "complete": "完了",
+      "failed — {error}": "失敗 — {error}",
+      "file": "ファイル",
+      "files": "ファイル",
+      "idle": "待機中",
+      "not yet synced": "未同期",
+      "paused": "一時停止中",
+      "queued": "待機列",
+      "running": "実行中",
+      "synced {date}": "同期済み {date}",
+      "syncing": "同期中",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "{count} 件の結果{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "{count} ファイルをまとめてクレームしました。Bot のコピーを自動更新しています。",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "このフォルダーで {count} {files} を選択中（最大 1000）。カテゴリやページを変更しても選択は維持されます。一括選択は 1 件のクレームです。",
+      "{first}–{last} of {total}": "{first}–{last} / {total}",
+      "{label} is disabled.": "{label}は無効です。",
+      "{label} page number": "{label}のページ番号",
+      "{label} page {number}": "{label}の {number} ページ",
+      "{label} pages": "{label}のページ",
+      "{label} · {cards} cards · {status}": "{label} · {cards} カード · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · {embedded} / {total} チャンクをインデックス済み。",
+      "File already exists; choose update and review it": "ファイルは既に存在します。更新を選択して確認してください",
+      "File changed since review. Review it again before publishing": "確認後にファイルが変更されました。公開前に再確認してください",
+      "File changed during publication. Review it again": "公開中にファイルが変更されました。再確認してください",
+      "File does not exist; choose create": "ファイルが存在しません。作成を選択してください",
+      "Imported folder is unavailable or has changed; reimport it": "インポート済みフォルダーが使用できないか変更されています。再インポートしてください",
+      "Target changed; review it again": "対象が変更されました。再確認してください",
+      "Target folders must be real directories, not symbolic links": "対象フォルダーは実ディレクトリである必要があります。シンボリックリンクは使用できません",
+      "Target must be a regular file, not a symbolic or hard link": "対象は通常のファイルである必要があります。シンボリックリンクやハードリンクは使用できません",
+      "Use a relative Markdown path inside the selected folder": "選択したフォルダー内の Markdown 相対パスを使用してください",
+      "Use a relative Markdown path with valid folder names and a .md filename": "有効なフォルダー名と .md ファイル名を含む相対パスを使用してください",
+      "Review the target before publishing": "公開前に対象を確認してください",
+      "Semantic indexing is disabled": "セマンティックインデックスは無効です",
+      "DS Bot is read-only": "DS Bot は読み取り専用です",
+      "Knowledge folder must be a directory": "知識フォルダーはディレクトリである必要があります",
+      "One or more files are not available in this folder": "1 つ以上のファイルがこのフォルダーにありません",
+      "Select between 1 and 1000 files": "1〜1000 個のファイルを選択してください",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown ファイルは書き込まれましたが、公開は完了していません: {error}。提案を変更せずに再試行してください。"
+    };
+  }
+});
+
 // src/client/locales/ja.js
 var ja_exports = {};
 __export(ja_exports, {
@@ -3620,7 +3914,9 @@ __export(ja_exports, {
 var JA, HOST_ERRORS_JA, DSH_JA;
 var init_ja = __esm({
   "src/client/locales/ja.js"() {
+    init_knowledge_ja();
     JA = {
+      ...KNOWLEDGE_JA,
       "Session views": "セッション表示",
       "Prompt trace": "プロンプトの履歴",
       "Inactive": "停止中",
@@ -7636,6 +7932,152 @@ var init_ja = __esm({
   }
 });
 
+// src/client/locales/knowledge-ko.js
+var KNOWLEDGE_KO;
+var init_knowledge_ko = __esm({
+  "src/client/locales/knowledge-ko.js"() {
+    KNOWLEDGE_KO = {
+      " (claim limit reached)": " (할당 한도 도달)",
+      " (limit reached)": " (한도 도달)",
+      "Absolute path on this computer": "이 컴퓨터의 절대 경로",
+      "Approve and publish": "승인하고 게시",
+      "Approve and write Markdown": "승인하고 Markdown 저장",
+      "At most 1000 files can be selected.": "최대 1000개의 파일을 선택할 수 있습니다.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Bot 자동 업데이트 실패: {error}. 제거된 콘텐츠가 아직 사용 가능할 수 있습니다. ‘선택한 Bot 동기화’로 다시 시도하세요.",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Bot 자동 업데이트 실패: {error}. ‘선택한 Bot 동기화’로 다시 시도하세요.",
+      "Automatically synced {count} {bots}{limit}.": "{count} {bots}을(를) 자동 동기화했습니다{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Bot 사본이 업데이트되었습니다{limit}.",
+      "Bot knowledge": "Bot 지식",
+      "Bots": "Bots",
+      "Cancel": "취소",
+      "Category": "분류",
+      "Category claimed. Updating the Bot’s copy automatically.": "분류를 할당했습니다. Bot 사본을 자동으로 업데이트합니다.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "폴더를 선택하면 원본을 변경하지 않고 Markdown을 하위 폴더까지 로컬 라이브러리에 가져옵니다. 변경 사항은 다시 가져오세요. 누락 파일은 보고만 하고 삭제하지 않습니다.",
+      "Claim removed. Updating the Bot’s copy automatically.": "할당을 제거했습니다. Bot 사본을 자동으로 업데이트합니다.",
+      "Claim selected files for selected Bot": "선택한 파일을 선택한 Bot에 할당",
+      "Claim this category for selected Bot": "이 분류를 선택한 Bot에 할당",
+      "Claim this item": "이 항목 할당",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "할당 변경과 인덱싱 완료 시 Bot의 로컬 사본이 자동 업데이트됩니다. 업데이트가 성공할 때까지 제거된 콘텐츠가 남을 수 있습니다.",
+      "Clear selection": "선택 해제",
+      "Create": "만들기",
+      "Create Markdown file": "Markdown 파일 만들기",
+      "Current Markdown file contents": "현재 Markdown 파일 내용",
+      "Current file contents": "현재 파일 내용",
+      "Enter a page from 1 to {pages}.": "1부터 {pages} 사이의 페이지를 입력하세요.",
+      "Files": "파일",
+      "Files on this page": "이 페이지의 파일",
+      "Folder path": "폴더 경로",
+      "Folder: {folder}": "폴더: {folder}",
+      "Go": "이동",
+      "Go to {label} page": "{label} 페이지로 이동",
+      "Import / reimport folder": "폴더 가져오기 / 다시 가져오기",
+      "Import and browse": "가져오기 및 탐색",
+      "Imported folder": "가져온 폴더",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "파일 {files}개 가져옴: 새 파일 {created}개, 업데이트 {updated}개, 누락 {missing}개, 링크 {skipped}개 건너뜀.{details}",
+      "Importing folder…": "폴더 가져오는 중…",
+      "Indexing could not start: {error}. Retry above.": "인덱싱을 시작할 수 없습니다: {error}. 위에서 다시 시도하세요.",
+      "Item claimed. Updating the Bot’s copy automatically.": "항목을 할당했습니다. Bot 사본을 자동으로 업데이트합니다.",
+      "Keyword search of document and lesson text (up to 50 results).": "문서와 교훈의 키워드를 검색합니다(최대 50개 결과).",
+      "Knowledge": "지식",
+      "Knowledge library": "지식 라이브러리",
+      "Knowledge management is unavailable while DS Bot is read-only.": "DS Bot이 읽기 전용이면 지식을 관리할 수 없습니다.",
+      "Lesson indexing": "교훈 인덱싱",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "교훈은 게시되었지만 인덱싱을 시작할 수 없습니다: {error}. ‘검토한 교훈’에서 다시 시도하세요.",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "교훈이 게시되었습니다. Bot과 공유하려면 할당하고 ‘검토한 교훈’에서 인덱싱 상태를 확인하세요.",
+      "Markdown published: {path}.{index}{sync}": "Markdown 게시됨: {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "인덱싱 후 해당 Bot이 자동 동기화됩니다.",
+      "Missing: {paths}": "누락: {paths}",
+      "Next": "완료된 이 인덱스의 자동 동기화 기록이 없습니다.",
+      "No automatic sync recorded for this completed index.": "다음",
+      "Page": "페이지",
+      "Page {current} of {pages}": "{current} / {pages} 페이지",
+      "Pause indexing / sync": "인덱싱 / 동기화 일시 중지",
+      "Pause lesson indexing / sync": "교훈 인덱싱 / 동기화 일시 중지",
+      "Pending proposals": "검토 대기 제안",
+      "Pending proposals ({count})": "검토 대기 제안 ({count})",
+      "Previous": "이전",
+      "Proposal rejected.": "제안이 거부되었습니다.",
+      "Proposed content (complete file for Markdown)": "제안된 내용 (Markdown은 전체 파일)",
+      "Publication": "게시",
+      "Reject": "거부",
+      "Relative Markdown path": "상대 Markdown 경로",
+      "Remove claim": "할당 제거",
+      "Replace": "바꾸기",
+      "Replace existing Markdown file": "기존 Markdown 파일 바꾸기",
+      "Review": "검토",
+      "Review target file": "대상 파일 검토",
+      "Reviewed lessons": "검토한 교훈",
+      "SQLite lesson only": "SQLite 교훈만",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "SQLite 전용 교훈은 여기에 표시됩니다. 승인된 Markdown 파일은 가져온 폴더 탐색기에 표시됩니다.",
+      "Scroll the file list; page controls stay below it.": "파일 목록을 스크롤하세요. 페이지 제어는 아래에 유지됩니다.",
+      "Search": "검색",
+      "Search knowledge": "지식 검색",
+      "Search knowledge text": "지식 텍스트 검색",
+      "Search text": "텍스트 검색",
+      "Select Bot": "Bot 선택",
+      "Select all files on this page": "이 페이지의 모든 파일 선택",
+      "Select an imported folder above": "위에서 가져온 폴더를 선택하세요",
+      "Select folder": "폴더 선택",
+      "Selected knowledge": "선택한 지식",
+      "Semantic indexing": "의미 인덱싱",
+      "Start / resume indexing": "인덱싱 시작 / 재개",
+      "Start / resume lesson indexing": "교훈 인덱싱 시작 / 재개",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "동기화 완료: 카드 {cards}개, 청크 {chunks}개{limit}.",
+      "Sync selected Bot": "선택한 Bot 동기화",
+      "Tags (comma-separated)": "태그 (쉼표로 구분)",
+      "Target folder: {path}": "대상 폴더: {path}",
+      "The file does not currently exist.": "파일이 현재 존재하지 않습니다.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "중단된 게시 중 파일이 이미 작성되었습니다. 인덱싱을 완료하려면 변경하지 않고 다시 시도하세요.",
+      "Title": "제목",
+      "Updating Bot copy…": "Bot 사본 업데이트 중…",
+      "Use selected file as target": "선택한 파일을 대상으로 사용",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "위에서 선택한 가져온 폴더를 사용합니다. 새 경로 폴더는 분류가 됩니다. 바꾸기는 제안된 전체 내용을 사용합니다. 기존 분류 할당에 이 파일이 포함될 수 있습니다.",
+      "View {title}": "{title} 보기",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "가져온 지식과 검토한 교훈은 각 Bot의 개인 메모리와 별개입니다. 할당 변경과 인덱싱 완료 시 관련 Bot이 자동 업데이트됩니다.",
+      "complete": "완료",
+      "failed — {error}": "실패 — {error}",
+      "file": "파일",
+      "files": "파일",
+      "idle": "대기",
+      "not yet synced": "아직 동기화되지 않음",
+      "paused": "일시 중지됨",
+      "queued": "대기열에 있음",
+      "running": "실행 중",
+      "synced {date}": "동기화됨 {date}",
+      "syncing": "동기화 중",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "결과 {count}개{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "파일 {count}개를 함께 할당했습니다. Bot 사본을 자동으로 업데이트합니다.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "이 폴더에서 {count} {files} 선택됨 (최대 1000개). 분류나 페이지를 바꿔도 선택이 유지되며, 한 묶음은 하나의 할당입니다.",
+      "{first}–{last} of {total}": "{first}–{last} / {total}",
+      "{label} is disabled.": "{label}이(가) 비활성화되었습니다.",
+      "{label} page number": "{label} 페이지 번호",
+      "{label} page {number}": "{label} 페이지 {number}",
+      "{label} pages": "{label} 페이지",
+      "{label} · {cards} cards · {status}": "{label} · 카드 {cards}개 · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · 청크 {embedded} / {total}개 인덱싱됨.",
+      "File already exists; choose update and review it": "파일이 이미 있습니다. 업데이트를 선택하고 검토하세요",
+      "File changed since review. Review it again before publishing": "검토 이후 파일이 변경되었습니다. 게시 전에 다시 검토하세요",
+      "File changed during publication. Review it again": "게시 중 파일이 변경되었습니다. 다시 검토하세요",
+      "File does not exist; choose create": "파일이 없습니다. 만들기를 선택하세요",
+      "Imported folder is unavailable or has changed; reimport it": "가져온 폴더를 사용할 수 없거나 변경되었습니다. 다시 가져오세요",
+      "Target changed; review it again": "대상이 변경되었습니다. 다시 검토하세요",
+      "Target folders must be real directories, not symbolic links": "대상 폴더는 실제 디렉터리여야 하며 심볼릭 링크일 수 없습니다",
+      "Target must be a regular file, not a symbolic or hard link": "대상은 일반 파일이어야 하며 심볼릭 링크나 하드 링크일 수 없습니다",
+      "Use a relative Markdown path inside the selected folder": "선택한 폴더 안의 상대 Markdown 경로를 사용하세요",
+      "Use a relative Markdown path with valid folder names and a .md filename": "유효한 폴더 이름과 .md 파일 이름이 포함된 상대 경로를 사용하세요",
+      "Review the target before publishing": "게시하기 전에 대상을 검토하세요",
+      "Semantic indexing is disabled": "의미 인덱싱이 비활성화되었습니다",
+      "DS Bot is read-only": "DS Bot이 읽기 전용입니다",
+      "Knowledge folder must be a directory": "지식 폴더는 디렉터리여야 합니다",
+      "One or more files are not available in this folder": "하나 이상의 파일을 이 폴더에서 사용할 수 없습니다",
+      "Select between 1 and 1000 files": "파일을 1개에서 1000개까지 선택하세요",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 파일은 작성되었지만 게시가 완료되지 않았습니다: {error}. 제안을 변경하지 않고 다시 시도하세요."
+    };
+  }
+});
+
 // src/client/locales/ko.js
 var ko_exports = {};
 __export(ko_exports, {
@@ -7646,7 +8088,9 @@ __export(ko_exports, {
 var KO, HOST_ERRORS_KO, DSH_KO;
 var init_ko = __esm({
   "src/client/locales/ko.js"() {
+    init_knowledge_ko();
     KO = {
+      ...KNOWLEDGE_KO,
       "Session views": "세션 보기",
       "Prompt trace": "프롬프트 추적",
       "Inactive": "비활성",
@@ -11707,6 +12151,152 @@ var init_ko = __esm({
   }
 });
 
+// src/client/locales/knowledge-es.js
+var KNOWLEDGE_ES;
+var init_knowledge_es = __esm({
+  "src/client/locales/knowledge-es.js"() {
+    KNOWLEDGE_ES = {
+      " (claim limit reached)": " (límite de asignaciones alcanzado)",
+      " (limit reached)": " (límite alcanzado)",
+      "Absolute path on this computer": "Ruta absoluta en este equipo",
+      "Approve and publish": "Aprobar y publicar",
+      "Approve and write Markdown": "Aprobar y escribir Markdown",
+      "At most 1000 files can be selected.": "Se pueden seleccionar hasta 1000 archivos.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Falló la actualización automática del Bot: {error}. El contenido eliminado aún puede estar disponible. Usa «Sincronizar Bot seleccionado» para reintentar.",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Falló la actualización automática del Bot: {error}. Usa «Sincronizar Bot seleccionado» para reintentar.",
+      "Automatically synced {count} {bots}{limit}.": "Se sincronizaron automáticamente {count} {bots}{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Copia del Bot actualizada{limit}.",
+      "Bot knowledge": "Conocimiento del Bot",
+      "Bots": "Bots",
+      "Cancel": "Cancelar",
+      "Category": "Categoría",
+      "Category claimed. Updating the Bot’s copy automatically.": "Categoría asignada. Actualizando automáticamente la copia del Bot.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "Al elegir una carpeta se importan sus archivos Markdown recursivamente a la biblioteca local sin modificar los originales. Vuelve a importar para obtener cambios; los archivos ausentes se notifican, no se eliminan.",
+      "Claim removed. Updating the Bot’s copy automatically.": "Asignación eliminada. Actualizando automáticamente la copia del Bot.",
+      "Claim selected files for selected Bot": "Asignar archivos seleccionados al Bot seleccionado",
+      "Claim this category for selected Bot": "Asignar esta categoría al Bot seleccionado",
+      "Claim this item": "Asignar este elemento",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "Los cambios de asignación y la indexación terminada actualizan automáticamente la copia local del Bot. El contenido eliminado puede seguir disponible hasta que la actualización se complete.",
+      "Clear selection": "Borrar selección",
+      "Create": "Crear",
+      "Create Markdown file": "Crear archivo Markdown",
+      "Current Markdown file contents": "Contenido actual del archivo Markdown",
+      "Current file contents": "Contenido actual del archivo",
+      "Enter a page from 1 to {pages}.": "Introduce una página entre 1 y {pages}.",
+      "Files": "Archivos",
+      "Files on this page": "Archivos de esta página",
+      "Folder path": "Ruta de la carpeta",
+      "Folder: {folder}": "Carpeta: {folder}",
+      "Go": "Ir",
+      "Go to {label} page": "Ir a la página de {label}",
+      "Import / reimport folder": "Importar / volver a importar carpeta",
+      "Import and browse": "Importar y explorar",
+      "Imported folder": "Carpeta importada",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "Se importaron {files} archivos: {created} nuevos, {updated} actualizados, {missing} ausentes y {skipped} enlaces omitidos.{details}",
+      "Importing folder…": "Importando carpeta…",
+      "Indexing could not start: {error}. Retry above.": "No se pudo iniciar la indexación: {error}. Reintenta arriba.",
+      "Item claimed. Updating the Bot’s copy automatically.": "Elemento asignado. Actualizando automáticamente la copia del Bot.",
+      "Keyword search of document and lesson text (up to 50 results).": "Busca palabras clave en documentos y lecciones (hasta 50 resultados).",
+      "Knowledge": "Conocimiento",
+      "Knowledge library": "Biblioteca de conocimiento",
+      "Knowledge management is unavailable while DS Bot is read-only.": "La gestión del conocimiento no está disponible mientras DS Bot está en modo de solo lectura.",
+      "Lesson indexing": "Indexación de lecciones",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "Lección publicada, pero no se pudo iniciar la indexación: {error}. Reintenta en «Lecciones revisadas».",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "Lección publicada. Asígnala para compartirla con un Bot y comprueba la indexación en «Lecciones revisadas».",
+      "Markdown published: {path}.{index}{sync}": "Markdown publicado: {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "Los Bots correspondientes se sincronizan automáticamente al terminar la indexación.",
+      "Missing: {paths}": "Ausentes: {paths}",
+      "Next": "No hay sincronización automática registrada para este índice completado.",
+      "No automatic sync recorded for this completed index.": "Siguiente",
+      "Page": "Página",
+      "Page {current} of {pages}": "Página {current} de {pages}",
+      "Pause indexing / sync": "Pausar indexación / sincronización",
+      "Pause lesson indexing / sync": "Pausar indexación / sincronización de lecciones",
+      "Pending proposals": "Propuestas pendientes",
+      "Pending proposals ({count})": "Propuestas pendientes ({count})",
+      "Previous": "Anterior",
+      "Proposal rejected.": "Propuesta rechazada.",
+      "Proposed content (complete file for Markdown)": "Contenido propuesto (archivo completo para Markdown)",
+      "Publication": "Publicación",
+      "Reject": "Rechazar",
+      "Relative Markdown path": "Ruta relativa de Markdown",
+      "Remove claim": "Quitar asignación",
+      "Replace": "Reemplazar",
+      "Replace existing Markdown file": "Reemplazar archivo Markdown existente",
+      "Review": "Revisar",
+      "Review target file": "Revisar archivo de destino",
+      "Reviewed lessons": "Lecciones revisadas",
+      "SQLite lesson only": "Solo lección en SQLite",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "Las lecciones solo en SQLite aparecen aquí. Los archivos Markdown aprobados aparecen en el explorador de carpetas importadas.",
+      "Scroll the file list; page controls stay below it.": "Desplázate por la lista; los controles de página permanecen debajo.",
+      "Search": "Buscar",
+      "Search knowledge": "Buscar conocimiento",
+      "Search knowledge text": "Buscar texto de conocimiento",
+      "Search text": "Buscar texto",
+      "Select Bot": "Seleccionar Bot",
+      "Select all files on this page": "Seleccionar todos los archivos de esta página",
+      "Select an imported folder above": "Selecciona arriba una carpeta importada",
+      "Select folder": "Seleccionar carpeta",
+      "Selected knowledge": "Conocimiento seleccionado",
+      "Semantic indexing": "Indexación semántica",
+      "Start / resume indexing": "Iniciar / reanudar indexación",
+      "Start / resume lesson indexing": "Iniciar / reanudar indexación de lecciones",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "Sincronización completa: {cards} tarjetas, {chunks} fragmentos{limit}.",
+      "Sync selected Bot": "Sincronizar Bot seleccionado",
+      "Tags (comma-separated)": "Etiquetas (separadas por comas)",
+      "Target folder: {path}": "Carpeta de destino: {path}",
+      "The file does not currently exist.": "El archivo no existe actualmente.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "El archivo ya se escribió durante una publicación interrumpida. Reinténtalo sin cambios para finalizar la indexación.",
+      "Title": "Título",
+      "Updating Bot copy…": "Actualizando copia del Bot…",
+      "Use selected file as target": "Usar el archivo seleccionado como destino",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "Se usa la carpeta importada seleccionada arriba. Las nuevas carpetas de la ruta serán categorías. El reemplazo usa todo el contenido propuesto. Las asignaciones de categoría existentes pueden incluir el resultado.",
+      "View {title}": "Ver {title}",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "El conocimiento importado y las lecciones revisadas están separados de la memoria personal de cada Bot. Los cambios de asignación y la indexación terminada actualizan automáticamente los Bots afectados.",
+      "complete": "completo",
+      "failed — {error}": "falló — {error}",
+      "file": "archivo",
+      "files": "archivos",
+      "idle": "inactivo",
+      "not yet synced": "aún sin sincronizar",
+      "paused": "en pausa",
+      "queued": "en cola",
+      "running": "en curso",
+      "synced {date}": "sincronizado {date}",
+      "syncing": "sincronizando",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "{count} resultados{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "Se asignaron {count} archivos juntos. Actualizando automáticamente la copia del Bot.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "{count} {files} seleccionados en esta carpeta (máximo 1000). La selección se conserva entre categorías y páginas; un lote es una asignación.",
+      "{first}–{last} of {total}": "{first}–{last} de {total}",
+      "{label} is disabled.": "{label} está desactivado.",
+      "{label} page number": "Número de página de {label}",
+      "{label} page {number}": "{label}, página {number}",
+      "{label} pages": "Páginas de {label}",
+      "{label} · {cards} cards · {status}": "{label} · {cards} tarjetas · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · {embedded} / {total} fragmentos indexados.",
+      "File already exists; choose update and review it": "El archivo ya existe; elige actualizar y revísalo",
+      "File changed since review. Review it again before publishing": "El archivo cambió desde la revisión. Revísalo de nuevo antes de publicar",
+      "File changed during publication. Review it again": "El archivo cambió durante la publicación. Revísalo de nuevo",
+      "File does not exist; choose create": "El archivo no existe; elige crear",
+      "Imported folder is unavailable or has changed; reimport it": "La carpeta importada no está disponible o cambió; vuelve a importarla",
+      "Target changed; review it again": "El destino cambió; revísalo de nuevo",
+      "Target folders must be real directories, not symbolic links": "Las carpetas de destino deben ser directorios reales, no enlaces simbólicos",
+      "Target must be a regular file, not a symbolic or hard link": "El destino debe ser un archivo normal, no un enlace simbólico o duro",
+      "Use a relative Markdown path inside the selected folder": "Usa una ruta Markdown relativa dentro de la carpeta seleccionada",
+      "Use a relative Markdown path with valid folder names and a .md filename": "Usa una ruta relativa con nombres de carpeta válidos y un archivo .md",
+      "Review the target before publishing": "Revisa el destino antes de publicar",
+      "Semantic indexing is disabled": "La indexación semántica está desactivada",
+      "DS Bot is read-only": "DS Bot es de solo lectura",
+      "Knowledge folder must be a directory": "La carpeta de conocimiento debe ser un directorio",
+      "One or more files are not available in this folder": "Uno o más archivos no están disponibles en esta carpeta",
+      "Select between 1 and 1000 files": "Selecciona entre 1 y 1000 archivos",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "El archivo Markdown se escribió, pero no terminó la publicación: {error}. Reintenta esta propuesta sin cambios."
+    };
+  }
+});
+
 // src/client/locales/es.js
 var es_exports = {};
 __export(es_exports, {
@@ -11717,7 +12307,9 @@ __export(es_exports, {
 var ES, HOST_ERRORS_ES, DSH_ES;
 var init_es = __esm({
   "src/client/locales/es.js"() {
+    init_knowledge_es();
     ES = {
+      ...KNOWLEDGE_ES,
       "Session views": "Vistas de sesión",
       "Prompt trace": "Traza del prompt",
       "Inactive": "Inactivo",
@@ -15778,6 +16370,152 @@ var init_es = __esm({
   }
 });
 
+// src/client/locales/knowledge-fr.js
+var KNOWLEDGE_FR;
+var init_knowledge_fr = __esm({
+  "src/client/locales/knowledge-fr.js"() {
+    KNOWLEDGE_FR = {
+      " (claim limit reached)": " (limite d’attributions atteinte)",
+      " (limit reached)": " (limite atteinte)",
+      "Absolute path on this computer": "Chemin absolu sur cet ordinateur",
+      "Approve and publish": "Approuver et publier",
+      "Approve and write Markdown": "Approuver et écrire le Markdown",
+      "At most 1000 files can be selected.": "Vous pouvez sélectionner 1 000 fichiers au maximum.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Échec de la mise à jour automatique du Bot : {error}. Le contenu retiré peut rester accessible. Utilisez « Synchroniser le Bot sélectionné » pour réessayer.",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Échec de la mise à jour automatique du Bot : {error}. Utilisez « Synchroniser le Bot sélectionné » pour réessayer.",
+      "Automatically synced {count} {bots}{limit}.": "{count} {bots} synchronisés automatiquement{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Copie du Bot mise à jour{limit}.",
+      "Bot knowledge": "Connaissances du Bot",
+      "Bots": "Bots",
+      "Cancel": "Annuler",
+      "Category": "Catégorie",
+      "Category claimed. Updating the Bot’s copy automatically.": "Catégorie attribuée. Mise à jour automatique de la copie du Bot.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "Le choix d’un dossier importe récursivement son Markdown dans la bibliothèque locale sans modifier les fichiers sources. Réimportez pour récupérer les modifications ; les fichiers manquants sont signalés, pas supprimés.",
+      "Claim removed. Updating the Bot’s copy automatically.": "Attribution supprimée. Mise à jour automatique de la copie du Bot.",
+      "Claim selected files for selected Bot": "Attribuer les fichiers sélectionnés au Bot sélectionné",
+      "Claim this category for selected Bot": "Attribuer cette catégorie au Bot sélectionné",
+      "Claim this item": "Attribuer cet élément",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "Les changements d’attribution et la fin de l’indexation mettent automatiquement à jour la copie locale du Bot. Le contenu retiré peut rester accessible jusqu’à la réussite de la mise à jour.",
+      "Clear selection": "Effacer la sélection",
+      "Create": "Créer",
+      "Create Markdown file": "Créer un fichier Markdown",
+      "Current Markdown file contents": "Contenu actuel du fichier Markdown",
+      "Current file contents": "Contenu actuel du fichier",
+      "Enter a page from 1 to {pages}.": "Saisissez une page entre 1 et {pages}.",
+      "Files": "Fichiers",
+      "Files on this page": "Fichiers de cette page",
+      "Folder path": "Chemin du dossier",
+      "Folder: {folder}": "Dossier : {folder}",
+      "Go": "Aller",
+      "Go to {label} page": "Aller à la page de {label}",
+      "Import / reimport folder": "Importer / réimporter le dossier",
+      "Import and browse": "Importer et parcourir",
+      "Imported folder": "Dossier importé",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "{files} fichiers importés : {created} nouveaux, {updated} mis à jour, {missing} manquants et {skipped} liens ignorés.{details}",
+      "Importing folder…": "Importation du dossier…",
+      "Indexing could not start: {error}. Retry above.": "Impossible de démarrer l’indexation : {error}. Réessayez ci-dessus.",
+      "Item claimed. Updating the Bot’s copy automatically.": "Élément attribué. Mise à jour automatique de la copie du Bot.",
+      "Keyword search of document and lesson text (up to 50 results).": "Recherche par mots-clés dans les documents et leçons (50 résultats maximum).",
+      "Knowledge": "Connaissances",
+      "Knowledge library": "Bibliothèque de connaissances",
+      "Knowledge management is unavailable while DS Bot is read-only.": "La gestion des connaissances est indisponible lorsque DS Bot est en lecture seule.",
+      "Lesson indexing": "Indexation des leçons",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "Leçon publiée, mais l’indexation n’a pas pu démarrer : {error}. Réessayez dans « Leçons examinées ».",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "Leçon publiée. Attribuez-la pour la partager avec un Bot ; vérifiez l’indexation dans « Leçons examinées ».",
+      "Markdown published: {path}.{index}{sync}": "Markdown publié : {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "Les Bots concernés sont synchronisés automatiquement après l’indexation.",
+      "Missing: {paths}": "Manquants : {paths}",
+      "Next": "Aucune synchronisation automatique enregistrée pour cet index terminé.",
+      "No automatic sync recorded for this completed index.": "Suivant",
+      "Page": "Page",
+      "Page {current} of {pages}": "Page {current} sur {pages}",
+      "Pause indexing / sync": "Suspendre l’indexation / la synchronisation",
+      "Pause lesson indexing / sync": "Suspendre l’indexation / la synchronisation des leçons",
+      "Pending proposals": "Propositions en attente",
+      "Pending proposals ({count})": "Propositions en attente ({count})",
+      "Previous": "Précédent",
+      "Proposal rejected.": "Proposition rejetée.",
+      "Proposed content (complete file for Markdown)": "Contenu proposé (fichier complet pour Markdown)",
+      "Publication": "Publication",
+      "Reject": "Rejeter",
+      "Relative Markdown path": "Chemin Markdown relatif",
+      "Remove claim": "Retirer l’attribution",
+      "Replace": "Remplacer",
+      "Replace existing Markdown file": "Remplacer le fichier Markdown existant",
+      "Review": "Examiner",
+      "Review target file": "Examiner le fichier cible",
+      "Reviewed lessons": "Leçons examinées",
+      "SQLite lesson only": "Leçon SQLite uniquement",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "Les leçons SQLite uniquement apparaissent ici. Les fichiers Markdown approuvés apparaissent dans le navigateur du dossier importé.",
+      "Scroll the file list; page controls stay below it.": "Faites défiler la liste ; les commandes de page restent en dessous.",
+      "Search": "Rechercher",
+      "Search knowledge": "Rechercher des connaissances",
+      "Search knowledge text": "Rechercher dans les connaissances",
+      "Search text": "Rechercher du texte",
+      "Select Bot": "Sélectionner un Bot",
+      "Select all files on this page": "Sélectionner tous les fichiers de cette page",
+      "Select an imported folder above": "Sélectionnez un dossier importé ci-dessus",
+      "Select folder": "Sélectionner un dossier",
+      "Selected knowledge": "Connaissance sélectionnée",
+      "Semantic indexing": "Indexation sémantique",
+      "Start / resume indexing": "Démarrer / reprendre l’indexation",
+      "Start / resume lesson indexing": "Démarrer / reprendre l’indexation des leçons",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "Synchronisation terminée : {cards} fiches, {chunks} fragments{limit}.",
+      "Sync selected Bot": "Synchroniser le Bot sélectionné",
+      "Tags (comma-separated)": "Étiquettes (séparées par des virgules)",
+      "Target folder: {path}": "Dossier cible : {path}",
+      "The file does not currently exist.": "Le fichier n’existe pas actuellement.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "Le fichier a déjà été écrit lors d’une publication interrompue. Réessayez sans modification pour terminer l’indexation.",
+      "Title": "Titre",
+      "Updating Bot copy…": "Mise à jour de la copie du Bot…",
+      "Use selected file as target": "Utiliser le fichier sélectionné comme cible",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "Utilise le dossier importé sélectionné ci-dessus. Les nouveaux dossiers deviennent des catégories. Le remplacement utilise tout le contenu proposé. Les attributions de catégorie existantes peuvent inclure ce fichier.",
+      "View {title}": "Afficher {title}",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "Les connaissances importées et les leçons examinées sont séparées de la mémoire personnelle de chaque Bot. Les changements d’attribution et la fin de l’indexation mettent automatiquement à jour les Bots concernés.",
+      "complete": "terminé",
+      "failed — {error}": "échec — {error}",
+      "file": "fichier",
+      "files": "fichiers",
+      "idle": "inactif",
+      "not yet synced": "pas encore synchronisé",
+      "paused": "en pause",
+      "queued": "en attente",
+      "running": "en cours",
+      "synced {date}": "synchronisé {date}",
+      "syncing": "synchronisation en cours",
+      "{action}: {path}": "{action} : {path}",
+      "{count} results{limit}": "{count} résultats{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "{count} fichiers attribués ensemble. Mise à jour automatique de la copie du Bot.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "{count} {files} sélectionnés dans ce dossier (1 000 maximum). La sélection est conservée entre catégories et pages ; un lot constitue une attribution.",
+      "{first}–{last} of {total}": "{first}–{last} sur {total}",
+      "{label} is disabled.": "{label} est désactivé.",
+      "{label} page number": "Numéro de page de {label}",
+      "{label} page {number}": "{label}, page {number}",
+      "{label} pages": "Pages de {label}",
+      "{label} · {cards} cards · {status}": "{label} · {cards} fiches · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label} : {state} · {embedded} / {total} fragments indexés.",
+      "File already exists; choose update and review it": "Le fichier existe déjà ; choisissez la mise à jour et examinez-le",
+      "File changed since review. Review it again before publishing": "Le fichier a changé depuis l’examen. Examinez-le à nouveau avant de publier",
+      "File changed during publication. Review it again": "Le fichier a changé pendant la publication. Examinez-le à nouveau",
+      "File does not exist; choose create": "Le fichier n’existe pas ; choisissez la création",
+      "Imported folder is unavailable or has changed; reimport it": "Le dossier importé est indisponible ou a changé ; réimportez-le",
+      "Target changed; review it again": "La cible a changé ; examinez-la à nouveau",
+      "Target folders must be real directories, not symbolic links": "Les dossiers cibles doivent être de vrais répertoires, pas des liens symboliques",
+      "Target must be a regular file, not a symbolic or hard link": "La cible doit être un fichier ordinaire, pas un lien symbolique ou physique",
+      "Use a relative Markdown path inside the selected folder": "Utilisez un chemin Markdown relatif dans le dossier sélectionné",
+      "Use a relative Markdown path with valid folder names and a .md filename": "Utilisez un chemin relatif avec des noms de dossier valides et un fichier .md",
+      "Review the target before publishing": "Examinez la cible avant de publier",
+      "Semantic indexing is disabled": "L’indexation sémantique est désactivée",
+      "DS Bot is read-only": "DS Bot est en lecture seule",
+      "Knowledge folder must be a directory": "Le dossier de connaissances doit être un répertoire",
+      "One or more files are not available in this folder": "Un ou plusieurs fichiers ne sont pas disponibles dans ce dossier",
+      "Select between 1 and 1000 files": "Sélectionnez entre 1 et 1000 fichiers",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Le fichier Markdown a été écrit, mais la publication n’est pas terminée : {error}. Réessayez cette proposition sans modification."
+    };
+  }
+});
+
 // src/client/locales/fr.js
 var fr_exports = {};
 __export(fr_exports, {
@@ -15788,7 +16526,9 @@ __export(fr_exports, {
 var FR, HOST_ERRORS_FR, DSH_FR;
 var init_fr = __esm({
   "src/client/locales/fr.js"() {
+    init_knowledge_fr();
     FR = {
+      ...KNOWLEDGE_FR,
       "Session views": "Vues de la session",
       "Prompt trace": "Trace du prompt",
       "Inactive": "Inactif",
@@ -19804,6 +20544,152 @@ var init_fr = __esm({
   }
 });
 
+// src/client/locales/knowledge-de.js
+var KNOWLEDGE_DE;
+var init_knowledge_de = __esm({
+  "src/client/locales/knowledge-de.js"() {
+    KNOWLEDGE_DE = {
+      " (claim limit reached)": " (Zuordnungslimit erreicht)",
+      " (limit reached)": " (Limit erreicht)",
+      "Absolute path on this computer": "Absoluter Pfad auf diesem Computer",
+      "Approve and publish": "Genehmigen und veröffentlichen",
+      "Approve and write Markdown": "Genehmigen und Markdown schreiben",
+      "At most 1000 files can be selected.": "Es können höchstens 1000 Dateien ausgewählt werden.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Automatische Bot-Aktualisierung fehlgeschlagen: {error}. Entfernte Inhalte sind möglicherweise noch verfügbar. Mit „Ausgewählten Bot synchronisieren“ erneut versuchen.",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Automatische Bot-Aktualisierung fehlgeschlagen: {error}. Mit „Ausgewählten Bot synchronisieren“ erneut versuchen.",
+      "Automatically synced {count} {bots}{limit}.": "{count} {bots} automatisch synchronisiert{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Bot-Kopie aktualisiert{limit}.",
+      "Bot knowledge": "Bot-Wissen",
+      "Bots": "Bots",
+      "Cancel": "Abbrechen",
+      "Category": "Kategorie",
+      "Category claimed. Updating the Bot’s copy automatically.": "Kategorie zugeordnet. Die Bot-Kopie wird automatisch aktualisiert.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "Bei der Ordnerauswahl werden Markdown-Dateien rekursiv in die lokale Bibliothek importiert, ohne Quelldateien zu ändern. Für Änderungen erneut importieren; fehlende Dateien werden gemeldet, nicht gelöscht.",
+      "Claim removed. Updating the Bot’s copy automatically.": "Zuordnung entfernt. Die Bot-Kopie wird automatisch aktualisiert.",
+      "Claim selected files for selected Bot": "Ausgewählte Dateien dem ausgewählten Bot zuordnen",
+      "Claim this category for selected Bot": "Diese Kategorie dem ausgewählten Bot zuordnen",
+      "Claim this item": "Diesen Eintrag zuordnen",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "Zuordnungsänderungen und abgeschlossene Indizierung aktualisieren automatisch die lokale Bot-Kopie. Entfernte Inhalte können bis zur erfolgreichen Aktualisierung verfügbar bleiben.",
+      "Clear selection": "Auswahl löschen",
+      "Create": "Erstellen",
+      "Create Markdown file": "Markdown-Datei erstellen",
+      "Current Markdown file contents": "Aktueller Inhalt der Markdown-Datei",
+      "Current file contents": "Aktueller Dateiinhalt",
+      "Enter a page from 1 to {pages}.": "Eine Seite zwischen 1 und {pages} eingeben.",
+      "Files": "Dateien",
+      "Files on this page": "Dateien auf dieser Seite",
+      "Folder path": "Ordnerpfad",
+      "Folder: {folder}": "Ordner: {folder}",
+      "Go": "Los",
+      "Go to {label} page": "Zur Seite von {label} wechseln",
+      "Import / reimport folder": "Ordner importieren / erneut importieren",
+      "Import and browse": "Importieren und durchsuchen",
+      "Imported folder": "Importierter Ordner",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "{files} Dateien importiert: {created} neu, {updated} aktualisiert, {missing} fehlend, {skipped} Links übersprungen.{details}",
+      "Importing folder…": "Ordner wird importiert…",
+      "Indexing could not start: {error}. Retry above.": "Indizierung konnte nicht gestartet werden: {error}. Oben erneut versuchen.",
+      "Item claimed. Updating the Bot’s copy automatically.": "Eintrag zugeordnet. Die Bot-Kopie wird automatisch aktualisiert.",
+      "Keyword search of document and lesson text (up to 50 results).": "Stichwortsuche in Dokumenten und Lektionen (bis zu 50 Ergebnisse).",
+      "Knowledge": "Wissen",
+      "Knowledge library": "Wissensbibliothek",
+      "Knowledge management is unavailable while DS Bot is read-only.": "Die Wissensverwaltung ist im schreibgeschützten DS Bot nicht verfügbar.",
+      "Lesson indexing": "Lektionsindizierung",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "Lektion veröffentlicht, aber Indizierung konnte nicht gestartet werden: {error}. Unter „Geprüfte Lektionen“ erneut versuchen.",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "Lektion veröffentlicht. Zum Teilen einem Bot zuordnen; den Indexstatus unter „Geprüfte Lektionen“ prüfen.",
+      "Markdown published: {path}.{index}{sync}": "Markdown veröffentlicht: {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "Passende Bots werden nach der Indizierung automatisch synchronisiert.",
+      "Missing: {paths}": "Fehlend: {paths}",
+      "Next": "Für diesen abgeschlossenen Index wurde keine automatische Synchronisierung erfasst.",
+      "No automatic sync recorded for this completed index.": "Weiter",
+      "Page": "Seite",
+      "Page {current} of {pages}": "Seite {current} von {pages}",
+      "Pause indexing / sync": "Indizierung / Synchronisierung pausieren",
+      "Pause lesson indexing / sync": "Lektionsindizierung / Synchronisierung pausieren",
+      "Pending proposals": "Ausstehende Vorschläge",
+      "Pending proposals ({count})": "Ausstehende Vorschläge ({count})",
+      "Previous": "Zurück",
+      "Proposal rejected.": "Vorschlag abgelehnt.",
+      "Proposed content (complete file for Markdown)": "Vorgeschlagener Inhalt (bei Markdown die gesamte Datei)",
+      "Publication": "Veröffentlichung",
+      "Reject": "Ablehnen",
+      "Relative Markdown path": "Relativer Markdown-Pfad",
+      "Remove claim": "Zuordnung entfernen",
+      "Replace": "Ersetzen",
+      "Replace existing Markdown file": "Bestehende Markdown-Datei ersetzen",
+      "Review": "Prüfen",
+      "Review target file": "Zieldatei prüfen",
+      "Reviewed lessons": "Geprüfte Lektionen",
+      "SQLite lesson only": "Nur SQLite-Lektion",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "Nur in SQLite gespeicherte Lektionen erscheinen hier. Genehmigte Markdown-Dateien erscheinen im importierten Ordner.",
+      "Scroll the file list; page controls stay below it.": "Die Dateiliste scrollen; die Seitensteuerung bleibt darunter.",
+      "Search": "Suchen",
+      "Search knowledge": "Wissen durchsuchen",
+      "Search knowledge text": "Wissenstext durchsuchen",
+      "Search text": "Text suchen",
+      "Select Bot": "Bot auswählen",
+      "Select all files on this page": "Alle Dateien dieser Seite auswählen",
+      "Select an imported folder above": "Oben einen importierten Ordner auswählen",
+      "Select folder": "Ordner auswählen",
+      "Selected knowledge": "Ausgewähltes Wissen",
+      "Semantic indexing": "Semantische Indizierung",
+      "Start / resume indexing": "Indizierung starten / fortsetzen",
+      "Start / resume lesson indexing": "Lektionsindizierung starten / fortsetzen",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "Synchronisierung abgeschlossen: {cards} Karten, {chunks} Abschnitte{limit}.",
+      "Sync selected Bot": "Ausgewählten Bot synchronisieren",
+      "Tags (comma-separated)": "Tags (durch Kommas getrennt)",
+      "Target folder: {path}": "Zielordner: {path}",
+      "The file does not currently exist.": "Die Datei existiert derzeit nicht.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "Die Datei wurde bei einer unterbrochenen Veröffentlichung bereits geschrieben. Unverändert erneut versuchen, um die Indizierung abzuschließen.",
+      "Title": "Titel",
+      "Updating Bot copy…": "Bot-Kopie wird aktualisiert…",
+      "Use selected file as target": "Ausgewählte Datei als Ziel verwenden",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "Verwendet den oben gewählten importierten Ordner. Neue Pfadordner werden Kategorien. Beim Ersetzen wird der gesamte vorgeschlagene Inhalt verwendet. Bestehende Kategoriezuordnungen können die Datei einschließen.",
+      "View {title}": "{title} anzeigen",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "Importiertes Wissen und geprüfte Lektionen sind vom persönlichen Gedächtnis jedes Bots getrennt. Zuordnungsänderungen und abgeschlossene Indizierung aktualisieren betroffene Bots automatisch.",
+      "complete": "abgeschlossen",
+      "failed — {error}": "fehlgeschlagen — {error}",
+      "file": "Datei",
+      "files": "Dateien",
+      "idle": "inaktiv",
+      "not yet synced": "noch nicht synchronisiert",
+      "paused": "pausiert",
+      "queued": "in Warteschlange",
+      "running": "läuft",
+      "synced {date}": "synchronisiert {date}",
+      "syncing": "wird synchronisiert",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "{count} Ergebnisse{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "{count} Dateien zusammen zugeordnet. Die Bot-Kopie wird automatisch aktualisiert.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "{count} {files} in diesem Ordner ausgewählt (höchstens 1000). Die Auswahl bleibt beim Wechsel von Kategorien und Seiten erhalten; ein Stapel ist eine Zuordnung.",
+      "{first}–{last} of {total}": "{first}–{last} von {total}",
+      "{label} is disabled.": "{label} ist deaktiviert.",
+      "{label} page number": "Seitennummer für {label}",
+      "{label} page {number}": "{label}, Seite {number}",
+      "{label} pages": "Seiten für {label}",
+      "{label} · {cards} cards · {status}": "{label} · {cards} Karten · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · {embedded} / {total} Abschnitte indiziert.",
+      "File already exists; choose update and review it": "Die Datei existiert bereits; Aktualisieren wählen und prüfen",
+      "File changed since review. Review it again before publishing": "Die Datei wurde seit der Prüfung geändert. Vor der Veröffentlichung erneut prüfen",
+      "File changed during publication. Review it again": "Die Datei wurde während der Veröffentlichung geändert. Erneut prüfen",
+      "File does not exist; choose create": "Die Datei existiert nicht; Erstellen wählen",
+      "Imported folder is unavailable or has changed; reimport it": "Der importierte Ordner ist nicht verfügbar oder wurde geändert; erneut importieren",
+      "Target changed; review it again": "Das Ziel wurde geändert; erneut prüfen",
+      "Target folders must be real directories, not symbolic links": "Zielordner müssen echte Verzeichnisse sein, keine symbolischen Links",
+      "Target must be a regular file, not a symbolic or hard link": "Das Ziel muss eine reguläre Datei sein, kein symbolischer oder harter Link",
+      "Use a relative Markdown path inside the selected folder": "Einen relativen Markdown-Pfad innerhalb des gewählten Ordners verwenden",
+      "Use a relative Markdown path with valid folder names and a .md filename": "Einen relativen Pfad mit gültigen Ordnernamen und einer .md-Datei verwenden",
+      "Review the target before publishing": "Das Ziel vor der Veröffentlichung prüfen",
+      "Semantic indexing is disabled": "Die semantische Indizierung ist deaktiviert",
+      "DS Bot is read-only": "DS Bot ist schreibgeschützt",
+      "Knowledge folder must be a directory": "Der Wissensordner muss ein Verzeichnis sein",
+      "One or more files are not available in this folder": "Eine oder mehrere Dateien sind in diesem Ordner nicht verfügbar",
+      "Select between 1 and 1000 files": "Zwischen 1 und 1000 Dateien auswählen",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Die Markdown-Datei wurde geschrieben, aber die Veröffentlichung nicht abgeschlossen: {error}. Diesen Vorschlag unverändert erneut versuchen."
+    };
+  }
+});
+
 // src/client/locales/de.js
 var de_exports = {};
 __export(de_exports, {
@@ -19814,7 +20700,9 @@ __export(de_exports, {
 var DE, HOST_ERRORS_DE, DSH_DE;
 var init_de = __esm({
   "src/client/locales/de.js"() {
+    init_knowledge_de();
     DE = {
+      ...KNOWLEDGE_DE,
       "Session views": "Sitzungsansichten",
       "Prompt trace": "Prompt-Verlauf",
       "Inactive": "Inaktiv",
@@ -23875,6 +24763,364 @@ var init_de = __esm({
   }
 });
 
+// src/client/locales/knowledge-ru.js
+var knowledge_ru_exports = {};
+__export(knowledge_ru_exports, {
+  KNOWLEDGE_RU: () => KNOWLEDGE_RU
+});
+var KNOWLEDGE_RU;
+var init_knowledge_ru = __esm({
+  "src/client/locales/knowledge-ru.js"() {
+    KNOWLEDGE_RU = {
+      " (claim limit reached)": " (достигнут предел назначений)",
+      " (limit reached)": " (достигнут предел)",
+      "Absolute path on this computer": "Абсолютный путь на этом компьютере",
+      "Approve and publish": "Одобрить и опубликовать",
+      "Approve and write Markdown": "Одобрить и записать Markdown",
+      "At most 1000 files can be selected.": "Можно выбрать не более 1000 файлов.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Не удалось автоматически обновить Bot: {error}. Удалённое содержимое может оставаться доступным. Повторите через «Синхронизировать выбранного Bot».",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Не удалось автоматически обновить Bot: {error}. Повторите через «Синхронизировать выбранного Bot».",
+      "Automatically synced {count} {bots}{limit}.": "Автоматически синхронизировано {count} {bots}{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Копия Bot обновлена{limit}.",
+      "Bot knowledge": "Знания Bot",
+      "Bots": "Bots",
+      "Cancel": "Отмена",
+      "Category": "Категория",
+      "Category claimed. Updating the Bot’s copy automatically.": "Категория назначена. Копия Bot обновляется автоматически.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "При выборе папки файлы Markdown рекурсивно импортируются в локальную библиотеку без изменения исходников. Для обновления импортируйте повторно; отсутствующие файлы отображаются, но не удаляются.",
+      "Claim removed. Updating the Bot’s copy automatically.": "Назначение удалено. Копия Bot обновляется автоматически.",
+      "Claim selected files for selected Bot": "Назначить выбранные файлы выбранному Bot",
+      "Claim this category for selected Bot": "Назначить эту категорию выбранному Bot",
+      "Claim this item": "Назначить этот элемент",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "Изменения назначений и завершение индексирования автоматически обновляют локальную копию Bot. Удалённое содержимое может оставаться доступным до успешного обновления.",
+      "Clear selection": "Очистить выбор",
+      "Create": "Создать",
+      "Create Markdown file": "Создать файл Markdown",
+      "Current Markdown file contents": "Текущее содержимое файла Markdown",
+      "Current file contents": "Текущее содержимое файла",
+      "Enter a page from 1 to {pages}.": "Введите номер страницы от 1 до {pages}.",
+      "Files": "Файлы",
+      "Files on this page": "Файлы на этой странице",
+      "Folder path": "Путь к папке",
+      "Folder: {folder}": "Папка: {folder}",
+      "Go": "Перейти",
+      "Go to {label} page": "Перейти на страницу: {label}",
+      "Import / reimport folder": "Импортировать / повторно импортировать папку",
+      "Import and browse": "Импорт и просмотр",
+      "Imported folder": "Импортированная папка",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "Импортировано файлов: {files}; новых: {created}, обновлено: {updated}, отсутствует: {missing}, пропущено ссылок: {skipped}.{details}",
+      "Importing folder…": "Импорт папки…",
+      "Indexing could not start: {error}. Retry above.": "Не удалось запустить индексирование: {error}. Повторите выше.",
+      "Item claimed. Updating the Bot’s copy automatically.": "Элемент назначен. Копия Bot обновляется автоматически.",
+      "Keyword search of document and lesson text (up to 50 results).": "Поиск по ключевым словам в документах и уроках (не более 50 результатов).",
+      "Knowledge": "Знания",
+      "Knowledge library": "Библиотека знаний",
+      "Knowledge management is unavailable while DS Bot is read-only.": "Управление знаниями недоступно, пока DS Bot работает в режиме только для чтения.",
+      "Lesson indexing": "Индексирование уроков",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "Урок опубликован, но индексирование не запущено: {error}. Повторите в разделе «Проверенные уроки».",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "Урок опубликован. Назначьте его для доступа Bot; проверьте индексирование в разделе «Проверенные уроки».",
+      "Markdown published: {path}.{index}{sync}": "Markdown опубликован: {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "Подходящие Bot синхронизируются автоматически после индексирования.",
+      "Missing: {paths}": "Отсутствуют: {paths}",
+      "Next": "Для завершённого индекса нет записи об автоматической синхронизации.",
+      "No automatic sync recorded for this completed index.": "Далее",
+      "Page": "Страница",
+      "Page {current} of {pages}": "Страница {current} из {pages}",
+      "Pause indexing / sync": "Приостановить индексирование / синхронизацию",
+      "Pause lesson indexing / sync": "Приостановить индексирование / синхронизацию уроков",
+      "Pending proposals": "Ожидающие предложения",
+      "Pending proposals ({count})": "Ожидающие предложения ({count})",
+      "Previous": "Назад",
+      "Proposal rejected.": "Предложение отклонено.",
+      "Proposed content (complete file for Markdown)": "Предлагаемое содержимое (для Markdown — весь файл)",
+      "Publication": "Публикация",
+      "Reject": "Отклонить",
+      "Relative Markdown path": "Относительный путь Markdown",
+      "Remove claim": "Удалить назначение",
+      "Replace": "Заменить",
+      "Replace existing Markdown file": "Заменить существующий файл Markdown",
+      "Review": "Проверить",
+      "Review target file": "Проверить целевой файл",
+      "Reviewed lessons": "Проверенные уроки",
+      "SQLite lesson only": "Только урок SQLite",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "Здесь отображаются уроки только в SQLite. Одобренные файлы Markdown отображаются в браузере импортированной папки.",
+      "Scroll the file list; page controls stay below it.": "Прокручивайте список файлов; управление страницами остаётся внизу.",
+      "Search": "Поиск",
+      "Search knowledge": "Искать в знаниях",
+      "Search knowledge text": "Искать текст в знаниях",
+      "Search text": "Поиск текста",
+      "Select Bot": "Выбрать Bot",
+      "Select all files on this page": "Выбрать все файлы на этой странице",
+      "Select an imported folder above": "Выберите импортированную папку выше",
+      "Select folder": "Выбрать папку",
+      "Selected knowledge": "Выбранные знания",
+      "Semantic indexing": "Семантическое индексирование",
+      "Start / resume indexing": "Начать / возобновить индексирование",
+      "Start / resume lesson indexing": "Начать / возобновить индексирование уроков",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "Синхронизация завершена: карточек {cards}, фрагментов {chunks}{limit}.",
+      "Sync selected Bot": "Синхронизировать выбранного Bot",
+      "Tags (comma-separated)": "Теги (через запятую)",
+      "Target folder: {path}": "Целевая папка: {path}",
+      "The file does not currently exist.": "Файл сейчас не существует.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "Файл уже записан при прерванной публикации. Повторите без изменений, чтобы завершить индексирование.",
+      "Title": "Название",
+      "Updating Bot copy…": "Обновление копии Bot…",
+      "Use selected file as target": "Использовать выбранный файл как целевой",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "Используется импортированная папка, выбранная выше. Новые папки в пути станут категориями. При замене используется всё предложенное содержимое. Существующие назначения категорий могут включать этот файл.",
+      "View {title}": "Просмотреть {title}",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "Импортированные знания и проверенные уроки хранятся отдельно от личной памяти каждого Bot. Изменения назначений и завершение индексирования автоматически обновляют соответствующих Bot.",
+      "complete": "завершено",
+      "failed — {error}": "ошибка — {error}",
+      "file": "файл",
+      "files": "файлы",
+      "idle": "ожидание",
+      "not yet synced": "ещё не синхронизировано",
+      "paused": "приостановлено",
+      "queued": "в очереди",
+      "running": "выполняется",
+      "synced {date}": "синхронизировано {date}",
+      "syncing": "синхронизация",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "Результатов: {count}{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "Вместе назначено файлов: {count}. Копия Bot обновляется автоматически.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "В этой папке выбрано {count} {files} (не более 1000). Выбор сохраняется при смене категорий и страниц; пакет считается одним назначением.",
+      "{first}–{last} of {total}": "{first}–{last} из {total}",
+      "{label} is disabled.": "{label}: отключено.",
+      "{label} page number": "Номер страницы: {label}",
+      "{label} page {number}": "{label}, страница {number}",
+      "{label} pages": "Страницы: {label}",
+      "{label} · {cards} cards · {status}": "{label} · карточек: {cards} · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · проиндексировано фрагментов: {embedded} / {total}.",
+      "Add folder": "Добавить папку",
+      "Add this folder": "Добавить эту папку",
+      "Add {count} folders": "Добавить папки: {count}",
+      "Add {folder}": "Добавить {folder}",
+      "Back": "Назад",
+      "Browse folders…": "Обзор папок…",
+      "Choose a folder…": "Выбрать папку…",
+      "Done ({count})": "Готово ({count})",
+      "Done": "Готово",
+      "Enter a path…": "Ввести путь…",
+      "Enter paths…": "Ввести пути…",
+      "Folder paths": "Пути к папкам",
+      "Folder": "Папка",
+      "Folders": "Папки",
+      "Full path of a folder": "Полный путь к папке",
+      "Multiple": "Несколько",
+      "No folders inside.": "Внутри нет папок.",
+      "One folder path per line": "Один путь к папке на строку",
+      "Remove this folder": "Удалить эту папку",
+      "Remove {folder}": "Удалить {folder}",
+      "Remove": "Удалить",
+      "Some folders are not shown.": "Некоторые папки не показаны.",
+      "Team workspace": "Рабочая область команды",
+      "Team workspace: {folder}": "Рабочая область команды: {folder}",
+      "Up one level": "На уровень выше",
+      "Up to {count} extra folders.": "До {count} дополнительных папок.",
+      "Use this folder": "Использовать эту папку",
+      "Working folder": "Рабочая папка",
+      "Working folder: {folder}": "Рабочая папка: {folder}",
+      "File already exists; choose update and review it": "Файл уже существует; выберите обновление и проверьте его",
+      "File changed since review. Review it again before publishing": "Файл изменился после проверки. Проверьте его снова перед публикацией",
+      "File changed during publication. Review it again": "Файл изменился во время публикации. Проверьте его снова",
+      "File does not exist; choose create": "Файл не существует; выберите создание",
+      "Imported folder is unavailable or has changed; reimport it": "Импортированная папка недоступна или изменилась; импортируйте её снова",
+      "Target changed; review it again": "Цель изменилась; проверьте её снова",
+      "Target folders must be real directories, not symbolic links": "Целевые папки должны быть каталогами, а не символическими ссылками",
+      "Target must be a regular file, not a symbolic or hard link": "Цель должна быть обычным файлом, а не символической или жёсткой ссылкой",
+      "Use a relative Markdown path inside the selected folder": "Используйте относительный путь Markdown внутри выбранной папки",
+      "Use a relative Markdown path with valid folder names and a .md filename": "Используйте относительный путь с допустимыми именами папок и файлом .md",
+      "Review the target before publishing": "Проверьте цель перед публикацией",
+      "Semantic indexing is disabled": "Семантическое индексирование отключено",
+      "DS Bot is read-only": "DS Bot работает только для чтения",
+      "Knowledge folder must be a directory": "Папка знаний должна быть каталогом",
+      "One or more files are not available in this folder": "Один или несколько файлов недоступны в этой папке",
+      "Select between 1 and 1000 files": "Выберите от 1 до 1000 файлов",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Файл Markdown записан, но публикация не завершена: {error}. Повторите это предложение без изменений."
+    };
+  }
+});
+
+// src/client/locales/knowledge-pt.js
+var knowledge_pt_exports = {};
+__export(knowledge_pt_exports, {
+  KNOWLEDGE_PT: () => KNOWLEDGE_PT
+});
+var KNOWLEDGE_PT;
+var init_knowledge_pt = __esm({
+  "src/client/locales/knowledge-pt.js"() {
+    KNOWLEDGE_PT = {
+      " (claim limit reached)": " (limite de atribuições atingido)",
+      " (limit reached)": " (limite atingido)",
+      "Absolute path on this computer": "Caminho absoluto neste computador",
+      "Approve and publish": "Aprovar e publicar",
+      "Approve and write Markdown": "Aprovar e gravar Markdown",
+      "At most 1000 files can be selected.": "É possível selecionar no máximo 1000 arquivos.",
+      "Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.": "Falha na atualização automática do Bot: {error}. O conteúdo removido ainda pode estar disponível. Use «Sincronizar Bot selecionado» para tentar novamente.",
+      "Automatic Bot update failed: {error}. Use Sync selected Bot to retry.": "Falha na atualização automática do Bot: {error}. Use «Sincronizar Bot selecionado» para tentar novamente.",
+      "Automatically synced {count} {bots}{limit}.": "{count} {bots} sincronizados automaticamente{limit}.",
+      "Bot": "Bot",
+      "Bot copy updated{limit}.": "Cópia do Bot atualizada{limit}.",
+      "Bot knowledge": "Conhecimento do Bot",
+      "Bots": "Bots",
+      "Cancel": "Cancelar",
+      "Category": "Categoria",
+      "Category claimed. Updating the Bot’s copy automatically.": "Categoria atribuída. Atualizando automaticamente a cópia do Bot.",
+      "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.": "Ao escolher uma pasta, os arquivos Markdown são importados recursivamente para a biblioteca local sem alterar os originais. Importe novamente para obter alterações; arquivos ausentes são informados, não removidos.",
+      "Claim removed. Updating the Bot’s copy automatically.": "Atribuição removida. Atualizando automaticamente a cópia do Bot.",
+      "Claim selected files for selected Bot": "Atribuir arquivos selecionados ao Bot selecionado",
+      "Claim this category for selected Bot": "Atribuir esta categoria ao Bot selecionado",
+      "Claim this item": "Atribuir este item",
+      "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.": "Alterações de atribuição e indexações concluídas atualizam automaticamente a cópia local do Bot. O conteúdo removido pode permanecer disponível até a atualização ser concluída.",
+      "Clear selection": "Limpar seleção",
+      "Create": "Criar",
+      "Create Markdown file": "Criar arquivo Markdown",
+      "Current Markdown file contents": "Conteúdo atual do arquivo Markdown",
+      "Current file contents": "Conteúdo atual do arquivo",
+      "Enter a page from 1 to {pages}.": "Digite uma página de 1 a {pages}.",
+      "Files": "Arquivos",
+      "Files on this page": "Arquivos desta página",
+      "Folder path": "Caminho da pasta",
+      "Folder: {folder}": "Pasta: {folder}",
+      "Go": "Ir",
+      "Go to {label} page": "Ir para a página de {label}",
+      "Import / reimport folder": "Importar / reimportar pasta",
+      "Import and browse": "Importar e navegar",
+      "Imported folder": "Pasta importada",
+      "Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}": "{files} arquivos importados: {created} novos, {updated} atualizados, {missing} ausentes e {skipped} links ignorados.{details}",
+      "Importing folder…": "Importando pasta…",
+      "Indexing could not start: {error}. Retry above.": "Não foi possível iniciar a indexação: {error}. Tente novamente acima.",
+      "Item claimed. Updating the Bot’s copy automatically.": "Item atribuído. Atualizando automaticamente a cópia do Bot.",
+      "Keyword search of document and lesson text (up to 50 results).": "Busca por palavras-chave em documentos e lições (até 50 resultados).",
+      "Knowledge": "Conhecimento",
+      "Knowledge library": "Biblioteca de conhecimento",
+      "Knowledge management is unavailable while DS Bot is read-only.": "O gerenciamento de conhecimento fica indisponível enquanto o DS Bot estiver em modo somente leitura.",
+      "Lesson indexing": "Indexação de lições",
+      "Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.": "Lição publicada, mas não foi possível iniciar a indexação: {error}. Tente novamente em «Lições revisadas».",
+      "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.": "Lição publicada. Atribua-a para compartilhar com um Bot e verifique a indexação em «Lições revisadas».",
+      "Markdown published: {path}.{index}{sync}": "Markdown publicado: {path}.{index}{sync}",
+      "Matching Bots sync automatically after indexing.": "Os Bots correspondentes são sincronizados automaticamente após a indexação.",
+      "Missing: {paths}": "Ausentes: {paths}",
+      "Next": "Nenhuma sincronização automática foi registrada para este índice concluído.",
+      "No automatic sync recorded for this completed index.": "Próximo",
+      "Page": "Página",
+      "Page {current} of {pages}": "Página {current} de {pages}",
+      "Pause indexing / sync": "Pausar indexação / sincronização",
+      "Pause lesson indexing / sync": "Pausar indexação / sincronização de lições",
+      "Pending proposals": "Propostas pendentes",
+      "Pending proposals ({count})": "Propostas pendentes ({count})",
+      "Previous": "Anterior",
+      "Proposal rejected.": "Proposta rejeitada.",
+      "Proposed content (complete file for Markdown)": "Conteúdo proposto (arquivo completo para Markdown)",
+      "Publication": "Publicação",
+      "Reject": "Rejeitar",
+      "Relative Markdown path": "Caminho relativo do Markdown",
+      "Remove claim": "Remover atribuição",
+      "Replace": "Substituir",
+      "Replace existing Markdown file": "Substituir arquivo Markdown existente",
+      "Review": "Revisar",
+      "Review target file": "Revisar arquivo de destino",
+      "Reviewed lessons": "Lições revisadas",
+      "SQLite lesson only": "Somente lição no SQLite",
+      "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.": "Lições somente no SQLite aparecem aqui. Arquivos Markdown aprovados aparecem no navegador da pasta importada.",
+      "Scroll the file list; page controls stay below it.": "Role a lista de arquivos; os controles de página permanecem abaixo.",
+      "Search": "Buscar",
+      "Search knowledge": "Buscar conhecimento",
+      "Search knowledge text": "Buscar texto no conhecimento",
+      "Search text": "Buscar texto",
+      "Select Bot": "Selecionar Bot",
+      "Select all files on this page": "Selecionar todos os arquivos desta página",
+      "Select an imported folder above": "Selecione uma pasta importada acima",
+      "Select folder": "Selecionar pasta",
+      "Selected knowledge": "Conhecimento selecionado",
+      "Semantic indexing": "Indexação semântica",
+      "Start / resume indexing": "Iniciar / retomar indexação",
+      "Start / resume lesson indexing": "Iniciar / retomar indexação de lições",
+      "Sync complete: {cards} cards, {chunks} chunks{limit}.": "Sincronização concluída: {cards} cartões, {chunks} trechos{limit}.",
+      "Sync selected Bot": "Sincronizar Bot selecionado",
+      "Tags (comma-separated)": "Tags (separadas por vírgula)",
+      "Target folder: {path}": "Pasta de destino: {path}",
+      "The file does not currently exist.": "O arquivo não existe no momento.",
+      "This file was already written during an interrupted publication. Retry unchanged to finish indexing.": "O arquivo já foi gravado durante uma publicação interrompida. Tente novamente sem alterações para concluir a indexação.",
+      "Title": "Título",
+      "Updating Bot copy…": "Atualizando cópia do Bot…",
+      "Use selected file as target": "Usar arquivo selecionado como destino",
+      "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.": "Usa a pasta importada selecionada acima. Novas pastas no caminho se tornam categorias. A substituição usa todo o conteúdo proposto. Atribuições de categoria existentes podem incluir o resultado.",
+      "View {title}": "Ver {title}",
+      "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.": "O conhecimento importado e as lições revisadas são separados da memória pessoal de cada Bot. Alterações de atribuição e indexações concluídas atualizam automaticamente os Bots afetados.",
+      "complete": "concluído",
+      "failed — {error}": "falhou — {error}",
+      "file": "arquivo",
+      "files": "arquivos",
+      "idle": "ocioso",
+      "not yet synced": "ainda não sincronizado",
+      "paused": "pausado",
+      "queued": "na fila",
+      "running": "em andamento",
+      "synced {date}": "sincronizado {date}",
+      "syncing": "sincronizando",
+      "{action}: {path}": "{action}: {path}",
+      "{count} results{limit}": "{count} resultados{limit}",
+      "{count} selected files claimed together. Updating the Bot’s copy automatically.": "{count} arquivos atribuídos juntos. Atualizando automaticamente a cópia do Bot.",
+      "{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.": "{count} {files} selecionados nesta pasta (até 1000). A seleção permanece entre categorias e páginas; um lote é uma atribuição.",
+      "{first}–{last} of {total}": "{first}–{last} de {total}",
+      "{label} is disabled.": "{label} está desativado.",
+      "{label} page number": "Número da página de {label}",
+      "{label} page {number}": "{label}, página {number}",
+      "{label} pages": "Páginas de {label}",
+      "{label} · {cards} cards · {status}": "{label} · {cards} cartões · {status}",
+      "{label}: {state} · {embedded} / {total} chunks indexed.": "{label}: {state} · {embedded} / {total} trechos indexados.",
+      "Add folder": "Adicionar pasta",
+      "Add this folder": "Adicionar esta pasta",
+      "Add {count} folders": "Adicionar {count} pastas",
+      "Add {folder}": "Adicionar {folder}",
+      "Back": "Voltar",
+      "Browse folders…": "Navegar pelas pastas…",
+      "Choose a folder…": "Escolher uma pasta…",
+      "Done ({count})": "Concluído ({count})",
+      "Done": "Concluído",
+      "Enter a path…": "Inserir um caminho…",
+      "Enter paths…": "Inserir caminhos…",
+      "Folder paths": "Caminhos das pastas",
+      "Folder": "Pasta",
+      "Folders": "Pastas",
+      "Full path of a folder": "Caminho completo de uma pasta",
+      "Multiple": "Múltiplas",
+      "No folders inside.": "Nenhuma pasta dentro.",
+      "One folder path per line": "Um caminho de pasta por linha",
+      "Remove this folder": "Remover esta pasta",
+      "Remove {folder}": "Remover {folder}",
+      "Remove": "Remover",
+      "Some folders are not shown.": "Algumas pastas não são exibidas.",
+      "Team workspace": "Área de trabalho da equipe",
+      "Team workspace: {folder}": "Área de trabalho da equipe: {folder}",
+      "Up one level": "Subir um nível",
+      "Up to {count} extra folders.": "Até {count} pastas adicionais.",
+      "Use this folder": "Usar esta pasta",
+      "Working folder": "Pasta de trabalho",
+      "Working folder: {folder}": "Pasta de trabalho: {folder}",
+      "File already exists; choose update and review it": "O arquivo já existe; escolha atualizar e revise-o",
+      "File changed since review. Review it again before publishing": "O arquivo mudou desde a revisão. Revise novamente antes de publicar",
+      "File changed during publication. Review it again": "O arquivo mudou durante a publicação. Revise novamente",
+      "File does not exist; choose create": "O arquivo não existe; escolha criar",
+      "Imported folder is unavailable or has changed; reimport it": "A pasta importada está indisponível ou mudou; importe novamente",
+      "Target changed; review it again": "O destino mudou; revise novamente",
+      "Target folders must be real directories, not symbolic links": "As pastas de destino devem ser diretórios reais, não links simbólicos",
+      "Target must be a regular file, not a symbolic or hard link": "O destino deve ser um arquivo comum, não um link simbólico ou físico",
+      "Use a relative Markdown path inside the selected folder": "Use um caminho Markdown relativo dentro da pasta selecionada",
+      "Use a relative Markdown path with valid folder names and a .md filename": "Use um caminho relativo com nomes de pasta válidos e um arquivo .md",
+      "Review the target before publishing": "Revise o destino antes de publicar",
+      "Semantic indexing is disabled": "A indexação semântica está desativada",
+      "DS Bot is read-only": "O DS Bot está em modo somente leitura",
+      "Knowledge folder must be a directory": "A pasta de conhecimento deve ser um diretório",
+      "One or more files are not available in this folder": "Um ou mais arquivos não estão disponíveis nesta pasta",
+      "Select between 1 and 1000 files": "Selecione entre 1 e 1000 arquivos",
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "O arquivo Markdown foi gravado, mas a publicação não terminou: {error}. Tente novamente esta proposta sem alterações."
+    };
+  }
+});
+
 // src/client/index.js
 var index_exports = {};
 __export(index_exports, {
@@ -23926,12 +25172,14 @@ var LANGUAGES = [
   { id: "ko", label: "한국어", fallback: "en" },
   { id: "es", label: "Español", fallback: "en" },
   { id: "fr", label: "Français", fallback: "en" },
-  { id: "de", label: "Deutsch", fallback: "en" }
+  { id: "de", label: "Deutsch", fallback: "en" },
+  { id: "ru", label: "Русский", fallback: "en" },
+  { id: "pt", label: "Português", fallback: "en" }
 ];
 var DICTIONARY = {};
 var HOST_ERROR_TABLE = {};
 var DSH_LOCALE_PACKS = {};
-var SUPPORTED_LOCALES = /* @__PURE__ */ new Set(["zh", "zh-TW", "ja", "ko", "es", "fr", "de"]);
+var SUPPORTED_LOCALES = /* @__PURE__ */ new Set(["zh", "zh-TW", "ja", "ko", "es", "fr", "de", "ru", "pt"]);
 var DATE_LOCALES = {
   zh: "zh-CN",
   "zh-TW": "zh-TW",
@@ -23940,6 +25188,8 @@ var DATE_LOCALES = {
   es: "es-ES",
   fr: "fr-FR",
   de: "de-DE",
+  ru: "ru-RU",
+  pt: "pt-BR",
   en: "en-US"
 };
 var DEFAULT_LOCALE_RETRIES = 2;
@@ -24025,11 +25275,27 @@ var LOCALE_LOADERS = {
   de: async (attempt = 0) => {
     const { DSH_DE: DSH_DE2, HOST_ERRORS_DE: HOST_ERRORS_DE2, DE: DE2 } = await importLocaleChunk("de", () => Promise.resolve().then(() => (init_de(), de_exports)), attempt);
     return { dict: DE2, hostErrors: HOST_ERRORS_DE2, dsh: DSH_DE2 };
+  },
+  ru: async (attempt = 0) => {
+    const { KNOWLEDGE_RU: KNOWLEDGE_RU2 } = await importLocaleChunk("knowledge-ru", () => Promise.resolve().then(() => (init_knowledge_ru(), knowledge_ru_exports)), attempt);
+    return { dict: KNOWLEDGE_RU2 };
+  },
+  pt: async (attempt = 0) => {
+    const { KNOWLEDGE_PT: KNOWLEDGE_PT2 } = await importLocaleChunk("knowledge-pt", () => Promise.resolve().then(() => (init_knowledge_pt(), knowledge_pt_exports)), attempt);
+    return { dict: KNOWLEDGE_PT2 };
   }
 };
 var loadedPacks = /* @__PURE__ */ new Map();
 var pendingLoads = /* @__PURE__ */ new Map();
 var activeSyncHooks = /* @__PURE__ */ new Set();
+var localeListeners = /* @__PURE__ */ new Set();
+var notifyLocale = () => {
+  for (const listener of [...localeListeners]) listener();
+};
+function subscribeLocale(listener) {
+  localeListeners.add(listener);
+  return () => localeListeners.delete(listener);
+}
 var zhTwTools = null;
 function setLocaleTestHooks(hooks) {
   localeTestHooks = hooks ?? null;
@@ -24064,6 +25330,7 @@ function registerLocalePack(langId, pack) {
     zhTwTools = { convertDict: pack.convertDict, toTraditional: pack.toTraditional };
   }
   for (const hook of Array.from(activeSyncHooks)) hook(langId);
+  notifyLocale();
 }
 function ensureLocale(tag, options = {}) {
   const lang = resolveLangKey(tag);
@@ -24112,6 +25379,7 @@ function setTeamTerm(id) {
   teamTerm = next;
   termRevision += 1;
   for (const fn of activeSyncHooks) fn();
+  notifyLocale();
 }
 function installLocale(locale, options = {}) {
   if (!locale || typeof locale.register !== "function" || typeof locale.bind !== "function") return () => {
@@ -24209,6 +25477,7 @@ function installLocale(locale, options = {}) {
     pushOff(locale.subscribe(() => {
       syncDshNamespaces();
       ensureActive();
+      notifyLocale();
     }));
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
@@ -24237,11 +25506,13 @@ function installLocale(locale, options = {}) {
     });
   }
   ensureActive();
+  notifyLocale();
   return () => {
     disposed = true;
     if (service === locale) {
       service = null;
       bound = null;
+      notifyLocale();
     }
     for (let i = offs.length - 1; i >= 0; i--) offs[i]();
   };
@@ -57811,6 +59082,15 @@ var SIDEBAR_CSS = `
 // src/client/knowledge-page.js
 var import_react47 = require("react");
 var lastPageOffset = (total, size) => total > 0 ? Math.floor((total - 1) / size) * size : 0;
+var kt = (key, params) => {
+  const template = t(key);
+  return params ? template.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match) : template;
+};
+var knowledgeError = (message) => {
+  const text = String(message ?? "");
+  const interrupted = /^The Markdown file was written, but publication did not finish: (.*)\. Retry this proposal unchanged\.$/.exec(text);
+  return interrupted ? kt("The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.", { error: hostText(interrupted[1]) }) : hostText(text);
+};
 function KnowledgePage({ roster, actions }) {
   const [roots, setRoots] = (0, import_react47.useState)([]);
   const [folderPath, setFolderPath] = (0, import_react47.useState)("");
@@ -57842,7 +59122,10 @@ function KnowledgePage({ roster, actions }) {
   const [markdownPreview, setMarkdownPreview] = (0, import_react47.useState)(null);
   const [busy, setBusy] = (0, import_react47.useState)(false);
   const [error, setError] = (0, import_react47.useState)("");
-  const [notice, setNotice] = (0, import_react47.useState)("");
+  const [notice, setNotice] = (0, import_react47.useState)(null);
+  const [, setLocaleRevision] = (0, import_react47.useState)(0);
+  (0, import_react47.useEffect)(() => subscribeLocale(() => setLocaleRevision((value) => value + 1)), []);
+  const notify = (key, params) => setNotice({ key, params });
   const readOnly = Boolean(roster?.readOnly);
   const call2 = actions.knowledge;
   const refreshRoots = (0, import_react47.useCallback)(async () => {
@@ -57992,7 +59275,7 @@ function KnowledgePage({ roster, actions }) {
   const run2 = async (fn) => {
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(null);
     try {
       await fn();
     } catch (e) {
@@ -58001,13 +59284,15 @@ function KnowledgePage({ roster, actions }) {
       setBusy(false);
     }
   };
-  const button = (label, fn, disabled = false) => (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, label);
+  const button = (label, fn, disabled = false, params) => (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, kt(label, params));
   const indexing = (id, value, setValue) => {
     if (!value) return null;
     const isLesson = id === "lessons";
-    const label = isLesson ? "Lesson indexing" : "Semantic indexing";
+    const label = kt(isLesson ? "Lesson indexing" : "Semantic indexing");
     const state = value.state;
-    const message = state === "disabled" ? `${label} is disabled.` : `${label}: ${state.startsWith("error:") ? "failed — " + state.slice(6) : state} · ${value.embedded} / ${value.total} chunks indexed.${state === "complete" && value.lastSync ? ` Automatically synced ${value.lastSync.bots} ${value.lastSync.bots === 1 ? "Bot" : "Bots"}${value.lastSync.truncated ? " (claim limit reached)" : ""}.` : state === "complete" ? " No automatic sync recorded for this completed index." : " Matching Bots sync automatically after indexing."}`;
+    const states = { idle: kt("idle"), queued: kt("queued"), running: kt("running"), syncing: kt("syncing"), paused: kt("paused"), complete: kt("complete") };
+    const stateLabel = state.startsWith("error:") ? kt("failed — {error}", { error: knowledgeError(state.slice(6)) }) : states[state] ?? state;
+    const message = state === "disabled" ? kt("{label} is disabled.", { label }) : kt("{label}: {state} · {embedded} / {total} chunks indexed.", { label, state: stateLabel, embedded: value.embedded, total: value.total }) + (state === "complete" && value.lastSync ? " " + kt("Automatically synced {count} {bots}{limit}.", { count: value.lastSync.bots, bots: value.lastSync.bots === 1 ? kt("Bot") : kt("Bots"), limit: value.lastSync.truncated ? kt(" (claim limit reached)") : "" }) : state === "complete" ? " " + kt("No automatic sync recorded for this completed index.") : " " + kt("Matching Bots sync automatically after indexing."));
     return (0, import_react47.createElement)(
       "div",
       { className: "kn-index-status", role: "status", "aria-label": label },
@@ -58021,7 +59306,7 @@ function KnowledgePage({ roster, actions }) {
   };
   const openCard = async (id) => setCard(await call2("card", { id }));
   const importFolder = async (path2) => {
-    setNotice("Importing folder…");
+    notify("Importing folder…");
     const result = await call2("import", { path: path2 });
     await refreshRoots();
     setRoot(result.rootId);
@@ -58031,7 +59316,7 @@ function KnowledgePage({ roster, actions }) {
     clearPageInput("files");
     setSelectedFiles([]);
     setFolders(await call2("folders", { root: result.rootId }));
-    setNotice(`Imported ${result.files} files; ${result.created} new, ${result.updated} updated, ${result.missing.length} missing, ${result.skippedLinks} links skipped.${result.missing.length ? ` Missing: ${result.missing.slice(0, 10).map((item) => item.path).join(", ")}${result.missing.length > 10 ? " …" : ""}` : ""}`);
+    notify("Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}", { files: result.files, created: result.created, updated: result.updated, missing: result.missing.length, skipped: result.skippedLinks, details: () => result.missing.length ? " " + kt("Missing: {paths}", { paths: result.missing.slice(0, 10).map((item) => item.path).join(", ") + (result.missing.length > 10 ? " …" : "") }) : "" });
   };
   const pickFolder = (path2) => {
     if (!path2 || busy || readOnly) return;
@@ -58057,7 +59342,7 @@ function KnowledgePage({ roster, actions }) {
       const raw = (pageInputs[key] ?? "").trim();
       const number = Number(raw);
       if (!/^\d+$/.test(raw) || !Number.isSafeInteger(number) || number < 1 || number > pages) {
-        setPageErrors((currentErrors) => ({ ...currentErrors, [key]: `Enter a page from 1 to ${pages}.` }));
+        setPageErrors((currentErrors) => ({ ...currentErrors, [key]: pages }));
         return;
       }
       move(number);
@@ -58066,24 +59351,24 @@ function KnowledgePage({ roster, actions }) {
     const choices = [];
     for (const [index, number] of numbers.entries()) {
       if (index > 0 && number - numbers[index - 1] > 1) choices.push((0, import_react47.createElement)("span", { key: `gap-${number}`, "aria-hidden": true }, "…"));
-      choices.push((0, import_react47.createElement)("button", { key: number, type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || number === current2, "aria-current": number === current2 ? "page" : void 0, "aria-label": `${label} page ${number}`, onClick: () => move(number) }, String(number)));
+      choices.push((0, import_react47.createElement)("button", { key: number, type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || number === current2, "aria-current": number === current2 ? "page" : void 0, "aria-label": kt("{label} page {number}", { label: kt(label), number }), onClick: () => move(number) }, String(number)));
     }
     return (0, import_react47.createElement)(
       "nav",
-      { className: "kn-pager", "aria-label": `${label} pages` },
+      { className: "kn-pager", "aria-label": kt("{label} pages", { label: kt(label) }) },
       (0, import_react47.createElement)(
         "div",
         { className: "kn-row" },
-        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 <= 1, onClick: () => move(current2 - 1) }, "Previous"),
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 <= 1, onClick: () => move(current2 - 1) }, kt("Previous")),
         ...choices,
-        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 >= pages, onClick: () => move(current2 + 1) }, "Next"),
-        (0, import_react47.createElement)("span", null, `${total ? offset + 1 : 0}–${Math.min(offset + size, total)} of ${total}`)
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: disabled || current2 >= pages, onClick: () => move(current2 + 1) }, kt("Next")),
+        (0, import_react47.createElement)("span", null, kt("{first}–{last} of {total}", { first: total ? offset + 1 : 0, last: Math.min(offset + size, total), total }))
       ),
       (0, import_react47.createElement)(
         "div",
         { className: "kn-row" },
-        (0, import_react47.createElement)("span", null, `Page ${total ? current2 : 0} of ${total ? pages : 0}`),
-        (0, import_react47.createElement)("input", { className: "kn-page-number", type: "text", inputMode: "numeric", pattern: "[0-9]*", maxLength: 16, placeholder: "Page", value: pageInputs[key] ?? "", disabled, "aria-label": `${label} page number`, "aria-invalid": Boolean(pageErrors[key]) || void 0, onChange: (e) => {
+        (0, import_react47.createElement)("span", null, kt("Page {current} of {pages}", { current: total ? current2 : 0, pages: total ? pages : 0 })),
+        (0, import_react47.createElement)("input", { className: "kn-page-number", type: "text", inputMode: "numeric", pattern: "[0-9]*", maxLength: 16, placeholder: kt("Page"), value: pageInputs[key] ?? "", disabled, "aria-label": kt("{label} page number", { label: kt(label) }), "aria-invalid": Boolean(pageErrors[key]) || void 0, onChange: (e) => {
           const value = e.target.value;
           setPageInputs((previous) => ({ ...previous, [key]: value }));
           setPageErrors((previous) => ({ ...previous, [key]: "" }));
@@ -58093,37 +59378,37 @@ function KnowledgePage({ roster, actions }) {
             jump();
           }
         } }),
-        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled, "aria-label": `Go to ${label.toLowerCase()} page`, onClick: jump }, "Go")
+        (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled, "aria-label": kt("Go to {label} page", { label: kt(label).toLocaleLowerCase(dateLocale()) }), onClick: jump }, kt("Go"))
       ),
-      pageErrors[key] ? (0, import_react47.createElement)("span", { className: "bt-error", role: "alert" }, pageErrors[key]) : null
+      pageErrors[key] ? (0, import_react47.createElement)("span", { className: "bt-error", role: "alert" }, kt("Enter a page from 1 to {pages}.", { pages: pageErrors[key] })) : null
     );
   };
   return (0, import_react47.createElement)(
     "div",
     { className: "kn-page", "aria-busy": busy || void 0 },
     (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
-    (0, import_react47.createElement)("h2", null, "Knowledge library"),
-    (0, import_react47.createElement)("p", { className: "kn-muted" }, "Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots."),
-    readOnly ? (0, import_react47.createElement)("p", { role: "status" }, "Knowledge management is unavailable while DS Bot is read-only.") : null,
-    error ? (0, import_react47.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
-    notice ? (0, import_react47.createElement)("p", { role: "status" }, notice) : null,
+    (0, import_react47.createElement)("h2", null, kt("Knowledge library")),
+    (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.")),
+    readOnly ? (0, import_react47.createElement)("p", { role: "status" }, kt("Knowledge management is unavailable while DS Bot is read-only.")) : null,
+    error ? (0, import_react47.createElement)("p", { className: "bt-error", role: "alert" }, knowledgeError(error)) : null,
+    notice ? (0, import_react47.createElement)("p", { role: "status" }, kt(notice.key, Object.fromEntries(Object.entries(notice.params ?? {}).map(([key, value]) => [key, typeof value === "function" ? value() : value])))) : null,
     (0, import_react47.createElement)(
       "section",
       null,
-      (0, import_react47.createElement)("h3", null, "Import and browse"),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed."),
-      (0, import_react47.createElement)("label", null, "Folder path ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: (e) => setFolderPath(e.target.value), placeholder: "Absolute path on this computer" })),
+      (0, import_react47.createElement)("h3", null, kt("Import and browse")),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.")),
+      (0, import_react47.createElement)("label", null, kt("Folder path") + " ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: (e) => setFolderPath(e.target.value), placeholder: kt("Absolute path on this computer") })),
       (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button("Import / reimport folder", () => importFolder(folderPath), !folderPath.trim())),
-      (0, import_react47.createElement)("label", null, "Imported folder ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly, onChange: (e) => {
+      (0, import_react47.createElement)("label", null, kt("Imported folder") + " ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly, onChange: (e) => {
         setRoot(e.target.value);
         setMarkdownPreview(null);
         setCategory(".");
         setFileOffset(0);
         clearPageInput("files");
         setSelectedFiles([]);
-      } }, (0, import_react47.createElement)("option", { value: "" }, "Select folder"), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
+      } }, (0, import_react47.createElement)("option", { value: "" }, kt("Select folder")), ...roots.map((row) => (0, import_react47.createElement)("option", { key: row.id, value: row.id }, row.path)))),
       indexing(root, indexStatus, setIndexStatus),
-      (0, import_react47.createElement)("label", null, "Category ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
+      (0, import_react47.createElement)("label", null, kt("Category") + " ", (0, import_react47.createElement)("select", { value: category, onChange: (e) => {
         setCategory(e.target.value);
         setFileOffset(0);
         clearPageInput("files");
@@ -58131,9 +59416,9 @@ function KnowledgePage({ roster, actions }) {
       button("Claim this category for selected Bot", async () => {
         await call2("claim", { botId: bot, root, category });
         await refreshClaims();
-        setNotice("Category claimed. Updating the Bot’s copy automatically.");
+        notify("Category claimed. Updating the Bot’s copy automatically.");
       }, !bot || !root || folders.length === 0),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, `${selectedFiles.length} ${selectedFiles.length === 1 ? "file" : "files"} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.", { count: selectedFiles.length, files: selectedFiles.length === 1 ? kt("file") : kt("files") })),
       (0, import_react47.createElement)(
         "div",
         { className: "kn-row" },
@@ -58146,58 +59431,58 @@ function KnowledgePage({ roster, actions }) {
         button("Claim selected files for selected Bot", async () => {
           await call2("claim-files", { botId: bot, root, cardIds: selectedFiles });
           await refreshClaims();
-          setNotice(`${selectedFiles.length} selected files claimed together. Updating the Bot’s copy automatically.`);
+          notify("{count} selected files claimed together. Updating the Bot’s copy automatically.", { count: selectedFiles.length });
           setSelectedFiles([]);
         }, !bot || !root || selectedFiles.length === 0)
       ),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Scroll the file list; page controls stay below it."),
-      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": "Files on this page", tabIndex: 0 }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button(`View ${item.title}`, async () => openCard(item.id))))),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Scroll the file list; page controls stay below it.")),
+      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": kt("Files on this page"), tabIndex: 0 }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button("View {title}", async () => openCard(item.id), false, { title: item.title })))),
       page("files", "Files", fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
       "section",
       null,
-      (0, import_react47.createElement)("h3", null, "Bot knowledge"),
-      (0, import_react47.createElement)("label", null, "Bot ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, "Select Bot"), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
+      (0, import_react47.createElement)("h3", null, kt("Bot knowledge")),
+      (0, import_react47.createElement)("label", null, kt("Bot") + " ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, kt("Select Bot")), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
       button("Sync selected Bot", async () => {
         const result = await call2("sync", { botId: bot });
         await refreshClaims();
-        setNotice(`Sync complete: ${result.cards} cards, ${result.chunks} chunks${result.truncated ? " (claim limit reached)" : ""}.`);
+        notify("Sync complete: {cards} cards, {chunks} chunks{limit}.", { cards: result.cards, chunks: result.chunks, limit: () => result.truncated ? kt(" (claim limit reached)") : "" });
       }, !bot),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds."),
-      claims.autoSync?.state && claims.autoSync.state !== "idle" ? (0, import_react47.createElement)("p", { role: claims.autoSync.state.startsWith("error:") ? "alert" : "status", className: claims.autoSync.state.startsWith("error:") ? "bt-error" : "kn-muted" }, claims.autoSync.state.startsWith("error:") ? `Automatic Bot update failed: ${claims.autoSync.state.slice(6)}. Removed content may still be available. Use Sync selected Bot to retry.` : claims.autoSync.state === "complete" ? `Bot copy updated${claims.autoSync.lastSync?.truncated ? " (claim limit reached)" : ""}.` : "Updating Bot copy…") : null,
-      (0, import_react47.createElement)("div", { className: "kn-list" }, ...claims.claims.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.label} · ${item.cards} cards · ${item.synced ? `synced ${new Date(item.synced).toLocaleString()}` : "not yet synced"}`), button("Remove claim", async () => {
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.")),
+      claims.autoSync?.state && claims.autoSync.state !== "idle" ? (0, import_react47.createElement)("p", { role: claims.autoSync.state.startsWith("error:") ? "alert" : "status", className: claims.autoSync.state.startsWith("error:") ? "bt-error" : "kn-muted" }, claims.autoSync.state.startsWith("error:") ? kt("Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.", { error: knowledgeError(claims.autoSync.state.slice(6)) }) : claims.autoSync.state === "complete" ? kt("Bot copy updated{limit}.", { limit: claims.autoSync.lastSync?.truncated ? kt(" (claim limit reached)") : "" }) : kt("Updating Bot copy…")) : null,
+      (0, import_react47.createElement)("div", { className: "kn-list" }, ...claims.claims.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, kt("{label} · {cards} cards · {status}", { label: item.label, cards: item.cards, status: item.synced ? kt("synced {date}", { date: new Date(item.synced).toLocaleString(dateLocale()) }) : kt("not yet synced") })), button("Remove claim", async () => {
         await call2("unclaim", { botId: bot, id: item.id });
         await refreshClaims();
-        setNotice("Claim removed. Updating the Bot’s copy automatically.");
+        notify("Claim removed. Updating the Bot’s copy automatically.");
       }))))
     ),
     (0, import_react47.createElement)(
       "section",
       null,
-      (0, import_react47.createElement)("h3", null, "Search knowledge"),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "Keyword search of document and lesson text (up to 50 results)."),
-      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)("input", { value: query, maxLength: 1e3, placeholder: "Search text", "aria-label": "Search knowledge text", onChange: (e) => setQuery(e.target.value) }), button("Search", async () => setResults(await call2("search", { query })), !query.trim())),
-      results ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("p", null, `${results.length} results${results.length === 50 ? " (limit reached)" : ""}`), ...results.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("span", null, item.title), button(`View ${item.title}`, async () => openCard(item.id))))) : null
+      (0, import_react47.createElement)("h3", null, kt("Search knowledge")),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Keyword search of document and lesson text (up to 50 results).")),
+      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)("input", { value: query, maxLength: 1e3, placeholder: kt("Search text"), "aria-label": kt("Search knowledge text"), onChange: (e) => setQuery(e.target.value) }), button("Search", async () => setResults(await call2("search", { query })), !query.trim())),
+      results ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("p", null, kt("{count} results{limit}", { count: results.length, limit: results.length === 50 ? kt(" (limit reached)") : "" })), ...results.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("span", null, item.title), button("View {title}", async () => openCard(item.id), false, { title: item.title })))) : null
     ),
     (0, import_react47.createElement)(
       "section",
       null,
-      (0, import_react47.createElement)("h3", null, "Reviewed lessons"),
-      (0, import_react47.createElement)("p", { className: "kn-muted" }, "SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser."),
+      (0, import_react47.createElement)("h3", null, kt("Reviewed lessons")),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.")),
       indexing("lessons", lessonIndexStatus, setLessonIndexStatus),
-      ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button(`View ${item.title}`, async () => openCard(item.id)))),
+      ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button("View {title}", async () => openCard(item.id), false, { title: item.title }))),
       page("lessons", "Reviewed lessons", lessonOffset, lessons.total, 100, setLessonOffset)
     ),
-    card ? (0, import_react47.createElement)("section", { "aria-label": "Selected knowledge" }, (0, import_react47.createElement)("h3", null, card.title), (0, import_react47.createElement)("p", { className: "kn-muted" }, card.source), (0, import_react47.createElement)("div", { className: "kn-text" }, card.text), button("Claim this item", async () => {
+    card ? (0, import_react47.createElement)("section", { "aria-label": kt("Selected knowledge") }, (0, import_react47.createElement)("h3", null, card.title), (0, import_react47.createElement)("p", { className: "kn-muted" }, card.source), (0, import_react47.createElement)("div", { className: "kn-text" }, card.text), button("Claim this item", async () => {
       await call2("claim", { botId: bot, cardId: card.id });
       await refreshClaims();
-      setNotice("Item claimed. Updating the Bot’s copy automatically.");
+      notify("Item claimed. Updating the Bot’s copy automatically.");
     }, !bot)) : null,
     (0, import_react47.createElement)(
       "section",
       null,
-      (0, import_react47.createElement)("h3", null, `Pending proposals (${drafts2.total})`),
+      (0, import_react47.createElement)("h3", null, kt("Pending proposals ({count})", { count: drafts2.total })),
       ...drafts2.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.title} · ${item.bot_id} · ${item.source}`), button("Review", async () => {
         setDraft({ ...item });
         setTags("");
@@ -58209,24 +59494,24 @@ function KnowledgePage({ roster, actions }) {
       draft ? (0, import_react47.createElement)(
         "div",
         { className: "kn-list" },
-        (0, import_react47.createElement)("label", null, "Title ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })),
-        (0, import_react47.createElement)("label", null, "Proposed content (complete file for Markdown) ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })),
-        (0, import_react47.createElement)("label", null, "Publication ", (0, import_react47.createElement)(
+        (0, import_react47.createElement)("label", null, kt("Title") + " ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })),
+        (0, import_react47.createElement)("label", null, kt("Proposed content (complete file for Markdown)") + " ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })),
+        (0, import_react47.createElement)("label", null, kt("Publication") + " ", (0, import_react47.createElement)(
           "select",
           { value: publishMode, onChange: (e) => {
             setPublishMode(e.target.value);
             setMarkdownPreview(null);
           } },
-          (0, import_react47.createElement)("option", { value: "note" }, "SQLite lesson only"),
-          (0, import_react47.createElement)("option", { value: "create" }, "Create Markdown file"),
-          (0, import_react47.createElement)("option", { value: "update" }, "Replace existing Markdown file")
+          (0, import_react47.createElement)("option", { value: "note" }, kt("SQLite lesson only")),
+          (0, import_react47.createElement)("option", { value: "create" }, kt("Create Markdown file")),
+          (0, import_react47.createElement)("option", { value: "update" }, kt("Replace existing Markdown file"))
         )),
-        publishMode === "note" ? (0, import_react47.createElement)("label", null, "Tags (comma-separated) ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })) : (0, import_react47.createElement)(
+        publishMode === "note" ? (0, import_react47.createElement)("label", null, kt("Tags (comma-separated)") + " ", (0, import_react47.createElement)("input", { value: tags, onChange: (e) => setTags(e.target.value) })) : (0, import_react47.createElement)(
           "div",
           { className: "kn-list" },
-          (0, import_react47.createElement)("p", { className: "kn-muted" }, "Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result."),
-          (0, import_react47.createElement)("p", null, `Target folder: ${roots.find((item) => item.id === root)?.path ?? "Select an imported folder above"}`),
-          (0, import_react47.createElement)("label", null, "Relative Markdown path ", (0, import_react47.createElement)("input", { value: markdownPath, maxLength: 1e3, placeholder: "category/lesson.md", onChange: (e) => {
+          (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.")),
+          (0, import_react47.createElement)("p", null, kt("Target folder: {path}", { path: roots.find((item) => item.id === root)?.path ?? kt("Select an imported folder above") })),
+          (0, import_react47.createElement)("label", null, kt("Relative Markdown path") + " ", (0, import_react47.createElement)("input", { value: markdownPath, maxLength: 1e3, placeholder: "category/lesson.md", onChange: (e) => {
             setMarkdownPath(e.target.value);
             setMarkdownPreview(null);
           } })),
@@ -58239,8 +59524,8 @@ function KnowledgePage({ roster, actions }) {
           markdownPreview ? (0, import_react47.createElement)(
             "div",
             { className: "kn-list" },
-            (0, import_react47.createElement)("p", { role: "status" }, `${publishMode === "create" ? "Create" : "Replace"}: ${markdownPreview.path}`),
-            markdownPreview.recovery ? (0, import_react47.createElement)("p", null, "This file was already written during an interrupted publication. Retry unchanged to finish indexing.") : publishMode === "update" ? (0, import_react47.createElement)("div", null, (0, import_react47.createElement)("strong", null, "Current file contents"), (0, import_react47.createElement)("pre", { className: "kn-text", tabIndex: 0, "aria-label": "Current Markdown file contents" }, markdownPreview.text)) : (0, import_react47.createElement)("p", null, "The file does not currently exist.")
+            (0, import_react47.createElement)("p", { role: "status" }, kt("{action}: {path}", { action: kt(publishMode === "create" ? "Create" : "Replace"), path: markdownPreview.path })),
+            markdownPreview.recovery ? (0, import_react47.createElement)("p", null, kt("This file was already written during an interrupted publication. Retry unchanged to finish indexing.")) : publishMode === "update" ? (0, import_react47.createElement)("div", null, (0, import_react47.createElement)("strong", null, kt("Current file contents")), (0, import_react47.createElement)("pre", { className: "kn-text", tabIndex: 0, "aria-label": kt("Current Markdown file contents") }, markdownPreview.text)) : (0, import_react47.createElement)("p", null, kt("The file does not currently exist."))
           ) : null
         ),
         (0, import_react47.createElement)(
@@ -58251,7 +59536,7 @@ function KnowledgePage({ roster, actions }) {
             if (result.index) setLessonIndexStatus(result.index);
             setDraft(null);
             await Promise.all([refreshDrafts(), refreshLessons()]);
-            setNotice(result.indexError ? `Lesson published, but indexing could not start: ${result.indexError}. Retry in Reviewed lessons.` : "Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
+            result.indexError ? notify("Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.", { error: () => knowledgeError(result.indexError) }) : notify("Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
           }, !draft.title.trim() || !draft.text.trim()) : button("Approve and write Markdown", async () => {
             const result = await call2("approve-markdown", { id: draft.id, root: markdownPreview.root, path: markdownPreview.path, mode: markdownPreview.mode, text: draft.text, digest: markdownPreview.digest });
             setDraft(null);
@@ -58260,14 +59545,14 @@ function KnowledgePage({ roster, actions }) {
             await Promise.all([refreshDrafts(), refreshLessons(), refreshRoots()]);
             setFolders(await call2("folders", { root }));
             if (category && root) setFiles(await call2("files", { root, category, offset: fileOffset }));
-            setNotice(`Markdown published: ${result.path}.${result.indexError ? ` Indexing could not start: ${result.indexError}. Retry above.` : ""}${result.syncError ? ` Automatic Bot update failed: ${result.syncError}. Use Sync selected Bot to retry.` : ""}`);
+            notify("Markdown published: {path}.{index}{sync}", { path: result.path, index: () => result.indexError ? " " + kt("Indexing could not start: {error}. Retry above.", { error: knowledgeError(result.indexError) }) : "", sync: () => result.syncError ? " " + kt("Automatic Bot update failed: {error}. Use Sync selected Bot to retry.", { error: knowledgeError(result.syncError) }) : "" });
           }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim()),
           button("Reject", async () => {
             await call2("reject", { id: draft.id });
             setDraft(null);
             setMarkdownPreview(null);
             await refreshDrafts();
-            setNotice("Proposal rejected.");
+            notify("Proposal rejected.");
           }),
           button("Cancel", async () => {
             setDraft(null);
@@ -74990,6 +76275,8 @@ var SCROLL_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "ArrowDown", "PageUp", "Pa
 var reducedMotion2 = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 var OWN_HEAD_PARTS = /* @__PURE__ */ new Set(["groups", "schedules", "capabilities", "feedback"]);
 function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false, dsh }) {
+  const [, setLocaleRevision] = (0, import_react79.useState)(0);
+  (0, import_react79.useEffect)(() => subscribeLocale(() => setLocaleRevision((value) => value + 1)), []);
   const [error, setError] = (0, import_react79.useState)("");
   const [palette, setPalette] = (0, import_react79.useState)(false);
   const [paletteFailures, setPaletteFailures] = (0, import_react79.useState)(0);
@@ -87050,6 +88337,8 @@ init_ko();
 init_es();
 init_fr();
 init_de();
+init_knowledge_ru();
+init_knowledge_pt();
 registerLocalePack("zh", { dict: ZH, hostErrors: HOST_ERRORS });
 registerLocalePack("zh-TW", {
   dict: convertDict(ZH),
@@ -87062,6 +88351,8 @@ registerLocalePack("ko", { dict: KO, hostErrors: HOST_ERRORS_KO, dsh: DSH_KO });
 registerLocalePack("es", { dict: ES, hostErrors: HOST_ERRORS_ES, dsh: DSH_ES });
 registerLocalePack("fr", { dict: FR, hostErrors: HOST_ERRORS_FR, dsh: DSH_FR });
 registerLocalePack("de", { dict: DE, hostErrors: HOST_ERRORS_DE, dsh: DSH_DE });
+registerLocalePack("ru", { dict: KNOWLEDGE_RU });
+registerLocalePack("pt", { dict: KNOWLEDGE_PT });
 
 // src/client/command-actions.js
 var SCHEDULED_TASK = "scheduled-task";

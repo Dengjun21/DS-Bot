@@ -1,7 +1,21 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
 import { FolderMenu } from './folder-menu.js'
+import { dateLocale, hostText, subscribeLocale, t } from './i18n.js'
 
 const lastPageOffset = (total, size) => total > 0 ? Math.floor((total - 1) / size) * size : 0
+
+// Translate the template before inserting user-provided titles, paths and content.
+const kt = (key, params) => {
+  const template = t(key)
+  return params ? template.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match) : template
+}
+
+// Known host errors use locale dictionaries; unknown OS/worker details are preserved.
+const knowledgeError = message => {
+  const text = String(message ?? '')
+  const interrupted = /^The Markdown file was written, but publication did not finish: (.*)\. Retry this proposal unchanged\.$/.exec(text)
+  return interrupted ? kt('The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.', { error: hostText(interrupted[1]) }) : hostText(text)
+}
 
 // Owner-only management. Never send these operations through an agent tool.
 export function KnowledgePage({ roster, actions }) {
@@ -35,7 +49,10 @@ export function KnowledgePage({ roster, actions }) {
   const [markdownPreview, setMarkdownPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
+  const [, setLocaleRevision] = useState(0)
+  useEffect(() => subscribeLocale(() => setLocaleRevision(value => value + 1)), [])
+  const notify = (key, params) => setNotice({ key, params })
   const readOnly = Boolean(roster?.readOnly)
   const call = actions.knowledge
   const refreshRoots = useCallback(async () => { const list = await call('roots'); setRoots(list); setRoot(current => list.some(row => row.id === current) ? current : list[0]?.id ?? '') }, [call])
@@ -51,14 +68,16 @@ export function KnowledgePage({ roster, actions }) {
   useEffect(() => { let live = true; const refresh = () => { void refreshClaims().catch(e => { if (live) setError(e.message) }) }; refresh(); const timer = bot ? setInterval(refresh, 2000) : null; return () => { live = false; claimsGeneration.current++; if (timer) clearInterval(timer) } }, [bot, refreshClaims])
   useEffect(() => { let live = true; if (bot && indexStatus?.state === 'complete' && indexStatus.lastSync?.at) void refreshClaims().catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [bot, indexStatus?.state, indexStatus?.lastSync?.at, refreshClaims])
   useEffect(() => { let live = true; if (bot && lessonIndexStatus?.state === 'complete' && lessonIndexStatus.lastSync?.at) void refreshClaims().catch(e => { if (live) setError(e.message) }); return () => { live = false } }, [bot, lessonIndexStatus?.state, lessonIndexStatus?.lastSync?.at, refreshClaims])
-  const run = async (fn) => { setBusy(true); setError(''); setNotice(''); try { await fn() } catch (e) { setError(e?.message ?? String(e)) } finally { setBusy(false) } }
-  const button = (label, fn, disabled = false) => h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: busy || readOnly || disabled, onClick: () => void run(fn) }, label)
+  const run = async (fn) => { setBusy(true); setError(''); setNotice(null); try { await fn() } catch (e) { setError(e?.message ?? String(e)) } finally { setBusy(false) } }
+  const button = (label, fn, disabled = false, params) => h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: busy || readOnly || disabled, onClick: () => void run(fn) }, kt(label, params))
   const indexing = (id, value, setValue) => {
     if (!value) return null
     const isLesson = id === 'lessons'
-    const label = isLesson ? 'Lesson indexing' : 'Semantic indexing'
+    const label = kt(isLesson ? 'Lesson indexing' : 'Semantic indexing')
     const state = value.state
-    const message = state === 'disabled' ? `${label} is disabled.` : `${label}: ${state.startsWith('error:') ? 'failed — ' + state.slice(6) : state} · ${value.embedded} / ${value.total} chunks indexed.${state === 'complete' && value.lastSync ? ` Automatically synced ${value.lastSync.bots} ${value.lastSync.bots === 1 ? 'Bot' : 'Bots'}${value.lastSync.truncated ? ' (claim limit reached)' : ''}.` : state === 'complete' ? ' No automatic sync recorded for this completed index.' : ' Matching Bots sync automatically after indexing.'}`
+    const states = { idle: kt('idle'), queued: kt('queued'), running: kt('running'), syncing: kt('syncing'), paused: kt('paused'), complete: kt('complete') }
+    const stateLabel = state.startsWith('error:') ? kt('failed — {error}', { error: knowledgeError(state.slice(6)) }) : (states[state] ?? state)
+    const message = state === 'disabled' ? kt('{label} is disabled.', { label }) : kt('{label}: {state} · {embedded} / {total} chunks indexed.', { label, state: stateLabel, embedded: value.embedded, total: value.total }) + (state === 'complete' && value.lastSync ? ' ' + kt('Automatically synced {count} {bots}{limit}.', { count: value.lastSync.bots, bots: value.lastSync.bots === 1 ? kt('Bot') : kt('Bots'), limit: value.lastSync.truncated ? kt(' (claim limit reached)') : '' }) : state === 'complete' ? ' ' + kt('No automatic sync recorded for this completed index.') : ' ' + kt('Matching Bots sync automatically after indexing.'))
     return h('div', { className: 'kn-index-status', role: 'status', 'aria-label': label }, message,
       state !== 'disabled' && !readOnly ? h('div', { className: 'kn-row' },
         ['running', 'queued', 'syncing'].includes(state) ? button(isLesson ? 'Pause lesson indexing / sync' : 'Pause indexing / sync', async () => setValue(await call('index-pause', { root: id }))) :
@@ -66,7 +85,7 @@ export function KnowledgePage({ roster, actions }) {
   }
   const openCard = async id => setCard(await call('card', { id }))
   const importFolder = async path => {
-    setNotice('Importing folder…')
+    notify('Importing folder…')
     const result = await call('import', { path })
     await refreshRoots()
     setRoot(result.rootId)
@@ -76,7 +95,7 @@ export function KnowledgePage({ roster, actions }) {
     clearPageInput('files')
     setSelectedFiles([])
     setFolders(await call('folders', { root: result.rootId }))
-    setNotice(`Imported ${result.files} files; ${result.created} new, ${result.updated} updated, ${result.missing.length} missing, ${result.skippedLinks} links skipped.${result.missing.length ? ` Missing: ${result.missing.slice(0, 10).map(item => item.path).join(', ')}${result.missing.length > 10 ? ' …' : ''}` : ''}`)
+    notify('Imported {files} files; {created} new, {updated} updated, {missing} missing, {skipped} links skipped.{details}', { files: result.files, created: result.created, updated: result.updated, missing: result.missing.length, skipped: result.skippedLinks, details: () => result.missing.length ? ' ' + kt('Missing: {paths}', { paths: result.missing.slice(0, 10).map(item => item.path).join(', ') + (result.missing.length > 10 ? ' …' : '') }) : '' })
   }
   const pickFolder = path => {
     if (!path || busy || readOnly) return
@@ -99,7 +118,7 @@ export function KnowledgePage({ roster, actions }) {
       const raw = (pageInputs[key] ?? '').trim()
       const number = Number(raw)
       if (!/^\d+$/.test(raw) || !Number.isSafeInteger(number) || number < 1 || number > pages) {
-        setPageErrors(currentErrors => ({ ...currentErrors, [key]: `Enter a page from 1 to ${pages}.` }))
+        setPageErrors(currentErrors => ({ ...currentErrors, [key]: pages }))
         return
       }
       move(number)
@@ -108,73 +127,73 @@ export function KnowledgePage({ roster, actions }) {
     const choices = []
     for (const [index, number] of numbers.entries()) {
       if (index > 0 && number - numbers[index - 1] > 1) choices.push(h('span', { key: `gap-${number}`, 'aria-hidden': true }, '…'))
-      choices.push(h('button', { key: number, type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || number === current, 'aria-current': number === current ? 'page' : undefined, 'aria-label': `${label} page ${number}`, onClick: () => move(number) }, String(number)))
+      choices.push(h('button', { key: number, type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || number === current, 'aria-current': number === current ? 'page' : undefined, 'aria-label': kt('{label} page {number}', { label: kt(label), number }), onClick: () => move(number) }, String(number)))
     }
-    return h('nav', { className: 'kn-pager', 'aria-label': `${label} pages` },
+    return h('nav', { className: 'kn-pager', 'aria-label': kt('{label} pages', { label: kt(label) }) },
       h('div', { className: 'kn-row' },
-        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || current <= 1, onClick: () => move(current - 1) }, 'Previous'),
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || current <= 1, onClick: () => move(current - 1) }, kt('Previous')),
         ...choices,
-        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || current >= pages, onClick: () => move(current + 1) }, 'Next'),
-        h('span', null, `${total ? offset + 1 : 0}–${Math.min(offset + size, total)} of ${total}`)),
-      h('div', { className: 'kn-row' }, h('span', null, `Page ${total ? current : 0} of ${total ? pages : 0}`),
-        h('input', { className: 'kn-page-number', type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 16, placeholder: 'Page', value: pageInputs[key] ?? '', disabled, 'aria-label': `${label} page number`, 'aria-invalid': Boolean(pageErrors[key]) || undefined, onChange: e => { const value = e.target.value; setPageInputs(previous => ({ ...previous, [key]: value })); setPageErrors(previous => ({ ...previous, [key]: '' })) }, onKeyDown: e => { if (e.key === 'Enter' && !e.nativeEvent?.isComposing) { e.preventDefault(); jump() } } }),
-        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled, 'aria-label': `Go to ${label.toLowerCase()} page`, onClick: jump }, 'Go')),
-      pageErrors[key] ? h('span', { className: 'bt-error', role: 'alert' }, pageErrors[key]) : null)
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: disabled || current >= pages, onClick: () => move(current + 1) }, kt('Next')),
+        h('span', null, kt('{first}–{last} of {total}', { first: total ? offset + 1 : 0, last: Math.min(offset + size, total), total }))),
+      h('div', { className: 'kn-row' }, h('span', null, kt('Page {current} of {pages}', { current: total ? current : 0, pages: total ? pages : 0 })),
+        h('input', { className: 'kn-page-number', type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 16, placeholder: kt('Page'), value: pageInputs[key] ?? '', disabled, 'aria-label': kt('{label} page number', { label: kt(label) }), 'aria-invalid': Boolean(pageErrors[key]) || undefined, onChange: e => { const value = e.target.value; setPageInputs(previous => ({ ...previous, [key]: value })); setPageErrors(previous => ({ ...previous, [key]: '' })) }, onKeyDown: e => { if (e.key === 'Enter' && !e.nativeEvent?.isComposing) { e.preventDefault(); jump() } } }),
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled, 'aria-label': kt('Go to {label} page', { label: kt(label).toLocaleLowerCase(dateLocale()) }), onClick: jump }, kt('Go'))),
+      pageErrors[key] ? h('span', { className: 'bt-error', role: 'alert' }, kt('Enter a page from 1 to {pages}.', { pages: pageErrors[key] })) : null)
   }
   return h('div', { className: 'kn-page', 'aria-busy': busy || undefined },
     h('style', null, '.kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}'),
-    h('h2', null, 'Knowledge library'),
-    h('p', { className: 'kn-muted' }, 'Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.'),
-    readOnly ? h('p', { role: 'status' }, 'Knowledge management is unavailable while DS Bot is read-only.') : null,
-    error ? h('p', { className: 'bt-error', role: 'alert' }, error) : null,
-    notice ? h('p', { role: 'status' }, notice) : null,
-    h('section', null, h('h3', null, 'Import and browse'),
-      h('p', { className: 'kn-muted' }, 'Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.'),
-      h('label', null, 'Folder path ', h('input', { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: e => setFolderPath(e.target.value), placeholder: 'Absolute path on this computer' })),
+    h('h2', null, kt('Knowledge library')),
+    h('p', { className: 'kn-muted' }, kt('Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.')),
+    readOnly ? h('p', { role: 'status' }, kt('Knowledge management is unavailable while DS Bot is read-only.')) : null,
+    error ? h('p', { className: 'bt-error', role: 'alert' }, knowledgeError(error)) : null,
+    notice ? h('p', { role: 'status' }, kt(notice.key, Object.fromEntries(Object.entries(notice.params ?? {}).map(([key, value]) => [key, typeof value === 'function' ? value() : value])))) : null,
+    h('section', null, h('h3', null, kt('Import and browse')),
+      h('p', { className: 'kn-muted' }, kt('Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.')),
+      h('label', null, kt('Folder path') + ' ', h('input', { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: e => setFolderPath(e.target.value), placeholder: kt('Absolute path on this computer') })),
       h('div', { className: 'kn-row' }, h(FolderMenu, { value: folderPath, standalone: true, actions, run: promise => run(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button('Import / reimport folder', () => importFolder(folderPath), !folderPath.trim())),
-      h('label', null, 'Imported folder ', h('select', { value: root, disabled: busy || readOnly, onChange: e => { setRoot(e.target.value); setMarkdownPreview(null); setCategory('.'); setFileOffset(0); clearPageInput('files'); setSelectedFiles([]) } }, h('option', { value: '' }, 'Select folder'), ...roots.map(row => h('option', { key: row.id, value: row.id }, row.path)))),
+      h('label', null, kt('Imported folder') + ' ', h('select', { value: root, disabled: busy || readOnly, onChange: e => { setRoot(e.target.value); setMarkdownPreview(null); setCategory('.'); setFileOffset(0); clearPageInput('files'); setSelectedFiles([]) } }, h('option', { value: '' }, kt('Select folder')), ...roots.map(row => h('option', { key: row.id, value: row.id }, row.path)))),
       indexing(root, indexStatus, setIndexStatus),
-      h('label', null, 'Category ', h('select', { value: category, onChange: e => { setCategory(e.target.value); setFileOffset(0); clearPageInput('files') }, disabled: busy || readOnly || !root }, ...folders.map(row => h('option', { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
-      button('Claim this category for selected Bot', async () => { await call('claim', { botId: bot, root, category }); await refreshClaims(); setNotice('Category claimed. Updating the Bot’s copy automatically.') }, !bot || !root || folders.length === 0),
-      h('p', { className: 'kn-muted' }, `${selectedFiles.length} ${selectedFiles.length === 1 ? 'file' : 'files'} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.`),
+      h('label', null, kt('Category') + ' ', h('select', { value: category, onChange: e => { setCategory(e.target.value); setFileOffset(0); clearPageInput('files') }, disabled: busy || readOnly || !root }, ...folders.map(row => h('option', { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
+      button('Claim this category for selected Bot', async () => { await call('claim', { botId: bot, root, category }); await refreshClaims(); notify('Category claimed. Updating the Bot’s copy automatically.') }, !bot || !root || folders.length === 0),
+      h('p', { className: 'kn-muted' }, kt('{count} {files} selected across this folder (up to 1000). Selection is kept when changing categories or pages; a batch is one claim.', { count: selectedFiles.length, files: selectedFiles.length === 1 ? kt('file') : kt('files') })),
       h('div', { className: 'kn-row' },
         button('Select all files on this page', async () => { const next = [...new Set([...selectedFiles, ...files.items.map(item => item.id)])]; if (next.length > 1000) throw new Error('At most 1000 files can be selected.'); setSelectedFiles(next) }, files.items.length === 0),
         button('Clear selection', async () => setSelectedFiles([]), selectedFiles.length === 0),
-        button('Claim selected files for selected Bot', async () => { await call('claim-files', { botId: bot, root, cardIds: selectedFiles }); await refreshClaims(); setNotice(`${selectedFiles.length} selected files claimed together. Updating the Bot’s copy automatically.`); setSelectedFiles([]) }, !bot || !root || selectedFiles.length === 0)),
-      h('p', { className: 'kn-muted' }, 'Scroll the file list; page controls stay below it.'),
-      h('div', { className: 'kn-list kn-file-window', ref: fileWindow, role: 'region', 'aria-label': 'Files on this page', tabIndex: 0 }, ...files.items.map(item => h('div', { className: 'kn-item', key: item.id }, h('label', null, h('input', { type: 'checkbox', checked: selectedFiles.includes(item.id), disabled: busy || readOnly || (selectedFiles.length >= 1000 && !selectedFiles.includes(item.id)), onChange: e => toggleFile(item.id, e.target.checked) }), ' ', item.source.replace(/^markdown:[a-f0-9]+:/, '')), button(`View ${item.title}`, async () => openCard(item.id))))),
+        button('Claim selected files for selected Bot', async () => { await call('claim-files', { botId: bot, root, cardIds: selectedFiles }); await refreshClaims(); notify('{count} selected files claimed together. Updating the Bot’s copy automatically.', { count: selectedFiles.length }); setSelectedFiles([]) }, !bot || !root || selectedFiles.length === 0)),
+      h('p', { className: 'kn-muted' }, kt('Scroll the file list; page controls stay below it.')),
+      h('div', { className: 'kn-list kn-file-window', ref: fileWindow, role: 'region', 'aria-label': kt('Files on this page'), tabIndex: 0 }, ...files.items.map(item => h('div', { className: 'kn-item', key: item.id }, h('label', null, h('input', { type: 'checkbox', checked: selectedFiles.includes(item.id), disabled: busy || readOnly || (selectedFiles.length >= 1000 && !selectedFiles.includes(item.id)), onChange: e => toggleFile(item.id, e.target.checked) }), ' ', item.source.replace(/^markdown:[a-f0-9]+:/, '')), button('View {title}', async () => openCard(item.id), false, { title: item.title })))),
       page('files', 'Files', fileOffset, files.total, 100, setFileOffset)),
-    h('section', null, h('h3', null, 'Bot knowledge'),
-      h('label', null, 'Bot ', h('select', { value: bot, disabled: busy || readOnly, onChange: e => setBot(e.target.value) }, h('option', { value: '' }, 'Select Bot'), ...(roster?.bots ?? []).map(item => h('option', { key: item.id, value: item.id }, item.name ?? item.id)))),
-      button('Sync selected Bot', async () => { const result = await call('sync', { botId: bot }); await refreshClaims(); setNotice(`Sync complete: ${result.cards} cards, ${result.chunks} chunks${result.truncated ? ' (claim limit reached)' : ''}.`) }, !bot),
-      h('p', { className: 'kn-muted' }, 'Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.'),
-      claims.autoSync?.state && claims.autoSync.state !== 'idle' ? h('p', { role: claims.autoSync.state.startsWith('error:') ? 'alert' : 'status', className: claims.autoSync.state.startsWith('error:') ? 'bt-error' : 'kn-muted' }, claims.autoSync.state.startsWith('error:') ? `Automatic Bot update failed: ${claims.autoSync.state.slice(6)}. Removed content may still be available. Use Sync selected Bot to retry.` : claims.autoSync.state === 'complete' ? `Bot copy updated${claims.autoSync.lastSync?.truncated ? ' (claim limit reached)' : ''}.` : 'Updating Bot copy…') : null,
-      h('div', { className: 'kn-list' }, ...claims.claims.map(item => h('div', { key: item.id, className: 'kn-item' }, h('span', null, `${item.label} · ${item.cards} cards · ${item.synced ? `synced ${new Date(item.synced).toLocaleString()}` : 'not yet synced'}`), button('Remove claim', async () => { await call('unclaim', { botId: bot, id: item.id }); await refreshClaims(); setNotice('Claim removed. Updating the Bot’s copy automatically.') })))),
+    h('section', null, h('h3', null, kt('Bot knowledge')),
+      h('label', null, kt('Bot') + ' ', h('select', { value: bot, disabled: busy || readOnly, onChange: e => setBot(e.target.value) }, h('option', { value: '' }, kt('Select Bot')), ...(roster?.bots ?? []).map(item => h('option', { key: item.id, value: item.id }, item.name ?? item.id)))),
+      button('Sync selected Bot', async () => { const result = await call('sync', { botId: bot }); await refreshClaims(); notify('Sync complete: {cards} cards, {chunks} chunks{limit}.', { cards: result.cards, chunks: result.chunks, limit: () => result.truncated ? kt(' (claim limit reached)') : '' }) }, !bot),
+      h('p', { className: 'kn-muted' }, kt('Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.')),
+      claims.autoSync?.state && claims.autoSync.state !== 'idle' ? h('p', { role: claims.autoSync.state.startsWith('error:') ? 'alert' : 'status', className: claims.autoSync.state.startsWith('error:') ? 'bt-error' : 'kn-muted' }, claims.autoSync.state.startsWith('error:') ? kt('Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.', { error: knowledgeError(claims.autoSync.state.slice(6)) }) : claims.autoSync.state === 'complete' ? kt('Bot copy updated{limit}.', { limit: claims.autoSync.lastSync?.truncated ? kt(' (claim limit reached)') : '' }) : kt('Updating Bot copy…')) : null,
+      h('div', { className: 'kn-list' }, ...claims.claims.map(item => h('div', { key: item.id, className: 'kn-item' }, h('span', null, kt('{label} · {cards} cards · {status}', { label: item.label, cards: item.cards, status: item.synced ? kt('synced {date}', { date: new Date(item.synced).toLocaleString(dateLocale()) }) : kt('not yet synced') })), button('Remove claim', async () => { await call('unclaim', { botId: bot, id: item.id }); await refreshClaims(); notify('Claim removed. Updating the Bot’s copy automatically.') })))),
       ),
-    h('section', null, h('h3', null, 'Search knowledge'), h('p', { className: 'kn-muted' }, 'Keyword search of document and lesson text (up to 50 results).'),
-      h('div', { className: 'kn-row' }, h('input', { value: query, maxLength: 1000, placeholder: 'Search text', 'aria-label': 'Search knowledge text', onChange: e => setQuery(e.target.value) }), button('Search', async () => setResults(await call('search', { query })), !query.trim())),
-      results ? h('div', { className: 'kn-list' }, h('p', null, `${results.length} results${results.length === 50 ? ' (limit reached)' : ''}`), ...results.map(item => h('div', { className: 'kn-item', key: item.id }, h('span', null, item.title), button(`View ${item.title}`, async () => openCard(item.id))))) : null),
-    h('section', null, h('h3', null, 'Reviewed lessons'), h('p', { className: 'kn-muted' }, 'SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.'),
+    h('section', null, h('h3', null, kt('Search knowledge')), h('p', { className: 'kn-muted' }, kt('Keyword search of document and lesson text (up to 50 results).')),
+      h('div', { className: 'kn-row' }, h('input', { value: query, maxLength: 1000, placeholder: kt('Search text'), 'aria-label': kt('Search knowledge text'), onChange: e => setQuery(e.target.value) }), button('Search', async () => setResults(await call('search', { query })), !query.trim())),
+      results ? h('div', { className: 'kn-list' }, h('p', null, kt('{count} results{limit}', { count: results.length, limit: results.length === 50 ? kt(' (limit reached)') : '' })), ...results.map(item => h('div', { className: 'kn-item', key: item.id }, h('span', null, item.title), button('View {title}', async () => openCard(item.id), false, { title: item.title })))) : null),
+    h('section', null, h('h3', null, kt('Reviewed lessons')), h('p', { className: 'kn-muted' }, kt('SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.')),
       indexing('lessons', lessonIndexStatus, setLessonIndexStatus),
-      ...lessons.items.map(item => h('div', { key: item.id, className: 'kn-item' }, h('span', null, item.title), button(`View ${item.title}`, async () => openCard(item.id)))), page('lessons', 'Reviewed lessons', lessonOffset, lessons.total, 100, setLessonOffset)),
-    card ? h('section', { 'aria-label': 'Selected knowledge' }, h('h3', null, card.title), h('p', { className: 'kn-muted' }, card.source), h('div', { className: 'kn-text' }, card.text), button('Claim this item', async () => { await call('claim', { botId: bot, cardId: card.id }); await refreshClaims(); setNotice('Item claimed. Updating the Bot’s copy automatically.') }, !bot)) : null,
-    h('section', null, h('h3', null, `Pending proposals (${drafts.total})`),
+      ...lessons.items.map(item => h('div', { key: item.id, className: 'kn-item' }, h('span', null, item.title), button('View {title}', async () => openCard(item.id), false, { title: item.title }))), page('lessons', 'Reviewed lessons', lessonOffset, lessons.total, 100, setLessonOffset)),
+    card ? h('section', { 'aria-label': kt('Selected knowledge') }, h('h3', null, card.title), h('p', { className: 'kn-muted' }, card.source), h('div', { className: 'kn-text' }, card.text), button('Claim this item', async () => { await call('claim', { botId: bot, cardId: card.id }); await refreshClaims(); notify('Item claimed. Updating the Bot’s copy automatically.') }, !bot)) : null,
+    h('section', null, h('h3', null, kt('Pending proposals ({count})', { count: drafts.total })),
       ...drafts.items.map(item => h('div', { key: item.id, className: 'kn-item' }, h('span', null, `${item.title} · ${item.bot_id} · ${item.source}`), button('Review', async () => { setDraft({ ...item }); setTags(''); setPublishMode(item.target_mode || 'note'); setMarkdownPath(item.target_path || ''); setMarkdownPreview(null) }))), page('drafts', 'Pending proposals', draftOffset, drafts.total, 25, setDraftOffset),
       draft ? h('div', { className: 'kn-list' },
-        h('label', null, 'Title ', h('input', { value: draft.title, maxLength: 200, onChange: e => setDraft({ ...draft, title: e.target.value }) })),
-        h('label', null, 'Proposed content (complete file for Markdown) ', h('textarea', { value: draft.text, maxLength: 20000, onChange: e => setDraft({ ...draft, text: e.target.value }) })),
-        h('label', null, 'Publication ', h('select', { value: publishMode, onChange: e => { setPublishMode(e.target.value); setMarkdownPreview(null) } },
-          h('option', { value: 'note' }, 'SQLite lesson only'), h('option', { value: 'create' }, 'Create Markdown file'), h('option', { value: 'update' }, 'Replace existing Markdown file'))),
-        publishMode === 'note' ? h('label', null, 'Tags (comma-separated) ', h('input', { value: tags, onChange: e => setTags(e.target.value) })) : h('div', { className: 'kn-list' },
-          h('p', { className: 'kn-muted' }, 'Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.'),
-          h('p', null, `Target folder: ${roots.find(item => item.id === root)?.path ?? 'Select an imported folder above'}`),
-          h('label', null, 'Relative Markdown path ', h('input', { value: markdownPath, maxLength: 1000, placeholder: 'category/lesson.md', onChange: e => { setMarkdownPath(e.target.value); setMarkdownPreview(null) } })),
+        h('label', null, kt('Title') + ' ', h('input', { value: draft.title, maxLength: 200, onChange: e => setDraft({ ...draft, title: e.target.value }) })),
+        h('label', null, kt('Proposed content (complete file for Markdown)') + ' ', h('textarea', { value: draft.text, maxLength: 20000, onChange: e => setDraft({ ...draft, text: e.target.value }) })),
+        h('label', null, kt('Publication') + ' ', h('select', { value: publishMode, onChange: e => { setPublishMode(e.target.value); setMarkdownPreview(null) } },
+          h('option', { value: 'note' }, kt('SQLite lesson only')), h('option', { value: 'create' }, kt('Create Markdown file')), h('option', { value: 'update' }, kt('Replace existing Markdown file')))),
+        publishMode === 'note' ? h('label', null, kt('Tags (comma-separated)') + ' ', h('input', { value: tags, onChange: e => setTags(e.target.value) })) : h('div', { className: 'kn-list' },
+          h('p', { className: 'kn-muted' }, kt('Uses the selected imported folder above. New path folders become categories. Replacement uses the entire proposed content. Existing category claims may include the result.')),
+          h('p', null, kt('Target folder: {path}', { path: roots.find(item => item.id === root)?.path ?? kt('Select an imported folder above') })),
+          h('label', null, kt('Relative Markdown path') + ' ', h('input', { value: markdownPath, maxLength: 1000, placeholder: 'category/lesson.md', onChange: e => { setMarkdownPath(e.target.value); setMarkdownPreview(null) } })),
           card?.source?.startsWith(`markdown:${root}:`) ? button('Use selected file as target', async () => { setMarkdownPath(card.source.slice(`markdown:${root}:`.length)); setPublishMode('update'); setMarkdownPreview(null) }) : null,
           button('Review target file', async () => setMarkdownPreview(await call('preview-markdown', { id: draft.id, root, path: markdownPath, mode: publishMode })), !root || !markdownPath),
-          markdownPreview ? h('div', { className: 'kn-list' }, h('p', { role: 'status' }, `${publishMode === 'create' ? 'Create' : 'Replace'}: ${markdownPreview.path}`),
-            markdownPreview.recovery ? h('p', null, 'This file was already written during an interrupted publication. Retry unchanged to finish indexing.') : publishMode === 'update' ? h('div', null, h('strong', null, 'Current file contents'), h('pre', { className: 'kn-text', tabIndex: 0, 'aria-label': 'Current Markdown file contents' }, markdownPreview.text)) : h('p', null, 'The file does not currently exist.')) : null),
+          markdownPreview ? h('div', { className: 'kn-list' }, h('p', { role: 'status' }, kt('{action}: {path}', { action: kt(publishMode === 'create' ? 'Create' : 'Replace'), path: markdownPreview.path })),
+            markdownPreview.recovery ? h('p', null, kt('This file was already written during an interrupted publication. Retry unchanged to finish indexing.')) : publishMode === 'update' ? h('div', null, h('strong', null, kt('Current file contents')), h('pre', { className: 'kn-text', tabIndex: 0, 'aria-label': kt('Current Markdown file contents') }, markdownPreview.text)) : h('p', null, kt('The file does not currently exist.'))) : null),
         h('div', { className: 'kn-row' },
-          publishMode === 'note' ? button('Approve and publish', async () => { const result = await call('approve', { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(',').map(s => s.trim()).filter(Boolean) }); if (result.index) setLessonIndexStatus(result.index); setDraft(null); await Promise.all([refreshDrafts(), refreshLessons()]); setNotice(result.indexError ? `Lesson published, but indexing could not start: ${result.indexError}. Retry in Reviewed lessons.` : 'Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.') }, !draft.title.trim() || !draft.text.trim()) :
-            button('Approve and write Markdown', async () => { const result = await call('approve-markdown', { id: draft.id, root: markdownPreview.root, path: markdownPreview.path, mode: markdownPreview.mode, text: draft.text, digest: markdownPreview.digest }); setDraft(null); setMarkdownPreview(null); if (result.index) setIndexStatus(result.index); await Promise.all([refreshDrafts(), refreshLessons(), refreshRoots()]); setFolders(await call('folders', { root })); if (category && root) setFiles(await call('files', { root, category, offset: fileOffset })); setNotice(`Markdown published: ${result.path}.${result.indexError ? ` Indexing could not start: ${result.indexError}. Retry above.` : ''}${result.syncError ? ` Automatic Bot update failed: ${result.syncError}. Use Sync selected Bot to retry.` : ''}`) }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim()),
-          button('Reject', async () => { await call('reject', { id: draft.id }); setDraft(null); setMarkdownPreview(null); await refreshDrafts(); setNotice('Proposal rejected.') }), button('Cancel', async () => { setDraft(null); setMarkdownPreview(null) }))) : null))
+          publishMode === 'note' ? button('Approve and publish', async () => { const result = await call('approve', { id: draft.id, title: draft.title, text: draft.text, tags: tags.split(',').map(s => s.trim()).filter(Boolean) }); if (result.index) setLessonIndexStatus(result.index); setDraft(null); await Promise.all([refreshDrafts(), refreshLessons()]); result.indexError ? notify('Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.', { error: () => knowledgeError(result.indexError) }) : notify('Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.') }, !draft.title.trim() || !draft.text.trim()) :
+            button('Approve and write Markdown', async () => { const result = await call('approve-markdown', { id: draft.id, root: markdownPreview.root, path: markdownPreview.path, mode: markdownPreview.mode, text: draft.text, digest: markdownPreview.digest }); setDraft(null); setMarkdownPreview(null); if (result.index) setIndexStatus(result.index); await Promise.all([refreshDrafts(), refreshLessons(), refreshRoots()]); setFolders(await call('folders', { root })); if (category && root) setFiles(await call('files', { root, category, offset: fileOffset })); notify('Markdown published: {path}.{index}{sync}', { path: result.path, index: () => result.indexError ? ' ' + kt('Indexing could not start: {error}. Retry above.', { error: knowledgeError(result.indexError) }) : '', sync: () => result.syncError ? ' ' + kt('Automatic Bot update failed: {error}. Use Sync selected Bot to retry.', { error: knowledgeError(result.syncError) }) : '' }) }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim()),
+          button('Reject', async () => { await call('reject', { id: draft.id }); setDraft(null); setMarkdownPreview(null); await refreshDrafts(); notify('Proposal rejected.') }), button('Cancel', async () => { setDraft(null); setMarkdownPreview(null) }))) : null))
 }

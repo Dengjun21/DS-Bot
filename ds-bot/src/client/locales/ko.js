@@ -1,6 +1,8 @@
 // Korean (ko) localization for DS Bot client and DSH settings namespaces.
+import { KNOWLEDGE_KO } from './knowledge-ko.js'
 
 export const KO = {
+  ...KNOWLEDGE_KO,
   'Session views': '세션 보기',
   'Prompt trace': '프롬프트 추적',
   'Inactive': '비활성',

@@ -3,23 +3,36 @@ import { test } from 'node:test'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  entryPoints: ['src/client/knowledge-page.js'], bundle: true, format: 'cjs', platform: 'browser',
+  stdin: { contents: `import './src/client/locales/all.js'; export { KnowledgePage } from './src/client/knowledge-page.js'; export { installLocale, setTeamTerm } from './src/client/i18n.js';`, resolveDir: process.cwd() },
+  bundle: true, format: 'cjs', platform: 'browser',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {}, markdownDraft = null } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {}, markdownDraft = null, localeEnabled = false, importMissing = [] } = {}) {
   const states = [], effects = [], memos = []
-  let i = 0
+  let i = 0, stateUpdates = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
-    useState(init) { const n = i++; if (!(n in states)) states[n] = typeof init === 'function' ? init() : init; return [states[n], next => { states[n] = typeof next === 'function' ? next(states[n]) : next }] },
+    useState(init) { const n = i++; if (!(n in states)) states[n] = typeof init === 'function' ? init() : init; return [states[n], next => { states[n] = typeof next === 'function' ? next(states[n]) : next; stateUpdates++ }] },
     useRef(init) { const n = i++; if (!(n in states)) states[n] = { current: init }; return states[n] },
     useCallback(fn, deps) { const n = i++; if (!same(memos[n]?.deps, deps)) memos[n] = { deps, fn }; return memos[n].fn },
     useEffect(fn, deps) { const n = i++; if (!same(effects[n]?.deps, deps)) { effects[n]?.cleanup?.(); effects[n] = { deps, cleanup: fn() } } },
   }
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', outputFiles[0].text)(mod, mod.exports, () => React)
+  const dictionaries = new Map(), listeners = new Set()
+  let active = 'en'
+  const locale = {
+    dicts: dictionaries,
+    getLocale: () => ({ active, locales: [{ id: 'en' }, { id: 'zh' }, { id: 'ru' }, { id: 'pt' }] }),
+    subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn) },
+    addLanguage: () => () => {},
+    register(ns, lang, dict) { if (!dictionaries.has(ns)) dictionaries.set(ns, new Map()); dictionaries.get(ns).set(lang.toLowerCase(), dict); return () => dictionaries.get(ns)?.delete(lang.toLowerCase()) },
+    bind: ns => (key, params) => { const dict = dictionaries.get(ns)?.get(active.toLowerCase()); const value = dict?.[key] ?? key; return params ? value.replace(/\{(\w+)\}/g, (all, name) => name in params ? String(params[name]) : all) : value },
+    setActive(value) { active = value; for (const fn of [...listeners]) fn() },
+  }
+  const offLocale = localeEnabled ? mod.exports.installLocale(locale) : () => {}
   const calls = []
   const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s', ...markdownDraft }
   let published = false, pendingTotal = draftCount, currentIndex = indexState
@@ -27,7 +40,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
     folderPick: async () => '/knowledge',
     knowledge: async (action, body = {}) => {
       calls.push([action, body])
-      if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: [], skippedLinks: 0 } }
+      if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: importMissing, skippedLinks: 0 } }
       if (action === 'index-status') return (body.root === 'lessons' ? lessonIndexState : currentIndex) ?? {}
       if (action === 'index-pause') return (currentIndex = { ...currentIndex, state: 'paused' })
       if (action === 'index-resume') return (currentIndex = { ...currentIndex, state: 'queued' })
@@ -59,7 +72,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
   const text = node => typeof node === 'string' || typeof node === 'number' ? String(node) : (node?.children ?? []).map(text).join('')
   const click = (tree, label) => { const node = find(tree, n => n.type === 'button' && text(n) === label)[0]; assert.ok(node, `button ${label}`); node.props.onClick(); return node }
   const flush = () => new Promise(resolve => setImmediate(resolve))
-  return { draw, find, click, flush, calls, text, effects }
+  return { draw, find, click, flush, calls, text, effects, locale, offLocale, setTeamTerm: mod.exports.setTeamTerm, updates: () => stateUpdates }
 }
 
 test('knowledge page browses, claims and syncs, and explicitly reviews edits before approval', async () => {
@@ -380,4 +393,72 @@ test('Markdown update shows existing file contents before approval', async () =>
   ui.click(tree, 'Review target file'); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /Current file contents/)
   assert.match(ui.text(tree), /Existing file contents/)
+})
+
+
+test('Knowledge page follows live DS Bot language changes without losing a draft or status', async () => {
+  const ui = setup(false, { localeEnabled: true, markdownDraft: { target_path: 'new/lesson.md', target_mode: 'create' }, indexState: { state: 'running', total: 3, embedded: 1, pending: 2 } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.click(tree, 'Review'); await ui.flush(); tree = ui.draw()
+  const before = ui.updates()
+  ui.locale.setActive('zh'); assert.ok(ui.updates() > before, 'locale change triggers a component update')
+  tree = ui.draw()
+  assert.match(ui.text(tree), /知识库/)
+  assert.match(ui.text(tree), /语义索引/)
+  assert.match(ui.text(tree), /审核目标文件/)
+  assert.equal(ui.find(tree, n => n.type === 'textarea')[0].props.value, 'Draft text')
+  for (const [lang, title] of [['zh-TW', '知識庫'], ['ja', '知識ライブラリ'], ['ko', '지식 라이브러리'], ['es', 'Biblioteca de conocimiento'], ['fr', 'Bibliothèque de connaissances'], ['de', 'Wissensbibliothek'], ['ru', 'Библиотека знаний'], ['pt', 'Biblioteca de conhecimento']]) {
+    ui.locale.setActive(lang); tree = ui.draw()
+    assert.ok(ui.text(tree).includes(title), `${lang} page follows selected language`)
+    assert.equal(ui.find(tree, n => n.type === 'textarea')[0].props.value, 'Draft text')
+  }
+  ui.locale.setActive('en'); tree = ui.draw()
+  assert.match(ui.text(tree), /Knowledge library/)
+  for (const effect of ui.effects) effect?.cleanup?.()
+  ui.offLocale()
+})
+
+test('an existing notice follows the active language', async () => {
+  const ui = setup(false, { localeEnabled: true, pagedFiles: true, fileCount: 1001 })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0].props.onChange({ target: { value: '/knowledge' } }); tree = ui.draw()
+  ui.click(tree, 'Import / reimport folder'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Imported 1 files/)
+  ui.locale.setActive('zh'); tree = ui.draw()
+  assert.match(ui.text(tree), /已导入 1 个文件/)
+  ui.locale.setActive('ru'); tree = ui.draw()
+  assert.match(ui.text(tree), /Импортировано файлов: 1/)
+  for (const effect of ui.effects) effect?.cleanup?.()
+  ui.offLocale()
+})
+
+
+test('known publication errors and their recovery guidance change language without hiding details', async () => {
+  const ui = setup(false, { localeEnabled: true, importError: 'The Markdown file was written, but publication did not finish: File changed since review. Review it again before publishing. Retry this proposal unchanged.' })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0].props.onChange({ target: { value: '/knowledge' } }); tree = ui.draw()
+  ui.click(tree, 'Import / reimport folder'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Retry this proposal unchanged/)
+  ui.locale.setActive('zh'); tree = ui.draw()
+  assert.match(ui.text(tree), /发布未完成/)
+  assert.match(ui.text(tree), /文件自审核后已更改/)
+  ui.locale.setActive('pt'); tree = ui.draw()
+  assert.match(ui.text(tree), /publicação não terminou/)
+  assert.match(ui.text(tree), /arquivo mudou desde a revisão/)
+  for (const effect of ui.effects) effect?.cleanup?.()
+  ui.offLocale()
+})
+
+test('user-provided paths remain unchanged when a team term and language are selected', async () => {
+  const ui = setup(false, { localeEnabled: true, importMissing: [{ path: 'Bot notes/My Bot.md' }] })
+  ui.setTeamTerm('assistant')
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  ui.find(tree, n => n.type === 'input' && n.props.placeholder === 'Absolute path on this computer')[0].props.onChange({ target: { value: '/Bot notes' } }); tree = ui.draw()
+  ui.click(tree, 'Import / reimport folder'); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Bot notes\/My Bot\.md/)
+  ui.locale.setActive('zh'); tree = ui.draw()
+  assert.match(ui.text(tree), /Bot notes\/My Bot\.md/)
+  ui.setTeamTerm('bot')
+  for (const effect of ui.effects) effect?.cleanup?.()
+  ui.offLocale()
 })
