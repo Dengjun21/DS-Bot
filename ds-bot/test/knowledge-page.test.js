@@ -57,6 +57,7 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
       if (action === 'approve-markdown') { published = true; return { path: body.path, rootId: body.root } }
       if (action === 'reject') { pendingTotal = Math.max(0, pendingTotal - 1); return {} }
       if (action === 'sync') return { cards: 1, chunks: 2 }
+      if (action === 'search') return []
       return {}
     },
   }
@@ -103,7 +104,10 @@ test('knowledge page disables owner controls in read-only mode', async () => {
   const ui = setup(true)
   let tree = ui.draw(); await ui.flush(); tree = ui.draw()
   assert.match(ui.text(tree), /unavailable while DS Bot is read-only/)
-  assert.ok(ui.find(tree, n => n.type === 'button').every(node => node.props.disabled))
+  const navigation = ui.find(tree, n => n.type === 'nav' && n.props['aria-label'] === 'Knowledge sections')[0]
+  const navigationButtons = new Set(ui.find(navigation, n => n.type === 'button'))
+  assert.ok(ui.find(tree, n => n.type === 'button' && !navigationButtons.has(n)).every(node => node.props.disabled))
+  assert.ok([...navigationButtons].every(node => !node.props.disabled), 'navigation remains available in read-only mode')
   assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.disabled, true)
 })
 
@@ -461,4 +465,47 @@ test('user-provided paths remain unchanged when a team term and language are sel
   ui.setTeamTerm('bot')
   for (const effect of ui.effects) effect?.cleanup?.()
   ui.offLocale()
+})
+
+
+test('empty review sections are informative and omit unnecessary pagination', async () => {
+  const ui = setup(false, { draftCount: 0, lessonCount: 0, fileCount: 0, pagedFiles: true })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /No proposals waiting for review/)
+  assert.match(ui.text(tree), /No reviewed lessons yet/)
+  assert.match(ui.text(tree), /No files in this category/)
+  assert.equal(ui.find(tree, n => n.type === 'nav' && n.props['aria-label'] === 'Pending proposals pages').length, 0)
+  assert.equal(ui.find(tree, n => n.type === 'nav' && n.props['aria-label'] === 'Reviewed lessons pages').length, 0)
+})
+
+test('section navigation moves focus and proposal reviews have distinct accessible actions', async () => {
+  const ui = setup()
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const nav = ui.find(tree, n => n.type === 'nav' && n.props['aria-label'] === 'Knowledge sections')[0]
+  const proposalSection = ui.find(tree, n => n.type === 'section' && n.children.some(c => c?.type === 'h3' && ui.text(c).startsWith('Pending proposals')))[0]
+  let scrolled = false, focused = false
+  proposalSection.props.ref({ scrollIntoView() { scrolled = true }, focus() { focused = true } })
+  ui.find(nav, n => n.type === 'button' && ui.text(n) === 'Pending proposals (1)')[0].props.onClick()
+  assert.ok(scrolled && focused)
+  const reviewButton = ui.find(tree, n => n.type === 'button' && n.props['aria-label'] === 'Review Initial')[0]
+  assert.ok(reviewButton)
+  reviewButton.props.onClick(); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.props?.role === 'region' && n.props['aria-label'] === 'Review proposal').length, 1)
+  assert.ok(ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Approve and publish')[0].props.className.includes('kn-primary'))
+  assert.ok(ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Reject')[0].props.className.includes('kn-danger'))
+  assert.equal(ui.calls.some(([action]) => action === 'approve'), false)
+})
+
+test('search submits with Enter while ignoring composition and empty searches', async () => {
+  const ui = setup()
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  const input = () => ui.find(tree, n => n.props?.['aria-label'] === 'Search knowledge text')[0]
+  input().props.onKeyDown({ key: 'Enter', preventDefault() {} }); await ui.flush()
+  assert.equal(ui.calls.filter(([action]) => action === 'search').length, 0)
+  input().props.onChange({ target: { value: 'garden' } }); tree = ui.draw()
+  input().props.onKeyDown({ key: 'Enter', nativeEvent: { isComposing: true }, preventDefault() {} }); await ui.flush()
+  assert.equal(ui.calls.filter(([action]) => action === 'search').length, 0)
+  input().props.onKeyDown({ key: 'Enter', preventDefault() {} }); await ui.flush(); tree = ui.draw()
+  assert.ok(ui.calls.some(([action, body]) => action === 'search' && body.query === 'garden'))
+  assert.match(ui.text(tree), /0 results/)
 })

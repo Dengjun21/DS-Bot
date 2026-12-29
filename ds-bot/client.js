@@ -95,8 +95,8 @@ var init_knowledge_zh = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown 已发布：{path}。{index}{sync}",
       "Matching Bots sync automatically after indexing.": "索引完成后会自动同步匹配的 Bot。",
       "Missing: {paths}": "缺失：{paths}",
-      "Next": "此已完成索引没有自动同步记录。",
-      "No automatic sync recorded for this completed index.": "下一页",
+      "Next": "下一页",
+      "No automatic sync recorded for this completed index.": "此已完成索引没有自动同步记录。",
       "Page": "页码",
       "Page {current} of {pages}": "第 {current} 页，共 {pages} 页",
       "Pause indexing / sync": "暂停索引 / 同步",
@@ -180,7 +180,13 @@ var init_knowledge_zh = __esm({
       "Knowledge folder must be a directory": "知识文件夹必须是目录",
       "One or more files are not available in this folder": "一个或多个文件不在此文件夹中",
       "Select between 1 and 1000 files": "请选择 1 到 1000 个文件",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 文件已写入，但发布未完成：{error}。请保持提案不变并重试。"
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 文件已写入，但发布未完成：{error}。请保持提案不变并重试。",
+      "No proposals waiting for review.": "暂无待审核提案。",
+      "No reviewed lessons yet.": "暂无已审核经验。",
+      "No files in this category.": "此分类中没有文件。",
+      "Review proposal": "审核提案",
+      "Review {title}": "审核 {title}",
+      "Knowledge sections": "知识页面分区"
     };
   }
 });
@@ -3814,8 +3820,8 @@ var init_knowledge_ja = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown を公開しました: {path}。{index}{sync}",
       "Matching Bots sync automatically after indexing.": "インデックス完了後、該当する Bot が自動同期されます。",
       "Missing: {paths}": "欠落: {paths}",
-      "Next": "完了したインデックスの自動同期記録はありません。",
-      "No automatic sync recorded for this completed index.": "次へ",
+      "Next": "次へ",
+      "No automatic sync recorded for this completed index.": "完了したインデックスの自動同期記録はありません。",
       "Page": "ページ",
       "Page {current} of {pages}": "{current} / {pages} ページ",
       "Pause indexing / sync": "インデックス / 同期を一時停止",
@@ -3899,7 +3905,13 @@ var init_knowledge_ja = __esm({
       "Knowledge folder must be a directory": "知識フォルダーはディレクトリである必要があります",
       "One or more files are not available in this folder": "1 つ以上のファイルがこのフォルダーにありません",
       "Select between 1 and 1000 files": "1〜1000 個のファイルを選択してください",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown ファイルは書き込まれましたが、公開は完了していません: {error}。提案を変更せずに再試行してください。"
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown ファイルは書き込まれましたが、公開は完了していません: {error}。提案を変更せずに再試行してください。",
+      "No proposals waiting for review.": "レビュー待ちの提案はありません。",
+      "No reviewed lessons yet.": "レビュー済みの教訓はまだありません。",
+      "No files in this category.": "このカテゴリにファイルはありません。",
+      "Review proposal": "提案をレビュー",
+      "Review {title}": "{title} をレビュー",
+      "Knowledge sections": "知識セクション"
     };
   }
 });
@@ -7988,8 +8000,8 @@ var init_knowledge_ko = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown 게시됨: {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "인덱싱 후 해당 Bot이 자동 동기화됩니다.",
       "Missing: {paths}": "누락: {paths}",
-      "Next": "완료된 이 인덱스의 자동 동기화 기록이 없습니다.",
-      "No automatic sync recorded for this completed index.": "다음",
+      "Next": "다음",
+      "No automatic sync recorded for this completed index.": "완료된 이 인덱스의 자동 동기화 기록이 없습니다.",
       "Page": "페이지",
       "Page {current} of {pages}": "{current} / {pages} 페이지",
       "Pause indexing / sync": "인덱싱 / 동기화 일시 중지",
@@ -8073,7 +8085,13 @@ var init_knowledge_ko = __esm({
       "Knowledge folder must be a directory": "지식 폴더는 디렉터리여야 합니다",
       "One or more files are not available in this folder": "하나 이상의 파일을 이 폴더에서 사용할 수 없습니다",
       "Select between 1 and 1000 files": "파일을 1개에서 1000개까지 선택하세요",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 파일은 작성되었지만 게시가 완료되지 않았습니다: {error}. 제안을 변경하지 않고 다시 시도하세요."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Markdown 파일은 작성되었지만 게시가 완료되지 않았습니다: {error}. 제안을 변경하지 않고 다시 시도하세요.",
+      "No proposals waiting for review.": "검토 대기 중인 제안이 없습니다.",
+      "No reviewed lessons yet.": "아직 검토된 교훈이 없습니다.",
+      "No files in this category.": "이 범주에 파일이 없습니다.",
+      "Review proposal": "제안 검토",
+      "Review {title}": "{title} 검토",
+      "Knowledge sections": "지식 섹션"
     };
   }
 });
@@ -12207,8 +12225,8 @@ var init_knowledge_es = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown publicado: {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "Los Bots correspondientes se sincronizan automáticamente al terminar la indexación.",
       "Missing: {paths}": "Ausentes: {paths}",
-      "Next": "No hay sincronización automática registrada para este índice completado.",
-      "No automatic sync recorded for this completed index.": "Siguiente",
+      "Next": "Siguiente",
+      "No automatic sync recorded for this completed index.": "No hay sincronización automática registrada para este índice completado.",
       "Page": "Página",
       "Page {current} of {pages}": "Página {current} de {pages}",
       "Pause indexing / sync": "Pausar indexación / sincronización",
@@ -12292,7 +12310,13 @@ var init_knowledge_es = __esm({
       "Knowledge folder must be a directory": "La carpeta de conocimiento debe ser un directorio",
       "One or more files are not available in this folder": "Uno o más archivos no están disponibles en esta carpeta",
       "Select between 1 and 1000 files": "Selecciona entre 1 y 1000 archivos",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "El archivo Markdown se escribió, pero no terminó la publicación: {error}. Reintenta esta propuesta sin cambios."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "El archivo Markdown se escribió, pero no terminó la publicación: {error}. Reintenta esta propuesta sin cambios.",
+      "No proposals waiting for review.": "No hay propuestas pendientes de revisión.",
+      "No reviewed lessons yet.": "Aún no hay lecciones revisadas.",
+      "No files in this category.": "No hay archivos en esta categoría.",
+      "Review proposal": "Revisar propuesta",
+      "Review {title}": "Revisar {title}",
+      "Knowledge sections": "Secciones de conocimiento"
     };
   }
 });
@@ -16426,8 +16450,8 @@ var init_knowledge_fr = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown publié : {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "Les Bots concernés sont synchronisés automatiquement après l’indexation.",
       "Missing: {paths}": "Manquants : {paths}",
-      "Next": "Aucune synchronisation automatique enregistrée pour cet index terminé.",
-      "No automatic sync recorded for this completed index.": "Suivant",
+      "Next": "Suivant",
+      "No automatic sync recorded for this completed index.": "Aucune synchronisation automatique enregistrée pour cet index terminé.",
       "Page": "Page",
       "Page {current} of {pages}": "Page {current} sur {pages}",
       "Pause indexing / sync": "Suspendre l’indexation / la synchronisation",
@@ -16511,7 +16535,13 @@ var init_knowledge_fr = __esm({
       "Knowledge folder must be a directory": "Le dossier de connaissances doit être un répertoire",
       "One or more files are not available in this folder": "Un ou plusieurs fichiers ne sont pas disponibles dans ce dossier",
       "Select between 1 and 1000 files": "Sélectionnez entre 1 et 1000 fichiers",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Le fichier Markdown a été écrit, mais la publication n’est pas terminée : {error}. Réessayez cette proposition sans modification."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Le fichier Markdown a été écrit, mais la publication n’est pas terminée : {error}. Réessayez cette proposition sans modification.",
+      "No proposals waiting for review.": "Aucune proposition en attente de révision.",
+      "No reviewed lessons yet.": "Aucune leçon examinée pour le moment.",
+      "No files in this category.": "Aucun fichier dans cette catégorie.",
+      "Review proposal": "Examiner la proposition",
+      "Review {title}": "Examiner {title}",
+      "Knowledge sections": "Sections de connaissances"
     };
   }
 });
@@ -20600,8 +20630,8 @@ var init_knowledge_de = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown veröffentlicht: {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "Passende Bots werden nach der Indizierung automatisch synchronisiert.",
       "Missing: {paths}": "Fehlend: {paths}",
-      "Next": "Für diesen abgeschlossenen Index wurde keine automatische Synchronisierung erfasst.",
-      "No automatic sync recorded for this completed index.": "Weiter",
+      "Next": "Weiter",
+      "No automatic sync recorded for this completed index.": "Für diesen abgeschlossenen Index wurde keine automatische Synchronisierung erfasst.",
       "Page": "Seite",
       "Page {current} of {pages}": "Seite {current} von {pages}",
       "Pause indexing / sync": "Indizierung / Synchronisierung pausieren",
@@ -20685,7 +20715,13 @@ var init_knowledge_de = __esm({
       "Knowledge folder must be a directory": "Der Wissensordner muss ein Verzeichnis sein",
       "One or more files are not available in this folder": "Eine oder mehrere Dateien sind in diesem Ordner nicht verfügbar",
       "Select between 1 and 1000 files": "Zwischen 1 und 1000 Dateien auswählen",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Die Markdown-Datei wurde geschrieben, aber die Veröffentlichung nicht abgeschlossen: {error}. Diesen Vorschlag unverändert erneut versuchen."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Die Markdown-Datei wurde geschrieben, aber die Veröffentlichung nicht abgeschlossen: {error}. Diesen Vorschlag unverändert erneut versuchen.",
+      "No proposals waiting for review.": "Keine Vorschläge zur Prüfung vorhanden.",
+      "No reviewed lessons yet.": "Noch keine geprüften Lektionen vorhanden.",
+      "No files in this category.": "Keine Dateien in dieser Kategorie.",
+      "Review proposal": "Vorschlag prüfen",
+      "Review {title}": "{title} prüfen",
+      "Knowledge sections": "Wissensbereiche"
     };
   }
 });
@@ -24823,8 +24859,8 @@ var init_knowledge_ru = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown опубликован: {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "Подходящие Bot синхронизируются автоматически после индексирования.",
       "Missing: {paths}": "Отсутствуют: {paths}",
-      "Next": "Для завершённого индекса нет записи об автоматической синхронизации.",
-      "No automatic sync recorded for this completed index.": "Далее",
+      "Next": "Далее",
+      "No automatic sync recorded for this completed index.": "Для завершённого индекса нет записи об автоматической синхронизации.",
       "Page": "Страница",
       "Page {current} of {pages}": "Страница {current} из {pages}",
       "Pause indexing / sync": "Приостановить индексирование / синхронизацию",
@@ -24937,7 +24973,13 @@ var init_knowledge_ru = __esm({
       "Knowledge folder must be a directory": "Папка знаний должна быть каталогом",
       "One or more files are not available in this folder": "Один или несколько файлов недоступны в этой папке",
       "Select between 1 and 1000 files": "Выберите от 1 до 1000 файлов",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Файл Markdown записан, но публикация не завершена: {error}. Повторите это предложение без изменений."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "Файл Markdown записан, но публикация не завершена: {error}. Повторите это предложение без изменений.",
+      "No proposals waiting for review.": "Нет предложений, ожидающих проверки.",
+      "No reviewed lessons yet.": "Проверенных уроков пока нет.",
+      "No files in this category.": "В этой категории нет файлов.",
+      "Review proposal": "Проверить предложение",
+      "Review {title}": "Проверить {title}",
+      "Knowledge sections": "Разделы знаний"
     };
   }
 });
@@ -25002,8 +25044,8 @@ var init_knowledge_pt = __esm({
       "Markdown published: {path}.{index}{sync}": "Markdown publicado: {path}.{index}{sync}",
       "Matching Bots sync automatically after indexing.": "Os Bots correspondentes são sincronizados automaticamente após a indexação.",
       "Missing: {paths}": "Ausentes: {paths}",
-      "Next": "Nenhuma sincronização automática foi registrada para este índice concluído.",
-      "No automatic sync recorded for this completed index.": "Próximo",
+      "Next": "Próximo",
+      "No automatic sync recorded for this completed index.": "Nenhuma sincronização automática foi registrada para este índice concluído.",
       "Page": "Página",
       "Page {current} of {pages}": "Página {current} de {pages}",
       "Pause indexing / sync": "Pausar indexação / sincronização",
@@ -25116,7 +25158,13 @@ var init_knowledge_pt = __esm({
       "Knowledge folder must be a directory": "A pasta de conhecimento deve ser um diretório",
       "One or more files are not available in this folder": "Um ou mais arquivos não estão disponíveis nesta pasta",
       "Select between 1 and 1000 files": "Selecione entre 1 e 1000 arquivos",
-      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "O arquivo Markdown foi gravado, mas a publicação não terminou: {error}. Tente novamente esta proposta sem alterações."
+      "The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.": "O arquivo Markdown foi gravado, mas a publicação não terminou: {error}. Tente novamente esta proposta sem alterações.",
+      "No proposals waiting for review.": "Nenhuma proposta aguardando revisão.",
+      "No reviewed lessons yet.": "Ainda não há lições revisadas.",
+      "No files in this category.": "Não há arquivos nesta categoria.",
+      "Review proposal": "Revisar proposta",
+      "Review {title}": "Revisar {title}",
+      "Knowledge sections": "Seções de conhecimento"
     };
   }
 });
@@ -59079,6 +59127,58 @@ var SIDEBAR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-chev,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}}
 `;
 
+// src/client/knowledge-styles.js
+var KNOWLEDGE_STYLES = `
+.kn-page{display:grid;gap:16px;min-width:0;color:var(--bt-ink)}
+.kn-page>h2{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.02em}
+.kn-page>p{margin:0;max-width:72ch;line-height:1.5}
+.kn-jump{display:flex;gap:7px;flex-wrap:wrap}
+.kn-jump button{min-height:32px;padding:6px 11px;border:1px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink-2);font:500 12px var(--bt-font);cursor:pointer}
+.kn-jump button:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.kn-page section{display:grid;align-content:start;gap:12px;min-width:0;padding:20px;border:1px solid var(--bt-line-2);border-radius:14px;background:var(--bt-card);box-shadow:var(--bt-card-shadow)}
+.kn-page h3,.kn-page h4,.kn-page p{margin:0}
+.kn-page h3{font-size:16px;line-height:1.3;letter-spacing:-.01em}
+.kn-page h4{font-size:14px;line-height:1.4}
+.kn-page p{line-height:1.5}
+.kn-page label:not(.kn-file-label){display:grid;gap:6px;justify-items:start;font-size:13px;font-weight:600;color:var(--bt-ink-2)}
+.kn-page select,.kn-page input:not([type=checkbox]),.kn-page textarea{box-sizing:border-box;max-width:100%;min-height:38px;padding:8px 11px;color:var(--bt-ink);background:var(--bt-main);border:1px solid var(--bt-line-2);border-radius:8px;font:inherit;font-weight:400}
+.kn-page select{min-width:min(100%,240px)}
+.kn-page input:not([type=checkbox]){width:min(100%,440px)}
+.kn-page textarea{width:100%;min-height:190px;resize:vertical;line-height:1.5}
+.kn-page input:focus-visible,.kn-page select:focus-visible,.kn-page textarea:focus-visible,.kn-page button:focus-visible,.kn-page [tabindex]:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
+.kn-page section>button{justify-self:start}
+.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.kn-list{display:grid;gap:8px;min-width:0}
+.kn-inline{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.kn-inline label{flex:1 1 230px;min-width:0}
+.kn-inline label select{width:100%}
+.kn-inline button{flex:none}
+.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-main);padding:4px 10px}
+.kn-item{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;padding:10px 2px;overflow-wrap:anywhere;border-bottom:1px solid var(--bt-line)}
+.kn-item:last-child{border-bottom:0}
+.kn-item>span,.kn-item>div,.kn-file-label{min-width:0}
+.kn-file-label{display:flex;align-items:flex-start;gap:8px;font-size:13px}
+.kn-item button{flex:none}
+.kn-proposal-meta{display:grid;gap:4px;min-width:0}
+.kn-proposal-meta strong{font-size:14px;overflow-wrap:anywhere}
+.kn-proposal-meta span{font-size:12px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}
+.kn-muted{color:var(--bt-ink-2);font-size:13px;line-height:1.5}
+.kn-index-status{display:grid;gap:8px;padding:11px 13px;border:1px solid var(--bt-line);border-radius:9px;background:var(--bt-main);font-size:13px;line-height:1.5}
+.kn-empty{padding:15px;border:1px dashed var(--bt-line-2);border-radius:10px;color:var(--bt-ink-2);font-size:13px;background:var(--bt-main)}
+.kn-review{display:grid;gap:14px;min-width:0;padding:16px;border:1px solid color-mix(in srgb,var(--bt-accent) 32%,var(--bt-line-2));border-radius:12px;background:color-mix(in srgb,var(--bt-accent) 4%,var(--bt-card))}
+.kn-review .kn-preview{padding:12px;border:1px solid var(--bt-line-2);border-radius:9px;background:var(--bt-card)}
+.kn-review .kn-text{margin:10px 0 0;padding:10px;border-radius:8px;background:var(--bt-main);font:12px/1.5 var(--bt-mono)}
+.kn-page .kn-primary:not(:disabled){color:var(--bt-card);background:var(--bt-ink);border-color:transparent}
+.kn-page .kn-danger:not(:disabled){color:var(--bt-danger)}
+.kn-pager{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--bt-ink-2);font-size:12px}
+.kn-page .kn-page-number{width:5em!important;min-height:30px}
+.kn-pager [aria-current=page]{background:var(--bt-accent-soft);color:var(--bt-ink);opacity:1}
+.kn-feedback{padding:12px 14px;border-radius:9px;background:var(--bt-accent-soft);font-size:13px}
+.kn-page .kn-error{padding:12px 14px;border-radius:9px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:13px}
+@media(max-width:600px){.kn-page{gap:12px}.kn-page section{padding:15px}.kn-review{padding:12px}.kn-inline{align-items:stretch}.kn-inline label{flex-basis:100%}.kn-inline button{align-self:flex-start}.kn-item{align-items:flex-start}.kn-pager{justify-content:flex-start}}
+`;
+
 // src/client/knowledge-page.js
 var import_react47 = require("react");
 var lastPageOffset = (total, size) => total > 0 ? Math.floor((total - 1) / size) * size : 0;
@@ -59092,6 +59192,7 @@ var knowledgeError = (message) => {
   return interrupted ? kt("The Markdown file was written, but publication did not finish: {error}. Retry this proposal unchanged.", { error: hostText(interrupted[1]) }) : hostText(text);
 };
 function KnowledgePage({ roster, actions }) {
+  const sectionRefs = (0, import_react47.useRef)({});
   const [roots, setRoots] = (0, import_react47.useState)([]);
   const [folderPath, setFolderPath] = (0, import_react47.useState)("");
   const [root, setRoot] = (0, import_react47.useState)("");
@@ -59116,6 +59217,10 @@ function KnowledgePage({ roster, actions }) {
   const [lessons, setLessons] = (0, import_react47.useState)({ items: [], total: 0 });
   const [lessonIndexStatus, setLessonIndexStatus] = (0, import_react47.useState)(null);
   const [draft, setDraft] = (0, import_react47.useState)(null);
+  const reviewRef = (0, import_react47.useRef)(null);
+  (0, import_react47.useEffect)(() => {
+    if (draft) reviewRef.current?.focus?.();
+  }, [draft?.id]);
   const [tags, setTags] = (0, import_react47.useState)("");
   const [publishMode, setPublishMode] = (0, import_react47.useState)("note");
   const [markdownPath, setMarkdownPath] = (0, import_react47.useState)("");
@@ -59284,7 +59389,7 @@ function KnowledgePage({ roster, actions }) {
       setBusy(false);
     }
   };
-  const button = (label, fn, disabled = false, params) => (0, import_react47.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, kt(label, params));
+  const button = (label, fn, disabled = false, params, options = {}) => (0, import_react47.createElement)("button", { type: "button", className: `bt-soft bt-soft-sm${options.tone ? ` kn-${options.tone}` : ""}`, "aria-label": options.ariaLabel ? kt(options.ariaLabel, params) : void 0, disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, kt(label, params));
   const indexing = (id, value, setValue) => {
     if (!value) return null;
     const isLesson = id === "lessons";
@@ -59305,6 +59410,15 @@ function KnowledgePage({ roster, actions }) {
     );
   };
   const openCard = async (id) => setCard(await call2("card", { id }));
+  const search = async () => setResults(await call2("search", { query }));
+  const sectionRef = (name) => (node) => {
+    sectionRefs.current[name] = node;
+  };
+  const jumpToSection = (name) => {
+    const node = sectionRefs.current[name];
+    node?.scrollIntoView?.({ block: "start" });
+    node?.focus?.({ preventScroll: true });
+  };
   const importFolder = async (path2) => {
     notify("Importing folder…");
     const result = await call2("import", { path: path2 });
@@ -59331,6 +59445,7 @@ function KnowledgePage({ roster, actions }) {
     setPageErrors((current2) => ({ ...current2, [key]: "" }));
   };
   const page = (key, label, offset, total, size, set) => {
+    if (key !== "files" && total <= size) return null;
     const pages = Math.max(1, Math.ceil(total / size));
     const current2 = Math.min(pages, Math.floor(offset / size) + 1);
     const numbers = [.../* @__PURE__ */ new Set([1, current2 - 1, current2, current2 + 1, pages])].filter((number) => number >= 1 && number <= pages).sort((a, b2) => a - b2);
@@ -59386,15 +59501,20 @@ function KnowledgePage({ roster, actions }) {
   return (0, import_react47.createElement)(
     "div",
     { className: "kn-page", "aria-busy": busy || void 0 },
-    (0, import_react47.createElement)("style", null, ".kn-page{display:grid;gap:20px}.kn-page section{display:grid;gap:9px;padding-bottom:18px;border-bottom:1px solid var(--bt-line,#ddd)}.kn-page h3,.kn-page p{margin:0}.kn-page select,.kn-page input,.kn-page textarea{max-width:100%;padding:8px;color:inherit;background:var(--bt-bg,#fff);border:1px solid var(--bt-line,#aaa);border-radius:6px}.kn-page textarea{width:100%;min-height:130px;box-sizing:border-box}.kn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kn-list{display:grid;gap:5px}.kn-file-window{height:clamp(12rem,35vh,22rem);min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;grid-auto-rows:max-content;border:1px solid var(--bt-line,#ddd);border-radius:6px;padding:8px}.kn-item{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}.kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}.kn-muted{opacity:.75;font-size:.9em}.kn-pager{display:grid;gap:6px}.kn-page .kn-page-number{width:5em;box-sizing:border-box}"),
+    (0, import_react47.createElement)("style", null, KNOWLEDGE_STYLES),
     (0, import_react47.createElement)("h2", null, kt("Knowledge library")),
     (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Your imported knowledge and reviewed lessons are separate from each Bot’s personal memory. Claim changes and finished indexing automatically update affected Bots.")),
+    (0, import_react47.createElement)(
+      "nav",
+      { className: "kn-jump", "aria-label": kt("Knowledge sections") },
+      ...[["import", "Import and browse"], ["bots", "Bot knowledge"], ["search", "Search knowledge"], ["lessons", "Reviewed lessons"], ["proposals", "Pending proposals ({count})"]].map(([id, label]) => (0, import_react47.createElement)("button", { key: id, type: "button", onClick: () => jumpToSection(id) }, kt(label, id === "proposals" ? { count: drafts2.total } : void 0)))
+    ),
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, kt("Knowledge management is unavailable while DS Bot is read-only.")) : null,
-    error ? (0, import_react47.createElement)("p", { className: "bt-error", role: "alert" }, knowledgeError(error)) : null,
-    notice ? (0, import_react47.createElement)("p", { role: "status" }, kt(notice.key, Object.fromEntries(Object.entries(notice.params ?? {}).map(([key, value]) => [key, typeof value === "function" ? value() : value])))) : null,
+    error ? (0, import_react47.createElement)("p", { className: "kn-error", role: "alert" }, knowledgeError(error)) : null,
+    notice ? (0, import_react47.createElement)("p", { role: "status", className: "kn-feedback" }, kt(notice.key, Object.fromEntries(Object.entries(notice.params ?? {}).map(([key, value]) => [key, typeof value === "function" ? value() : value])))) : null,
     (0, import_react47.createElement)(
       "section",
-      null,
+      { ref: sectionRef("import"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Import and browse")),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.")),
       (0, import_react47.createElement)("label", null, kt("Folder path") + " ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: (e) => setFolderPath(e.target.value), placeholder: kt("Absolute path on this computer") })),
@@ -59436,20 +59556,24 @@ function KnowledgePage({ roster, actions }) {
         }, !bot || !root || selectedFiles.length === 0)
       ),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Scroll the file list; page controls stay below it.")),
-      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": kt("Files on this page"), tabIndex: 0 }, ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", null, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button("View {title}", async () => openCard(item.id), false, { title: item.title })))),
+      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": kt("Files on this page"), tabIndex: 0 }, ...files.items.length ? [] : [(0, import_react47.createElement)("p", { className: "kn-empty", key: "empty" }, kt("No files in this category."))], ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", { className: "kn-file-label" }, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button("View {title}", async () => openCard(item.id), false, { title: item.title })))),
       page("files", "Files", fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
       "section",
-      null,
+      { ref: sectionRef("bots"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Bot knowledge")),
-      (0, import_react47.createElement)("label", null, kt("Bot") + " ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, kt("Select Bot")), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
-      button("Sync selected Bot", async () => {
-        const result = await call2("sync", { botId: bot });
-        await refreshClaims();
-        notify("Sync complete: {cards} cards, {chunks} chunks{limit}.", { cards: result.cards, chunks: result.chunks, limit: () => result.truncated ? kt(" (claim limit reached)") : "" });
-      }, !bot),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Claims and completed indexing automatically update a Bot’s local copy. Removed content may remain available until its update succeeds.")),
+      (0, import_react47.createElement)(
+        "div",
+        { className: "kn-inline" },
+        (0, import_react47.createElement)("label", null, kt("Bot") + " ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, kt("Select Bot")), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
+        button("Sync selected Bot", async () => {
+          const result = await call2("sync", { botId: bot });
+          await refreshClaims();
+          notify("Sync complete: {cards} cards, {chunks} chunks{limit}.", { cards: result.cards, chunks: result.chunks, limit: () => result.truncated ? kt(" (claim limit reached)") : "" });
+        }, !bot)
+      ),
       claims.autoSync?.state && claims.autoSync.state !== "idle" ? (0, import_react47.createElement)("p", { role: claims.autoSync.state.startsWith("error:") ? "alert" : "status", className: claims.autoSync.state.startsWith("error:") ? "bt-error" : "kn-muted" }, claims.autoSync.state.startsWith("error:") ? kt("Automatic Bot update failed: {error}. Removed content may still be available. Use Sync selected Bot to retry.", { error: knowledgeError(claims.autoSync.state.slice(6)) }) : claims.autoSync.state === "complete" ? kt("Bot copy updated{limit}.", { limit: claims.autoSync.lastSync?.truncated ? kt(" (claim limit reached)") : "" }) : kt("Updating Bot copy…")) : null,
       (0, import_react47.createElement)("div", { className: "kn-list" }, ...claims.claims.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, kt("{label} · {cards} cards · {status}", { label: item.label, cards: item.cards, status: item.synced ? kt("synced {date}", { date: new Date(item.synced).toLocaleString(dateLocale()) }) : kt("not yet synced") })), button("Remove claim", async () => {
         await call2("unclaim", { botId: bot, id: item.id });
@@ -59459,18 +59583,24 @@ function KnowledgePage({ roster, actions }) {
     ),
     (0, import_react47.createElement)(
       "section",
-      null,
+      { ref: sectionRef("search"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Search knowledge")),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Keyword search of document and lesson text (up to 50 results).")),
-      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)("input", { value: query, maxLength: 1e3, placeholder: kt("Search text"), "aria-label": kt("Search knowledge text"), onChange: (e) => setQuery(e.target.value) }), button("Search", async () => setResults(await call2("search", { query })), !query.trim())),
+      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)("input", { value: query, maxLength: 1e3, placeholder: kt("Search text"), "aria-label": kt("Search knowledge text"), onChange: (e) => setQuery(e.target.value), onKeyDown: (e) => {
+        if (e.key === "Enter" && !e.nativeEvent?.isComposing && !busy && !readOnly && query.trim()) {
+          e.preventDefault();
+          void run2(search);
+        }
+      } }), button("Search", search, !query.trim())),
       results ? (0, import_react47.createElement)("div", { className: "kn-list" }, (0, import_react47.createElement)("p", null, kt("{count} results{limit}", { count: results.length, limit: results.length === 50 ? kt(" (limit reached)") : "" })), ...results.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("span", null, item.title), button("View {title}", async () => openCard(item.id), false, { title: item.title })))) : null
     ),
     (0, import_react47.createElement)(
       "section",
-      null,
+      { ref: sectionRef("lessons"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Reviewed lessons")),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("SQLite-only lessons appear here. Approved Markdown files appear in the imported folder browser.")),
       indexing("lessons", lessonIndexStatus, setLessonIndexStatus),
+      lessons.total === 0 ? (0, import_react47.createElement)("p", { className: "kn-empty" }, kt("No reviewed lessons yet.")) : null,
       ...lessons.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, item.title), button("View {title}", async () => openCard(item.id), false, { title: item.title }))),
       page("lessons", "Reviewed lessons", lessonOffset, lessons.total, 100, setLessonOffset)
     ),
@@ -59481,19 +59611,21 @@ function KnowledgePage({ roster, actions }) {
     }, !bot)) : null,
     (0, import_react47.createElement)(
       "section",
-      null,
+      { ref: sectionRef("proposals"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Pending proposals ({count})", { count: drafts2.total })),
-      ...drafts2.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("span", null, `${item.title} · ${item.bot_id} · ${item.source}`), button("Review", async () => {
+      drafts2.total === 0 ? (0, import_react47.createElement)("p", { className: "kn-empty" }, kt("No proposals waiting for review.")) : null,
+      ...drafts2.items.map((item) => (0, import_react47.createElement)("div", { key: item.id, className: "kn-item" }, (0, import_react47.createElement)("div", { className: "kn-proposal-meta" }, (0, import_react47.createElement)("strong", null, item.title), (0, import_react47.createElement)("span", null, `${item.bot_id} · ${item.source}`)), button("Review", async () => {
         setDraft({ ...item });
         setTags("");
         setPublishMode(item.target_mode || "note");
         setMarkdownPath(item.target_path || "");
         setMarkdownPreview(null);
-      }))),
+      }, false, { title: item.title }, { ariaLabel: "Review {title}" }))),
       page("drafts", "Pending proposals", draftOffset, drafts2.total, 25, setDraftOffset),
       draft ? (0, import_react47.createElement)(
         "div",
-        { className: "kn-list" },
+        { className: "kn-review", role: "region", "aria-label": kt("Review proposal"), tabIndex: -1, ref: reviewRef },
+        (0, import_react47.createElement)("h4", null, kt("Review proposal")),
         (0, import_react47.createElement)("label", null, kt("Title") + " ", (0, import_react47.createElement)("input", { value: draft.title, maxLength: 200, onChange: (e) => setDraft({ ...draft, title: e.target.value }) })),
         (0, import_react47.createElement)("label", null, kt("Proposed content (complete file for Markdown)") + " ", (0, import_react47.createElement)("textarea", { value: draft.text, maxLength: 2e4, onChange: (e) => setDraft({ ...draft, text: e.target.value }) })),
         (0, import_react47.createElement)("label", null, kt("Publication") + " ", (0, import_react47.createElement)(
@@ -59523,7 +59655,7 @@ function KnowledgePage({ roster, actions }) {
           button("Review target file", async () => setMarkdownPreview(await call2("preview-markdown", { id: draft.id, root, path: markdownPath, mode: publishMode })), !root || !markdownPath),
           markdownPreview ? (0, import_react47.createElement)(
             "div",
-            { className: "kn-list" },
+            { className: "kn-list kn-preview" },
             (0, import_react47.createElement)("p", { role: "status" }, kt("{action}: {path}", { action: kt(publishMode === "create" ? "Create" : "Replace"), path: markdownPreview.path })),
             markdownPreview.recovery ? (0, import_react47.createElement)("p", null, kt("This file was already written during an interrupted publication. Retry unchanged to finish indexing.")) : publishMode === "update" ? (0, import_react47.createElement)("div", null, (0, import_react47.createElement)("strong", null, kt("Current file contents")), (0, import_react47.createElement)("pre", { className: "kn-text", tabIndex: 0, "aria-label": kt("Current Markdown file contents") }, markdownPreview.text)) : (0, import_react47.createElement)("p", null, kt("The file does not currently exist."))
           ) : null
@@ -59537,7 +59669,7 @@ function KnowledgePage({ roster, actions }) {
             setDraft(null);
             await Promise.all([refreshDrafts(), refreshLessons()]);
             result.indexError ? notify("Lesson published, but indexing could not start: {error}. Retry in Reviewed lessons.", { error: () => knowledgeError(result.indexError) }) : notify("Lesson published. Claim it to share with a Bot; check Reviewed lessons for indexing status.");
-          }, !draft.title.trim() || !draft.text.trim()) : button("Approve and write Markdown", async () => {
+          }, !draft.title.trim() || !draft.text.trim(), void 0, { tone: "primary" }) : button("Approve and write Markdown", async () => {
             const result = await call2("approve-markdown", { id: draft.id, root: markdownPreview.root, path: markdownPreview.path, mode: markdownPreview.mode, text: draft.text, digest: markdownPreview.digest });
             setDraft(null);
             setMarkdownPreview(null);
@@ -59546,14 +59678,14 @@ function KnowledgePage({ roster, actions }) {
             setFolders(await call2("folders", { root }));
             if (category && root) setFiles(await call2("files", { root, category, offset: fileOffset }));
             notify("Markdown published: {path}.{index}{sync}", { path: result.path, index: () => result.indexError ? " " + kt("Indexing could not start: {error}. Retry above.", { error: knowledgeError(result.indexError) }) : "", sync: () => result.syncError ? " " + kt("Automatic Bot update failed: {error}. Use Sync selected Bot to retry.", { error: knowledgeError(result.syncError) }) : "" });
-          }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim()),
+          }, !root || !markdownPreview || markdownPreview.root !== root || markdownPreview.path !== markdownPath || markdownPreview.mode !== publishMode || !draft.text.trim(), void 0, { tone: "primary" }),
           button("Reject", async () => {
             await call2("reject", { id: draft.id });
             setDraft(null);
             setMarkdownPreview(null);
             await refreshDrafts();
             notify("Proposal rejected.");
-          }),
+          }, false, void 0, { tone: "danger" }),
           button("Cancel", async () => {
             setDraft(null);
             setMarkdownPreview(null);
