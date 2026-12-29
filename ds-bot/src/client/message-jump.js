@@ -80,6 +80,16 @@ export function jumpToMountedMessage(root, target, currentSession, isCurrent) {
   setTimeout(find, 0)
 }
 
+// Room history cursors include prior-part markers such as `{ part: 1 }` without a
+// `beforeSeq`. They still name a page to load, so give each cursor a stable jump key.
+export function groupHistoryCursorKey(cursor) {
+  if (cursor == null) return null
+  if (typeof cursor === 'object' && Number.isInteger(cursor.part)) {
+    return `room:${cursor.part}:${Number.isInteger(cursor.beforeSeq) ? cursor.beforeSeq : 'start'}`
+  }
+  return `room:${String(cursor)}`
+}
+
 export function messageJumpStep({ row, waiting, failed, cursor }, triedCursors) {
   if (row) return 'found'
   if (waiting) return 'wait'

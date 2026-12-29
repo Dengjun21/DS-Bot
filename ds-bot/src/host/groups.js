@@ -296,7 +296,17 @@ export function extractGroupSessionLines(events, botNameOf = () => undefined) {
         const presented = presentedFiles(source.presented)
         const botId = source.senderSessionId
         const who = source.senderName ?? botNameOf(botId) ?? 'Bot'
-        lines.push({ who, ...(botId ? { botId } : {}), text, ...(files.length > 0 ? { files } : {}), ...(presented.length > 0 ? { presented } : {}), ...(source.duration === undefined ? {} : { duration: source.duration }), ...time })
+        lines.push({
+          who,
+          ...(botId ? { botId } : {}),
+          ...(typeof source.exchangeId === 'string' && source.exchangeId !== '' ? { exchangeId: source.exchangeId } : {}),
+          ...(Number.isSafeInteger(event.seq) ? { eventSeq: event.seq } : {}),
+          text,
+          ...(files.length > 0 ? { files } : {}),
+          ...(presented.length > 0 ? { presented } : {}),
+          ...(source.duration === undefined ? {} : { duration: source.duration }),
+          ...time,
+        })
       }
       continue
     }
@@ -542,7 +552,10 @@ export function install(rt) {
       let lostError
       for (let i = partIds.length - 1; i >= 0; i -= 1) {
         try {
-          partLines.unshift(extractGroupSessionLines(await sessionEvents(partIds[i], signal), botNameOf))
+          const events = await sessionEvents(partIds[i], signal)
+          partLines.unshift(extractGroupSessionLines(events, botNameOf).map(line => (
+            Number.isInteger(line.eventSeq) ? { ...line, eventSession: partIds[i] } : line
+          )))
         } catch (error) {
           if (lostSession(error)) {
             lostError ??= error
@@ -676,7 +689,11 @@ export function install(rt) {
     const time = record.time
     if (record.kind === undefined) {
       const mentions = record.mentionRefs === undefined ? {} : { mentionRefs: record.mentionRefs }
-      if (record.botId === undefined) return { kind: 'user', text: record.text, time, ...mentions, ...(record.via ? { via: record.via } : {}) }
+      if (record.botId === undefined) return {
+        kind: 'user', text: record.text, time, ...mentions,
+        ...(Number.isInteger(record.seq) ? { roomSeq: record.seq } : {}),
+        ...(record.via ? { via: record.via } : {}),
+      }
       return {
         ...who, text: record.text, time,
         ...mentions,

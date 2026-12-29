@@ -4,7 +4,7 @@ import { ChatRows, Shimmer } from '../../../ds-bot/src/client/cells.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { ArrowDownIcon } from '../../../ds-bot/src/client/icons.js'
 import { useRosterPick } from '../../../ds-bot/src/client/memo.js'
-import { findMessageRow, highlightMessage, messageJumpStep } from '../../../ds-bot/src/client/message-jump.js'
+import { findMessageRow, groupHistoryCursorKey, highlightMessage, messageJumpStep } from '../../../ds-bot/src/client/message-jump.js'
 import { reducedMotion } from '../../../ds-bot/src/client/motion.js'
 import { pageBefore, writingBlocks } from '../../../ds-bot/src/client/session-log.js'
 import { mentionableBots } from '../../../ds-bot/src/client/user-message.js'
@@ -813,7 +813,7 @@ export const Transcript = memo(function Transcript({
     setFollowing(false)
     const roomCursor = roomChat.view.cursor
     const cursor = isRoom
-      ? (roomCursor?.beforeSeq == null ? null : `${roomCursor.part}:${roomCursor.beforeSeq}`)
+      ? groupHistoryCursorKey(roomCursor)
       : pageBefore(dmChat.log)
     const failed = isRoom ? roomChat.view.failed : (dmChat.failed || dmChat.pageFailed || dmChat.terminalError)
     const tried = jumpProgress.current.tried

@@ -22,6 +22,7 @@ import { dshAppearanceCss } from './appearance-dsh.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
 import { MENTION_ORIGIN, currentPart } from './text.js'
 import { jumpToMountedMessage, messageJumpTarget } from './message-jump.js'
+import { dispatchMessageJump } from '../shared/message-jump-event.js'
 import { SHELL_CSS, CONVERSATION_CSS, botOwnCss, installStyles, installLastStyles, installCompiledStyles, RETURN_TOKENS } from './styles.js'
 import { DSH_CONVERSATION_CSS, DSH_SHELL_CSS, dshThemeCss } from './styles-dsh.js'
 import { installDshAdapter } from './adapter-dsh.js'
@@ -645,13 +646,16 @@ export function apply(ctx) {
       if (isAgentSessionId(id)) return actions.openAgentSession(id)
       nav.bumpNavSeq()
       const target = partFor(id)
+      const jump = messageJumpTarget(id, message)
       const fromInbox = ui.getSnapshot().inbox === true
       ui.set(state => (state.newChat || state.exchange || state.menu || state.palette || state.groupSearch || state.inbox || state.inboxTarget
         ? { ...state, newChat: null, exchange: null, memberWatch: null, menu: null, palette: null, groupSearch: null, inbox: false, inboxTarget: fromInbox ? target : null }
         : state))
       setPlain(false)
+      // The desktop team can carry this intent into its Transcript and page older history.
+      // Other hosts do not have that listener, so retain the local mounted-row fallback.
+      if (jump && target === id && dispatchMessageJump(id, message)) return
       show(target)
-      const jump = messageJumpTarget(id, message)
       const seq = nav.actions.navSeq()
       if (jump && target === id) jumpToMountedMessage(document, jump, mainView, () => seq === nav.actions.navSeq())
     },
