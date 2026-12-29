@@ -73,6 +73,22 @@ test('a Bot\'s messages in a row are one block', () => {
   assert.deepEqual(shape(ChatRows({ items, sessionId: 'b', roster, actions: {} })), ['EarlierUser', 'bot:one+two', 'EarlierUser', 'bot:three'])
 })
 
+test('group user rows render the stable anchors used by search hits', () => {
+  const items = [
+    { kind: 'user', sessionId: 'r1-part-1', messageId: 'group-user:user-7', text: 'direct Session message' },
+    { kind: 'user', sessionId: 'r1-part-1', roomSeq: 42, messageId: 'line:42', text: 'ledger reply' },
+  ]
+  const rows = [...ChatRows({ items, sessionId: 'r1-part-2', roster, actions: {} })]
+  const anchors = rows.map(row => row.type(row.props)).map(row => [
+    row.props['data-bt-message-session'],
+    row.props['data-bt-message-id'],
+  ])
+  assert.deepEqual(anchors, [
+    ['r1-part-1', 'group-user:user-7'],
+    ['r1-part-1', 'line:42'],
+  ])
+})
+
 test('a view row renders as a view card from its blueprint', () => {
   const items = [
     { kind: 'user', text: 'show me', time: MINUTE },

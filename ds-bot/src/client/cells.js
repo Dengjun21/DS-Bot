@@ -894,7 +894,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
     : ''
   const showBubble = Boolean(body || code !== undefined || (!hasRich && (row.images || fileNames)))
   const hasMeta = row.via !== undefined || (showTime && Number.isFinite(row.time))
-  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId, row.turn, 'prompt') },
+  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId, row.turn, 'prompt', row.messageId) },
     attachments,
     showBubble ? h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
       control ? h('div', { className: 'bt-fold-body' }, area) : area,
@@ -2003,7 +2003,12 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       if (reply.kind === 'user') {
         return h(EarlierUser, {
           key: `user-${index}`,
-          row: { ...reply, time },
+          row: {
+            ...reply,
+            time,
+            sessionId: reply.sessionId ?? sessionId,
+            ...(Number.isInteger(reply.roomSeq) ? { messageId: `line:${reply.roomSeq}` } : {}),
+          },
           sessionId,
           roster,
           actions,

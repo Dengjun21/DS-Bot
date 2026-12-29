@@ -4,7 +4,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { call } from './api.js'
 import { t, hostText } from './i18n.js'
-import { SearchIcon, CloseIcon, ChevronRightIcon } from './icons.js'
+import { SearchIcon, CloseIcon } from './icons.js'
 import { useEscape } from './overlay-hooks.js'
 import { clockLabel } from './text.js'
 
@@ -40,31 +40,6 @@ const authorOf = (line, roster) => (line?.botId === undefined
   ? t('You')
   : roster.byId[line.botId]?.name ?? line?.name ?? t('a Bot'))
 
-function Line({ line, roster, terms, className }) {
-  return h('div', { className },
-    h('div', { className: 'bt-gs-meta' },
-      h('span', { className: 'bt-gs-author' }, authorOf(line, roster)),
-      Number.isFinite(line.time) ? h('span', { className: 'bt-gs-when' }, clockLabel(line.time)) : null),
-    h('div', { className: 'bt-gs-line' }, marked(line.text, terms)))
-}
-
-// One hit opened: the whole message, who said it, and the lines around it.
-function Detail({ hit, roster, terms, back }) {
-  return h('div', { className: 'bt-gs-detail' },
-    h('button', { type: 'button', className: 'bt-gs-back', onClick: back },
-      h('span', { className: 'bt-gs-back-ico', 'aria-hidden': true }, h(ChevronRightIcon)), t('Back to results')),
-    h('div', { className: 'bt-gs-meta' },
-      h('span', { className: 'bt-gs-author' }, authorOf(hit, roster)),
-      Number.isFinite(hit.time) ? h('span', { className: 'bt-gs-when' }, clockLabel(hit.time)) : null),
-    h('div', { className: 'bt-gs-full' }, marked(hit.text, terms)),
-    hit.before !== undefined || hit.after !== undefined
-      ? h('div', { className: 'bt-gs-context', 'aria-label': t('Around this message') },
-        h('div', { className: 'bt-gs-context-label' }, t('Around this message')),
-        hit.before !== undefined ? h(Line, { line: hit.before, roster, terms, className: 'bt-gs-ctx' }) : null,
-        hit.after !== undefined ? h(Line, { line: hit.after, roster, terms, className: 'bt-gs-ctx' }) : null)
-      : null)
-}
-
 export function GroupSearch({ room, roster, token, actions }) {
   const [query, setQuery] = useState('')
   const [answer, setAnswer] = useState(null)
@@ -72,7 +47,6 @@ export function GroupSearch({ room, roster, token, actions }) {
   const [paging, setPaging] = useState(false)
   const [error, setError] = useState(null)
   const [moreError, setMoreError] = useState(null)
-  const [picked, setPicked] = useState(null)
   const [leaving, setLeaving] = useState(false)
   const input = useRef(null)
   const generation = useRef(0)
@@ -114,8 +88,20 @@ export function GroupSearch({ room, roster, token, actions }) {
     }, DEBOUNCE_MS)
     return () => { clearTimeout(timer); controller.abort(); moreCall.current?.abort() }
   }, [text, room.id])
-  useEffect(() => { setPicked(null) }, [text])
   const results = answer?.results ?? []
+  const jumpToHit = hit => {
+    const sessionIds = [...new Set([room.sessionId, room.id, ...(room.ownParts ?? [])]
+      .filter(id => typeof id === 'string' && id !== ''))]
+    actions.openSession(room.sessionId ?? room.id, {
+      group: true,
+      role: hit.botId === undefined ? 'prompt' : 'response',
+      messageId: typeof hit.messageId === 'string' && hit.messageId !== '' ? hit.messageId : `line:${hit.seq}`,
+      sessionIds,
+    })
+    // `openSession` normally clears this overlay as part of navigation. Close it explicitly
+    // too, so the jump is visible in hosts whose navigation action does not own this dialog.
+    actions.closeGroupSearch?.(token)
+  }
   const loadMore = () => {
     if (paging || answer?.query !== text || answer?.hasMore !== true) return undefined
     const oldest = results.at(-1)?.seq
@@ -141,33 +127,31 @@ export function GroupSearch({ room, roster, token, actions }) {
       setMoreError(failure)
     })
   }
-  const body = picked !== null
-    ? h(Detail, { hit: picked, roster, terms, back: () => setPicked(null) })
-    : text.length < MIN_QUERY
-      ? h('div', { className: 'bt-palette-empty' },
-        h('span', { className: 'bt-palette-empty-icon', 'aria-hidden': true }, h(SearchIcon)),
-        h('span', { className: 'bt-palette-empty-label' }, t('Search this group’s messages')),
-        h('span', { className: 'bt-palette-empty-hint' }, t('Type at least two characters')))
-      : error !== null
-        ? h('div', { className: 'bt-palette-empty' }, h('span', { className: 'bt-palette-empty-label' }, hostText(error?.message ?? error)))
-        : results.length === 0
-          ? h('div', { className: 'bt-palette-empty' },
-            busy || answer?.query !== text ? h('span', { className: 'bt-palette-empty-label' }, t('Searching…'))
-              : [h('span', { className: 'bt-palette-empty-icon', key: 'ico', 'aria-hidden': true }, h(SearchIcon)),
-                h('span', { className: 'bt-palette-empty-label', key: 'label' }, t('No messages found')),
-                h('span', { className: 'bt-palette-empty-hint', key: 'hint' }, t('Try a different word'))])
-          : results.map((hit, index) => h('button', {
-            key: `${hit.seq ?? index}`, type: 'button', className: 'bt-gs-row', onClick: () => setPicked(hit),
-          },
-          h('div', { className: 'bt-gs-meta' },
-            h('span', { className: 'bt-gs-author' }, authorOf(hit, roster)),
-            Number.isFinite(hit.time) ? h('span', { className: 'bt-gs-when' }, clockLabel(hit.time)) : null),
-          h('div', { className: 'bt-gs-snippet' }, marked(snippetOf(hit.text, terms), terms))))
+  const body = text.length < MIN_QUERY
+    ? h('div', { className: 'bt-palette-empty' },
+      h('span', { className: 'bt-palette-empty-icon', 'aria-hidden': true }, h(SearchIcon)),
+      h('span', { className: 'bt-palette-empty-label' }, t('Search this group’s messages')),
+      h('span', { className: 'bt-palette-empty-hint' }, t('Type at least two characters')))
+    : error !== null
+      ? h('div', { className: 'bt-palette-empty' }, h('span', { className: 'bt-palette-empty-label' }, hostText(error?.message ?? error)))
+      : results.length === 0
+        ? h('div', { className: 'bt-palette-empty' },
+          busy || answer?.query !== text ? h('span', { className: 'bt-palette-empty-label' }, t('Searching…'))
+            : [h('span', { className: 'bt-palette-empty-icon', key: 'ico', 'aria-hidden': true }, h(SearchIcon)),
+              h('span', { className: 'bt-palette-empty-label', key: 'label' }, t('No messages found')),
+              h('span', { className: 'bt-palette-empty-hint', key: 'hint' }, t('Try a different word'))])
+        : results.map((hit, index) => h('button', {
+          key: `${hit.seq ?? index}`, type: 'button', className: 'bt-gs-row', onClick: () => jumpToHit(hit),
+        },
+        h('div', { className: 'bt-gs-meta' },
+          h('span', { className: 'bt-gs-author' }, authorOf(hit, roster)),
+          Number.isFinite(hit.time) ? h('span', { className: 'bt-gs-when' }, clockLabel(hit.time)) : null),
+        h('div', { className: 'bt-gs-snippet' }, marked(snippetOf(hit.text, terms), terms))))
   const current = answer?.query === text
   const more = current && answer?.hasMore === true
     ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: paging, onClick: () => void loadMore() }, t('Load more'))
     : null
-  const footer = current && picked === null && error === null && text.length >= MIN_QUERY && results.length > 0
+  const footer = current && error === null && text.length >= MIN_QUERY && results.length > 0
     ? h('div', { className: 'bt-gs-foot' },
       h('span', null, results.length === 1 ? t('1 match') : t('{count} matches', { count: results.length })),
       more !== null || moreError !== null
@@ -187,7 +171,7 @@ export function GroupSearch({ room, roster, token, actions }) {
           onChange: event => setQuery(event.target.value),
         }),
         query !== ''
-          ? h('button', { type: 'button', className: 'bt-palette-clear', 'aria-label': t('Clear search'), onClick: () => { setQuery(''); setPicked(null); input.current?.focus() } }, h(CloseIcon))
+          ? h('button', { type: 'button', className: 'bt-palette-clear', 'aria-label': t('Clear search'), onClick: () => { setQuery(''); input.current?.focus() } }, h(CloseIcon))
           : h('button', { type: 'button', className: 'bt-palette-clear', 'aria-label': t('Close'), onClick: close }, h(CloseIcon))),
       h('div', { className: 'bt-gs-body', 'aria-live': 'polite' }, body),
       footer))
