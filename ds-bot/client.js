@@ -84108,7 +84108,7 @@ function hasOwnAction(item, bot, roster, hooks) {
     case "mail":
       return Boolean(bot && (roster.mailRequests?.[item.botId] ?? []).some((entry) => entry.id === item.ref));
     case "handoff":
-      return Boolean(bot && (item.surface === "computer" ? hooks.computerHolds[item.botId] : hooks.browserHolds[item.botId]));
+      return Boolean(bot && (item.surface === "computer" ? hooks.computerHolds[item.botId] : item.surface === "browser" ? hooks.browserHolds[item.botId] : false));
     case "paused":
       return hooks.paused.some((entry) => entry.id === item.ref);
     case "room-paused":
@@ -84207,13 +84207,16 @@ function ItemBody({ item, bot, summary, roster, actions, hooks }) {
       return request2 && bot ? (0, import_react98.createElement)(MailSendCard, { sessionId: request2.sessionId ?? currentPart(bot), bot, request: request2, roster, actions, inline: true }) : compact2("Open in chat", open);
     }
     case "handoff": {
-      if (!bot) return compact2("Open in chat", open);
+      if (!bot || item.surface === "watchdog") return compact2("Open in chat", open);
       if (item.surface === "computer") {
-        const hold2 = hooks.computerHolds[item.botId];
-        return hold2 ? (0, import_react98.createElement)(PendingComputerHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold: hold2, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+        const hold = hooks.computerHolds[item.botId];
+        return hold ? (0, import_react98.createElement)(PendingComputerHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
       }
-      const hold = hooks.browserHolds[item.botId];
-      return hold ? (0, import_react98.createElement)(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+      if (item.surface === "browser") {
+        const hold = hooks.browserHolds[item.botId];
+        return hold ? (0, import_react98.createElement)(PendingHandoff, { sessionId: item.sessionId ?? currentPart(bot), bot, hold, hooks: hooks.browser, actions: guardedActions, inline: true }) : compact2("Open in chat", open);
+      }
+      return compact2("Open in chat", open);
     }
     case "paused": {
       const work = hooks.paused.find((entry) => entry.id === item.ref);

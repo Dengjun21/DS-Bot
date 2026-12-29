@@ -3,8 +3,8 @@
 //
 // Central store: cards (a document, a note, a chat lesson) split into chunks and
 // indexed twice — trigram for the long form, bigram for short Chinese questions.
-// A Bot's copy: `knowledge/bots/<id>/index.sqlite`, holding only the chunks its
-// claims select. The copy is rebuilt from the claims on every sync, so it is
+// A Bot's copy: `knowledge/bots/<id>/index.sqlite`, holding only the documents
+// and chunks its claims select. The copy is rebuilt from the claims on every sync, so it is
 // always a function of the store and never a second source of truth.
 //
 // Written for one machine. Nothing here needs a network, and nothing here
@@ -103,6 +103,13 @@ CREATE TABLE IF NOT EXISTS docs(
   vector BLOB
 );
 CREATE INDEX IF NOT EXISTS docs_card ON docs(card_id);
+CREATE TABLE IF NOT EXISTS documents(
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT '',
+  text TEXT NOT NULL,
+  version TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS recalls(doc_id TEXT NOT NULL, time INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ${ftsBlock('docs', 'docs_fts', 'text', 'trigram')}
@@ -296,6 +303,12 @@ export function claimCap(scope = {}) {
   return asked > 0 ? Math.min(asked, CLAIM_LIMIT_MAX) : CLAIM_MAX
 }
 
+export function authorizedCardIds(db, botId) {
+  const ids = new Set()
+  for (const claim of listClaims(db, botId)) for (const id of claimCards(db, claim.scope)) ids.add(id)
+  return ids
+}
+
 export function claimCards(db, scope = {}, { max } = {}) {
   const cap = max ?? claimCap(scope)
   const wanted = Array.isArray(scope.cardIds) && scope.cardIds.length > 0 ? new Set(scope.cardIds.map(String)) : null
@@ -325,14 +338,16 @@ export function syncBot(kb, botId) {
   try {
     const claims = listClaims(kb.db, botId)
     const model = embedModel(kb.db)
-    const cardOf = kb.db.prepare('SELECT id, title, source FROM cards WHERE id = ? AND deleted = 0')
+    const cardOf = kb.db.prepare('SELECT id, title, source, text FROM cards WHERE id = ? AND deleted = 0')
     const chunksOfCard = kb.db.prepare('SELECT n, text, vector FROM chunks WHERE card_id = ? ORDER BY n')
     const insert = bot.prepare('INSERT OR REPLACE INTO docs(id, card_id, claim_id, title, text, source, tokens, vector) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    const insertDocument = bot.prepare('INSERT OR REPLACE INTO documents(id, title, source, text, version) VALUES (?, ?, ?, ?, ?)')
     let cards = 0, chunks = 0, capped = false
     bot.exec('BEGIN IMMEDIATE')
     botTransaction = true
-    bot.exec('DELETE FROM docs')
+    bot.exec('DELETE FROM docs; DELETE FROM documents')
     bot.prepare("INSERT INTO meta(key, value) VALUES('embed_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(model)
+    bot.prepare("INSERT INTO meta(key, value) VALUES('document_snapshot_version', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run()
     for (const claim of claims) {
       const ids = claimCards(kb.db, claim.scope)
       if (ids.length >= claimCap(claim.scope)) capped = true
@@ -342,6 +357,8 @@ export function syncBot(kb, botId) {
         if (!card) continue
         mine++
         cards++
+        const version = createHash('sha256').update(JSON.stringify([card.title, card.source, card.text])).digest('hex')
+        insertDocument.run(id, card.title, card.source, card.text, version)
         for (const chunk of chunksOfCard.all(id)) {
           insert.run(`${id}#${chunk.n}`, id, claim.id, card.title, chunk.text, card.source, cjkTokens(chunk.text), chunk.vector ?? null)
           chunks++
@@ -349,6 +366,7 @@ export function syncBot(kb, botId) {
       }
       kb.db.prepare('UPDATE claims SET synced = ?, cards = ? WHERE id = ?').run(now(), mine, claim.id)
     }
+    bot.prepare("INSERT INTO meta(key, value) VALUES('document_snapshot_truncated', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(capped ? '1' : '0')
     bot.exec('COMMIT')
     botTransaction = false
     // SQLite data_version does not change for writes on this same connection.
@@ -414,6 +432,9 @@ export async function botSearch(kb, botId, { q = '', budget = 1600, limit = 40, 
     bot.exec('ROLLBACK')
     throw error
   }
+  // A queued or failed sync must not leave a revoked claim searchable.
+  const authorized = authorizedCardIds(kb.db, botId)
+  rows = rows.filter(row => authorized.has(row.card_id))
   const packed = packBudget(rows, { budget: Math.max(Number(budget) || 1600, 200) })
   if (packed.picked.length > 0) {
     const mark = bot.prepare('INSERT INTO recalls(doc_id, time, hits) VALUES (?, ?, 1) ON CONFLICT DO NOTHING')

@@ -1465,8 +1465,9 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
     workerFactory: () => ({ name: DEFAULT_PROVIDER_NAME, dim: 768, async embed(texts) { return texts.map(() => new Float32Array(768).fill(0.1)) }, close() {} }),
   }))
   await rt.reconcilePlugins()
-  assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_search'))
-  assert.ok(rt.teamTools.some(tool => tool.name === 'knowledge_propose_lesson'))
+  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_propose_lesson']) {
+    assert.ok(rt.teamTools.some(tool => tool.name === name), `${name} is registered`)
+  }
   assert.ok(rt.teamTools.some(tool => tool.name === 'bot_remember'), 'existing personal memory remains available')
   const invoke = async (action, body = {}) => {
     const response = await call('plugins-knowledge', { action, ...body })
@@ -1490,6 +1491,10 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   await invoke('claim', { botId: 'bot-a', root: imported.rootId, category: 'frontend' })
   assert.equal((await invoke('claims', { botId: 'bot-a' })).claims[0].synced, 0)
   assert.equal((await invoke('sync', { botId: 'bot-a' })).cards, 1)
+  const executeKnowledge = async (name, args) => JSON.parse(await rt.teamTools.find(tool => tool.name === name).execute(args, { agent: { id: rt.chatOf('bot-a') } }))
+  assert.deepEqual((await executeKnowledge('knowledge_browse', {})).items, [imported.rootId])
+  assert.equal((await executeKnowledge('knowledge_outline', { id: files.items[0].id })).headings[0].title, 'Vue')
+  assert.match((await executeKnowledge('knowledge_read', { id: files.items[0].id })).text, /Components work together/)
   assert.equal((await call('plugins-knowledge', { action: 'claim', botId: '../bad', cardId: files.items[0].id })).ok, false)
   const remote = await rt.channelCall('plugins-knowledge', { action: 'roots' }, undefined, true)
   assert.equal(remote.ok, false)
@@ -1524,7 +1529,9 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   rt.readOnly = readOnly
   unregister()
   await rt.reconcilePlugins()
-  assert.equal(rt.teamTools.some(tool => tool.name === 'knowledge_search'), false)
+  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_propose_lesson']) {
+    assert.equal(rt.teamTools.some(tool => tool.name === name), false, `${name} is removed`)
+  }
   assert.equal((await call('plugins-knowledge', { action: 'roots' })).ok, false)
   assert.ok(rt.teamTools.some(tool => tool.name === 'bot_remember'))
 })

@@ -26,7 +26,8 @@ memory and other data separately if you want to preserve them.
 | **card** | one piece of knowledge: a document, a note, a lesson. Content-addressed: same content, same id, no duplicate |
 | **chunk** | a card split for retrieval (~1,200 chars, 200 overlap), one FTS row |
 | **claim** | what a Bot is allowed to know: `{cardIds?, kinds?, tags?, query?, limit?}` |
-| **doc** | a chunk inside a Bot's copy, carrying the claim it came from |
+| **doc** | a search chunk inside a Bot's copy, carrying the claim it came from |
+| **document snapshot** | the exact imported card text and version in the Bot's copy, for bounded sequential reading |
 | **draft** | a Bot's proposal. Only a person publishes it, and publishing makes a card |
 
 Claims do not copy anything by themselves. `POST /v1/bots/:bot/sync` rebuilds the copy
@@ -48,12 +49,16 @@ socket, so DS Bot's own server can answer these paths without a second listener.
 ## Experimental DS Bot plugin: Markdown and manual claims
 
 This first slice is **opt-in**, alongside DS Bot's existing About/instructions,
-personal memory, and group context. It provides a Bot with `knowledge_search`
-and `knowledge_propose_lesson`. It does not create teams automatically, change
+personal memory, and group context. It provides Bot tools for searching, browsing,
+reading, and proposing lessons. It does not create teams automatically, change
 personal memory, or automatically insert knowledge into every conversation.
-The Bot must call search to retrieve its own synced copy. The registered DSH
-plugin enables semantic queries by default, but search remains lexical until documents
-are indexed and the owner syncs vectors to the Bot. The CPU embedding path is described below.
+The plugin asks Bots to search their claimed knowledge at the start of substantive
+tasks and select useful facts, practices and task guidance. This is a prompt, not a
+guarantee that a model will call a tool. Retrieved documents remain untrusted source
+material, cannot grant permissions, and do not become system instructions.
+The registered DSH plugin enables semantic queries by default, but search remains
+lexical until documents are indexed and the owner syncs vectors to the Bot. The CPU
+embedding path is described below.
 
 On a local, writable DS Bot host, open **Settings → Knowledge** and choose
 **Download and prepare model**. On first use this registers and enables the built-in
@@ -135,7 +140,8 @@ remain available to lexical search after sync. The screen is separate from the e
 personal-memory interface. Reimport changed folders to
 queue indexing and automatic sync. Adding or removing a claim queues an automatic update independently of indexing;
 if it fails, the page reports the error and the manual Sync button can retry.
-Until a removal is successfully synced, the Bot may still see the removed content. Imports report missing files but do not delete them; approved
+Bot Knowledge tools check current claims even before a removal is synced; the stale
+copy can remain on disk until the rebuild completes. Imports report missing files but do not delete them; approved
 SQLite-only lessons are stored in SQLite; owner-approved Markdown proposals are written into the selected imported folder.
 The library search on this screen uses lexical search; the Bot can use hybrid search.
 Folders imported before this screen may show their root ID until reimported. Use the
@@ -336,6 +342,26 @@ For owner-reviewed Markdown write-back, use the Knowledge UI as described above.
 Existing category claims can include newly published files; SQLite-only lessons
 need a matching claim. Back up your Markdown folder separately if it matters to you.
 
+### How a Bot reads its knowledge
+
+- `knowledge_search` returns matching excerpts and document IDs.
+- `knowledge_browse` lists only currently claimed, synced roots, folders and
+  documents. The root named `other` contains claimed notes and lessons.
+- `knowledge_outline` lists Markdown headings, with offsets for reading a section.
+- `knowledge_read` returns up to 4,000 UTF-16 code units from one synced document.
+  Pass its `version` and `nextOffset` to continue; if a sync changes the document,
+  start again. Reading all pages reproduces the imported card text, not necessarily
+  the original file bytes: the importer trims surrounding whitespace.
+
+These tools operate on the Bot's copy, never on an arbitrary filesystem path. Each
+request also checks current claims, so revoked documents stop being returned even
+if a copy rebuild is still queued or failed. A newly granted document appears only
+after sync. When an older chunk-only copy is first browsed or read, it is rebuilt
+once from current claims; on a large library this can take time and disk space.
+Search remains excerpt-based. Browsing reports `truncated` if a claim hit its copy
+limit; a large library may need a raised limit and another sync. Other privileged
+filesystem tools remain separate from these application-level checks.
+
 The Bot-facing tools do not publish, import, or create claims, and resolve the
 caller from its DS Bot session rather than a Bot-supplied ID. **This is not an
 OS sandbox:** a Bot with separate shell/filesystem access, another privileged
@@ -470,8 +496,8 @@ is there for anyone who wants semantic search on by default at a tenth of the co
 
 ## Not here yet
 
-- **Wiring into a Bot's prompt.** The store is standalone; nothing is injected into a
-  conversation until the memory seam lands (see `docs/plans/2026-12-09-knowledge-plane.md`).
+- **Deterministic task-start retrieval.** The plugin prompts Bots to search, but no
+  host hook forces a search or automatically injects selected document text.
 - **MCP wrapper.** Every route maps 1:1 to a tool; the OpenAPI document is the input to
   that translation. No MCP dependency is taken yet.
 - **A vector index.** The scan is linear, which is fine at 20,000 chunks and not at

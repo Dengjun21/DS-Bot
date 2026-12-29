@@ -4,8 +4,12 @@
 > where practical. Existing personal memory and About/instructions should remain;
 > the proposed replacement and migration of `MEMORY.md` below are superseded.
 > Human approval applies to publishing shared knowledge; tool-level draft-only
-> access is not an OS sandbox. For the current prototype and its limitations,
-> see `ds-bot/src/host/knowledge/README.md`.
+> access is not an OS sandbox. Bots can browse and page through their synced,
+> currently claimed documents; they are prompted to search for relevant task
+> guidance but retrieved text is not promoted to system instructions. Temporary
+> knowledge grants and deterministic task-start retrieval remain future work.
+> For the current prototype and its limitations, see
+> `ds-bot/src/host/knowledge/README.md`.
 >
 > The owner ran the EmbeddingGemma 2 smoke test on their own machine: 768
 > dimensions, 80,063 ms load, 127 ms for one query, and the expected passage
