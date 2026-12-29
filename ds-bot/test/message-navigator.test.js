@@ -17,7 +17,7 @@ function row({ session = 'active', role = 'prompt', turn = 1, id, text = 'A mess
   }
 }
 
-test('the navigator keeps transcript order and includes messages from mounted earlier parts', () => {
+test('the navigator shows only user prompts, including those in mounted earlier parts', () => {
   const earlierPrompt = row({ session: 'part-1', role: 'prompt', turn: 2, text: '  Earlier   question\nwith context ' })
   const earlierReply = row({ session: 'part-1', role: 'response', turn: 2, bubbles: [{ innerText: 'An earlier answer.' }] })
   const currentPrompt = row({ session: 'part-2', role: 'prompt', turn: 3, text: 'Current question' })
@@ -27,16 +27,16 @@ test('the navigator keeps transcript order and includes messages from mounted ea
 
   assert.deepEqual(entries.map(entry => [entry.sessionId, entry.role, entry.text]), [
     ['part-1', 'prompt', 'Earlier question with context'],
-    ['part-1', 'response', 'An earlier answer.'],
     ['part-2', 'prompt', 'Current question'],
   ])
   assert.equal(entries[0].row, earlierPrompt)
-  assert.equal(entries[1].row, earlierReply)
+  assert.equal(entries[1].row, currentPrompt)
+  assert.equal(entries.some(entry => entry.row === earlierReply), false, 'Bot responses are not listed')
 })
 
 test('message rows use message ids for stable keys and retain the full loaded transcript', () => {
-  const stackedFirst = row({ session: 'room', role: 'response', turn: '', id: 'seq:10', text: 'First reply' })
-  const stackedNext = row({ session: 'room', role: 'response', turn: '', id: 'seq:11', text: 'Second reply' })
+  const stackedFirst = row({ session: 'room', role: 'prompt', turn: '', id: 'seq:10', text: 'First prompt' })
+  const stackedNext = row({ session: 'room', role: 'prompt', turn: '', id: 'seq:11', text: 'Second prompt' })
   const entries = messageEntriesOf({ querySelectorAll: () => [stackedFirst, stackedNext] }, ['room'])
   assert.notEqual(entries[0].key, entries[1].key)
   assert.match(entries[0].key, /seq:10/)
