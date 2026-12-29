@@ -8,7 +8,7 @@ const { outputFiles } = await build({
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'], write: false, logLevel: 'silent',
 })
 
-function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {}, markdownDraft = null, localeEnabled = false, importMissing = [] } = {}) {
+function setup(readOnly = false, { importError = null, pagedFiles = false, fileCount = 101, fullPages = false, indexState = null, lessonIndexState = null, claimAutoSync = null, claimsHandler = null, draftCount = 1, lessonCount = 0, approvalResult = {}, markdownDraft = null, localeEnabled = false, importMissing = [], setupState = { state: 'idle' } } = {}) {
   const states = [], effects = [], memos = []
   let i = 0, stateUpdates = 0
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
@@ -35,11 +35,13 @@ function setup(readOnly = false, { importError = null, pagedFiles = false, fileC
   const offLocale = localeEnabled ? mod.exports.installLocale(locale) : () => {}
   const calls = []
   const pending = { id: 'd1', title: 'Initial', text: 'Draft text', bot_id: 'b1', source: 'session:s', ...markdownDraft }
-  let published = false, pendingTotal = draftCount, currentIndex = indexState
+  let published = false, pendingTotal = draftCount, currentIndex = indexState, currentSetup = setupState
   const actions = {
     folderPick: async () => '/knowledge',
     knowledge: async (action, body = {}) => {
       calls.push([action, body])
+      if (action === 'embedding-setup-status') return currentSetup
+      if (action === 'embedding-setup-start') return (currentSetup = { state: 'running', progress: { file: 'model.onnx', loaded: 5, total: 10 } })
       if (action === 'import') { if (importError) throw new Error(importError); return { rootId: 'abcd', files: 1, created: 1, updated: 0, missing: importMissing, skippedLinks: 0 } }
       if (action === 'index-status') return (body.root === 'lessons' ? lessonIndexState : currentIndex) ?? {}
       if (action === 'index-pause') return (currentIndex = { ...currentIndex, state: 'paused' })
@@ -508,4 +510,49 @@ test('search submits with Enter while ignoring composition and empty searches', 
   input().props.onKeyDown({ key: 'Enter', preventDefault() {} }); await ui.flush(); tree = ui.draw()
   assert.ok(ui.calls.some(([action, body]) => action === 'search' && body.query === 'garden'))
   assert.match(ui.text(tree), /0 results/)
+})
+
+test('model preparation explains resources, starts only on request and shows file progress', async () => {
+  const ui = setup(false, { setupState: { state: 'idle' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /large model/)
+  assert.equal(ui.calls.some(([action]) => action === 'embedding-setup-start'), false)
+  ui.click(tree, 'Download and prepare model'); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.calls.filter(([action]) => action === 'embedding-setup-start').length, 1)
+  assert.match(ui.text(tree), /model.onnx/)
+  const bar = ui.find(tree, n => n.type === 'progress')[0]
+  assert.equal(bar.props.value, 5)
+  assert.equal(bar.props.max, 10)
+  assert.equal(bar.props['aria-label'], 'Current file download progress')
+})
+
+test('model setup failure offers retry, and read-only mode prevents it', async () => {
+  const ui = setup(true, { setupState: { state: 'error' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.match(ui.text(tree), /Model setup failed/)
+  const retry = ui.find(tree, n => n.type === 'button' && ui.text(n) === 'Retry model setup')[0]
+  assert.equal(retry.props.disabled, true)
+})
+
+test('model setup copy follows each supported language', async () => {
+  const ui = setup(false, { localeEnabled: true, setupState: { state: 'idle' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  for (const [lang, title] of [['zh', '设置知识库'], ['zh-TW', '設定知識庫'], ['ja', 'ナレッジを設定'], ['ko', '지식 설정'], ['es', 'Configurar conocimiento'], ['fr', 'Configurer les connaissances'], ['de', 'Wissen einrichten'], ['ru', 'Настроить знания'], ['pt', 'Configurar conhecimento']]) {
+    ui.locale.setActive(lang); tree = ui.draw()
+    assert.ok(ui.text(tree).includes(title), `${lang} translates setup`)
+    assert.ok(!ui.text(tree).includes('Semantic search uses a local model.'), `${lang} translates the resource explanation`)
+  }
+  for (const effect of ui.effects) effect?.cleanup?.()
+  ui.offLocale()
+})
+
+test('a new user can start setup before Knowledge is registered', async () => {
+  const ui = setup(false, { setupState: { state: 'not-registered' } })
+  let tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.disabled, true)
+  ui.click(tree, 'Download and prepare model'); await ui.flush(); tree = ui.draw(); await ui.flush(); tree = ui.draw()
+  assert.equal(ui.calls.filter(([action]) => action === 'embedding-setup-start').length, 1)
+  assert.ok(ui.calls.some(([action]) => action === 'roots'))
+  assert.match(ui.text(tree), /continues in the background/)
+  assert.equal(ui.find(tree, n => n.type?.name === 'FolderMenu')[0].props.disabled, true, 'wait until the model finishes before importing')
 })

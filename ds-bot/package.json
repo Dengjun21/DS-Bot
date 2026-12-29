@@ -78,9 +78,9 @@
     "@deepseek-ai/dsh-ptc-runtime": "*",
     "@deepseek-ai/dsh-sandbox-policy": "*",
     "@deepseek-ai/dsh-scope": "*",
-    "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-tool-executor-native": "*",
     "@deepseek-ai/dsh-tool-executor-ptc": "*",
+    "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-typert-protocol": "*",
     "@deepseek-ai/dsh-web": "*",
     "@deepseek-ai/schemastery": "*"
@@ -129,7 +129,8 @@
     "saxes": "6.0.0",
     "semver": "^7.8.6",
     "undici": "8.11.2",
-    "ws": "8.18.3"
+    "ws": "8.18.3",
+    "yaml": "2.9.1"
   },
   "bin": {
     "ds-bot": "./bin/ds-bot-cli.mjs",

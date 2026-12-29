@@ -7,7 +7,7 @@ import { DEFAULT_MODEL, prefixOf } from './embed.js'
 export const DEFAULT_PROVIDER_NAME = `pipe:${DEFAULT_MODEL}@768`
 const WORKER = fileURLToPath(new URL('./embedding-worker.js', import.meta.url))
 
-export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000 } = {}) {
+export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000, cacheDir } = {}) {
   let child = null, closed = false, sequence = 0
   const pending = new Map()
   const rejectAll = (error, worker = null) => {
@@ -21,7 +21,7 @@ export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000 
   function start() {
     if (closed) throw new Error('Embedding worker is closed')
     if (child) return child
-    const running = fork(workerPath, [], {
+    const running = fork(workerPath, cacheDir ? [cacheDir] : [], {
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       execArgv: [],
       // Electron's executable must be told to run a Node child script.
@@ -30,7 +30,11 @@ export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000 
     child = running
     running.on('message', message => {
       const item = pending.get(message?.id)
-      if (!item) return
+      if (!item || item.worker !== running) return
+      if (message.progress && typeof message.progress === 'object') {
+        try { item.onProgress?.(message.progress) } catch { /* Progress listeners cannot interrupt inference. */ }
+        return
+      }
       pending.delete(message.id)
       clearTimeout(item.timer)
       if (message.error) {
@@ -61,16 +65,22 @@ export function createWorkerProvider({ workerPath = WORKER, timeoutMs = 300_000 
     name: DEFAULT_PROVIDER_NAME,
     dim: 768,
     format: prefixOf,
-    async embed(texts, { kind = 'query' } = {}) {
+    async embed(texts, { kind = 'query', onProgress, timeoutMs: requestTimeoutMs = timeoutMs, preparing = false } = {}) {
       const running = start()
+      // Requests queued behind first-time setup must not kill a slow download
+      // using the shorter normal inference timeout.
+      let effectiveTimeout = requestTimeoutMs
+      for (const item of pending.values()) {
+        if (item.preparing && item.worker === running) effectiveTimeout = Math.max(effectiveTimeout, item.timeoutMs)
+      }
       return new Promise((resolve, reject) => {
         const id = ++sequence
         const timer = setTimeout(() => {
           if (child === running) child = null
           running.kill()
           rejectAll(new Error('Embedding worker timed out'), running)
-        }, timeoutMs)
-        pending.set(id, { resolve, reject, timer, worker: running, count: texts.length })
+        }, effectiveTimeout)
+        pending.set(id, { resolve, reject, timer, worker: running, count: texts.length, onProgress, preparing, timeoutMs: effectiveTimeout })
         try {
           running.send({ type: 'embed', id, texts, kind }, error => {
             if (!error || !pending.has(id)) return

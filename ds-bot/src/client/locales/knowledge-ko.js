@@ -1,5 +1,14 @@
 // Knowledge library interface (ko). English keys are shared with DS Bot.
 export const KNOWLEDGE_KO = {
+  "The download continues in the background while DS Bot is open.": "DS Bot이 열려 있는 동안 다운로드가 백그라운드에서 계속됩니다.",
+  "Set up Knowledge": "지식 설정",
+  "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "의미 검색에는 로컬 모델을 사용합니다. 대용량 모델을 다운로드하며 여유 디스크 공간, 메모리와 CPU가 필요합니다. 다운로드에는 인터넷 연결이 필요합니다.",
+  "Preparing the model…": "모델 준비 중…",
+  "Current file download progress": "현재 파일 다운로드 진행률",
+  "The model is ready. Import a folder to start indexing.": "모델이 준비되었습니다. 폴더를 가져와 색인을 시작하세요.",
+  "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "모델 설정에 실패했습니다. 인터넷 연결, 디스크 여유 공간 및 임베딩 런타임을 확인한 후 다시 시도하세요.",
+  "Retry model setup": "모델 설정 다시 시도",
+  "Download and prepare model": "모델 다운로드 및 준비",
   " (claim limit reached)": " (할당 한도 도달)",
   " (limit reached)": " (한도 도달)",
   "Absolute path on this computer": "이 컴퓨터의 절대 경로",

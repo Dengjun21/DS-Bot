@@ -1,5 +1,14 @@
 // Knowledge library interface (zh). English keys are shared with DS Bot.
 export const KNOWLEDGE_ZH = {
+  "The download continues in the background while DS Bot is open.": "DS Bot 打开时，下载会在后台继续。",
+  "Set up Knowledge": "设置知识库",
+  "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "语义搜索使用本地模型。设置将下载大型模型，需要空闲磁盘空间、内存和 CPU。下载需要联网。",
+  "Preparing the model…": "正在准备模型…",
+  "Current file download progress": "当前文件下载进度",
+  "The model is ready. Import a folder to start indexing.": "模型已准备就绪。导入文件夹开始索引。",
+  "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "模型设置失败。请检查网络连接、可用磁盘空间和嵌入运行环境，然后重试。",
+  "Retry model setup": "重试模型设置",
+  "Download and prepare model": "下载并准备模型",
   " (claim limit reached)": "（已达到认领上限）",
   " (limit reached)": "（已达上限）",
   "Absolute path on this computer": "此计算机上的绝对路径",

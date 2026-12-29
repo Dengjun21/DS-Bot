@@ -577,3 +577,26 @@ test('recovery still removes an old query-scoped Bot copy when the updated file 
   for (let i = 0; i < 100 && (await handle.owner('claims', { botId: 'bot-a' })).autoSync.state !== 'complete'; i++) await new Promise(resolve => setImmediate(resolve))
   assert.equal(JSON.parse(await search.execute({ query: 'OldScopeUnique' }, exec('a'))).sources.length, 0)
 })
+
+test('owner can start model preparation and inspect progress', async t => {
+  const { home } = fixture(t)
+  const mount = hostFor(home)
+  let finish, progress, calls = 0
+  const worker = { ...fakeEmbedding, embed(_texts, options) {
+    calls++
+    progress = options.onProgress
+    return new Promise(resolve => { finish = resolve })
+  }, close() {} }
+  const handle = await knowledgePlugin({ embeddings: true }, { workerFactory: () => worker }).mount(mount.host)
+  t.after(() => mount.dispose())
+  assert.deepEqual(await handle.owner('embedding-setup-status'), { state: 'idle' })
+  assert.equal((await handle.owner('embedding-setup-start')).state, 'running')
+  await new Promise(resolve => setImmediate(resolve))
+  await handle.owner('embedding-setup-start')
+  assert.equal(calls, 1)
+  progress({ status: 'progress', file: 'model.onnx', loaded: 2, total: 4 })
+  assert.equal((await handle.owner('embedding-setup-status')).progress.loaded, 2)
+  finish([Float32Array.from([1])])
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal((await handle.owner('embedding-setup-status')).state, 'ready')
+})

@@ -193,14 +193,14 @@ const loaders = {
   },
 
   /** Anything with a feature-extraction head, which is most ONNX exports. */
-  async pipe({ model, dtype = 'q8', device = 'cpu' }) {
+  async pipe({ model, dtype = 'q8', device = 'cpu', onProgress, cacheDir }) {
     let pipeline
     try {
       ({ pipeline } = await import('@huggingface/transformers'))
     } catch {
       throw new KnowledgeError('@huggingface/transformers is not installed; `npm install @huggingface/transformers`', 501)
     }
-    const extract = await pipeline('feature-extraction', model, { dtype, device })
+    const extract = await pipeline('feature-extraction', model, { dtype, device, ...(cacheDir ? { cache_dir: cacheDir } : {}), ...(onProgress ? { progress_callback: onProgress } : {}) })
     return {
       async run(texts) {
         const out = []
@@ -218,11 +218,11 @@ const loaders = {
  * Build a provider. The model is fetched by the dependency, on first use, on
  * the machine that runs it — never at build time, never in this repository.
  */
-export async function createProvider({ model = DEFAULT_MODEL, loader, dim, dtype, device = 'cpu', modelPath, textOnly = false } = {}) {
+export async function createProvider({ model = DEFAULT_MODEL, loader, dim, dtype, device = 'cpu', modelPath, textOnly = false, onProgress, cacheDir } = {}) {
   const spec = resolveSpec(model, { loader, dim, textOnly })
   const load = loaders[spec.loader]
   if (!load) throw new KnowledgeError(`unknown loader: ${spec.loader}`, 400)
-  const engine = await load({ model, dtype, device, modelPath })
+  const engine = await load({ model, dtype, device, modelPath, onProgress, cacheDir })
   const style = spec.spec?.prefix ?? null
   const cut = spec.dim || 0
   return {

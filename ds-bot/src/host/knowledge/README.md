@@ -55,9 +55,36 @@ The Bot must call search to retrieve its own synced copy. The registered DSH
 plugin enables semantic queries by default, but search remains lexical until documents
 are indexed and the owner syncs vectors to the Bot. The CPU embedding path is described below.
 
-To register it with a DSH profile using this checkout, add the following entry
-to the profile's `cordis.patch.yml` alongside the existing `ds-bot` entry and
-restart/reload that profile:
+On a local, writable DS Bot host, open **Settings → Knowledge** and choose
+**Download and prepare model**. On first use this registers and enables the built-in
+Knowledge plugin, saves that choice in the Bot team's plugin settings, and starts the
+model download in a background worker. It does not edit the DSH profile YAML. A
+manually configured Knowledge plugin takes precedence, including its embedding setting.
+Closing DS Bot stops the worker; retry setup after restarting if it did not finish.
+Disabling Knowledge in Plugins remains in effect until you explicitly enable it again;
+clicking the setup button also enables it.
+
+Alternatively, to register a separate DSH profile entry without editing YAML, first stop
+every host using the profile, then run one of these commands from a DS Bot package
+containing the registration command:
+
+```bash
+npx ds-bot knowledge register --profile web       # DSH Web (the default)
+npx ds-bot knowledge register --profile desktop   # DSH Desktop
+npx ds-bot knowledge register --profile ds-bot    # DS Bot desktop app
+```
+
+For a checkout with its `ds-bot` dependencies installed, replace `npx ds-bot` with
+`node ds-bot/bin/ds-bot-cli.mjs` when running from the repository root. The command
+uses `DSH_HOME` for DSH profiles and the desktop app's configured data location for
+`ds-bot`; `--home /path/to/data` overrides either. It preserves existing profile
+settings and will not insert another Knowledge entry when one is already present.
+It refuses a known team lock, unsupported YAML, a conflicting ID, and symlinked patch
+files. A missing known lock cannot prove a host with a custom Bot home is stopped;
+the caller must stop all hosts and avoid simultaneous profile edits. Filesystem
+replacement is not a portable compare-and-swap against external writers.
+
+The equivalent manual profile patch entry is:
 
 ```yaml
 - insert:
@@ -73,8 +100,14 @@ not the knowledge data.
 
 ### Owner-operated prototype
 
-Open **Settings → Knowledge** on the computer after registering and enabling the
-plugin. Choosing a Markdown folder imports it immediately; manually entered paths
+Open **Settings → Knowledge** on the computer. **Download and prepare model**
+offers an explicit model download before importing a folder. It shows progress for
+the current file when available, checks that inference runs, and offers retry if
+preparation fails. Imports are unavailable while this setup is running; the rest of
+DS Bot remains usable. This is not a first-run wizard, and importing a folder after
+setup may also start model preparation automatically. The embedding runtime is
+optional and may be unavailable on some installations. Choosing a Markdown folder
+imports it immediately; manually entered paths
 use **Import / reimport folder**. Browse categories and files, search document text,
 select a Bot and add or remove claims; its local copy is updated automatically. Check individual files to claim
 up to 1000 together; selection persists across pages and categories within one imported
@@ -269,10 +302,11 @@ reimporting a changed Markdown file queues indexing and then automatic sync. The
 the model in its own process, and avoids loading it if no chunks are pending.
 It can take substantial CPU, memory, time and disk space. The owner's earlier
 smoke test measured one query at 127 ms on their machine; that is not a throughput
-or memory guarantee. The Transformers.js version used here defaults to a
-cache inside its installed package location. The CLI and worker can share it
-when they resolve the same installation, but another installation may download
-another copy; no existing model cache is moved or deleted automatically.
+or memory guarantee. The plugin worker stores model files under
+`<bot-home>/knowledge/model-cache`, outside the installation so packaged apps can
+write to it. The standalone CLI uses the Transformers.js default cache inside its
+installed package location and may download a separate copy. No existing model
+cache is moved or deleted automatically.
 
 The model loads **lazily in a separate child process** when background indexing
 or a compatible vector query first needs it, and remains in memory until the plugin

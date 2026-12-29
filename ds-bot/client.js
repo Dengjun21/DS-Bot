@@ -44,6 +44,15 @@ var KNOWLEDGE_ZH;
 var init_knowledge_zh = __esm({
   "src/client/locales/knowledge-zh.js"() {
     KNOWLEDGE_ZH = {
+      "The download continues in the background while DS Bot is open.": "DS Bot 打开时，下载会在后台继续。",
+      "Set up Knowledge": "设置知识库",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "语义搜索使用本地模型。设置将下载大型模型，需要空闲磁盘空间、内存和 CPU。下载需要联网。",
+      "Preparing the model…": "正在准备模型…",
+      "Current file download progress": "当前文件下载进度",
+      "The model is ready. Import a folder to start indexing.": "模型已准备就绪。导入文件夹开始索引。",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "模型设置失败。请检查网络连接、可用磁盘空间和嵌入运行环境，然后重试。",
+      "Retry model setup": "重试模型设置",
+      "Download and prepare model": "下载并准备模型",
       " (claim limit reached)": "（已达到认领上限）",
       " (limit reached)": "（已达上限）",
       "Absolute path on this computer": "此计算机上的绝对路径",
@@ -3769,6 +3778,15 @@ var KNOWLEDGE_JA;
 var init_knowledge_ja = __esm({
   "src/client/locales/knowledge-ja.js"() {
     KNOWLEDGE_JA = {
+      "The download continues in the background while DS Bot is open.": "DS Bot を開いている間、ダウンロードはバックグラウンドで続きます。",
+      "Set up Knowledge": "ナレッジを設定",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "セマンティック検索にはローカルモデルを使用します。大きなモデルをダウンロードし、空きディスク容量、メモリ、CPU を使用します。ダウンロードにはインターネット接続が必要です。",
+      "Preparing the model…": "モデルを準備中…",
+      "Current file download progress": "現在のファイルのダウンロード進捗",
+      "The model is ready. Import a folder to start indexing.": "モデルの準備ができました。フォルダーをインポートしてインデックスを開始してください。",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "モデルの設定に失敗しました。インターネット接続、空き容量、埋め込みランタイムを確認して再試行してください。",
+      "Retry model setup": "モデル設定を再試行",
+      "Download and prepare model": "モデルをダウンロードして準備",
       " (claim limit reached)": "（クレーム上限に到達）",
       " (limit reached)": "（上限に到達）",
       "Absolute path on this computer": "このコンピューター上の絶対パス",
@@ -7949,6 +7967,15 @@ var KNOWLEDGE_KO;
 var init_knowledge_ko = __esm({
   "src/client/locales/knowledge-ko.js"() {
     KNOWLEDGE_KO = {
+      "The download continues in the background while DS Bot is open.": "DS Bot이 열려 있는 동안 다운로드가 백그라운드에서 계속됩니다.",
+      "Set up Knowledge": "지식 설정",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "의미 검색에는 로컬 모델을 사용합니다. 대용량 모델을 다운로드하며 여유 디스크 공간, 메모리와 CPU가 필요합니다. 다운로드에는 인터넷 연결이 필요합니다.",
+      "Preparing the model…": "모델 준비 중…",
+      "Current file download progress": "현재 파일 다운로드 진행률",
+      "The model is ready. Import a folder to start indexing.": "모델이 준비되었습니다. 폴더를 가져와 색인을 시작하세요.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "모델 설정에 실패했습니다. 인터넷 연결, 디스크 여유 공간 및 임베딩 런타임을 확인한 후 다시 시도하세요.",
+      "Retry model setup": "모델 설정 다시 시도",
+      "Download and prepare model": "모델 다운로드 및 준비",
       " (claim limit reached)": " (할당 한도 도달)",
       " (limit reached)": " (한도 도달)",
       "Absolute path on this computer": "이 컴퓨터의 절대 경로",
@@ -12174,6 +12201,15 @@ var KNOWLEDGE_ES;
 var init_knowledge_es = __esm({
   "src/client/locales/knowledge-es.js"() {
     KNOWLEDGE_ES = {
+      "The download continues in the background while DS Bot is open.": "La descarga continúa en segundo plano mientras DS Bot esté abierto.",
+      "Set up Knowledge": "Configurar conocimiento",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "La búsqueda semántica usa un modelo local. Se descarga un modelo grande y se necesita espacio libre en disco, memoria y CPU. La descarga requiere Internet.",
+      "Preparing the model…": "Preparando el modelo…",
+      "Current file download progress": "Progreso de descarga del archivo actual",
+      "The model is ready. Import a folder to start indexing.": "El modelo está listo. Importa una carpeta para iniciar la indexación.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "Falló la configuración. Comprueba la conexión, el espacio en disco y el entorno de embeddings y vuelve a intentarlo.",
+      "Retry model setup": "Reintentar configuración del modelo",
+      "Download and prepare model": "Descargar y preparar modelo",
       " (claim limit reached)": " (límite de asignaciones alcanzado)",
       " (limit reached)": " (límite alcanzado)",
       "Absolute path on this computer": "Ruta absoluta en este equipo",
@@ -16399,6 +16435,15 @@ var KNOWLEDGE_FR;
 var init_knowledge_fr = __esm({
   "src/client/locales/knowledge-fr.js"() {
     KNOWLEDGE_FR = {
+      "The download continues in the background while DS Bot is open.": "Le téléchargement se poursuit en arrière-plan tant que DS Bot est ouvert.",
+      "Set up Knowledge": "Configurer les connaissances",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "La recherche sémantique utilise un modèle local. La configuration télécharge un modèle volumineux et nécessite de l’espace disque, de la mémoire et du processeur. Le téléchargement nécessite Internet.",
+      "Preparing the model…": "Préparation du modèle…",
+      "Current file download progress": "Progression du téléchargement du fichier actuel",
+      "The model is ready. Import a folder to start indexing.": "Le modèle est prêt. Importez un dossier pour lancer l’indexation.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "La configuration a échoué. Vérifiez la connexion Internet, l’espace disque et le moteur d’embeddings, puis réessayez.",
+      "Retry model setup": "Réessayer la configuration",
+      "Download and prepare model": "Télécharger et préparer le modèle",
       " (claim limit reached)": " (limite d’attributions atteinte)",
       " (limit reached)": " (limite atteinte)",
       "Absolute path on this computer": "Chemin absolu sur cet ordinateur",
@@ -20579,6 +20624,15 @@ var KNOWLEDGE_DE;
 var init_knowledge_de = __esm({
   "src/client/locales/knowledge-de.js"() {
     KNOWLEDGE_DE = {
+      "The download continues in the background while DS Bot is open.": "Der Download läuft im Hintergrund weiter, solange DS Bot geöffnet ist.",
+      "Set up Knowledge": "Wissen einrichten",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "Die semantische Suche verwendet ein lokales Modell. Die Einrichtung lädt ein großes Modell herunter und benötigt freien Speicherplatz, Arbeitsspeicher und CPU. Für den Download ist Internet erforderlich.",
+      "Preparing the model…": "Modell wird vorbereitet…",
+      "Current file download progress": "Downloadfortschritt der aktuellen Datei",
+      "The model is ready. Import a folder to start indexing.": "Das Modell ist bereit. Importieren Sie einen Ordner, um die Indizierung zu starten.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "Die Modelleinrichtung ist fehlgeschlagen. Prüfen Sie Internetverbindung, freien Speicherplatz und Embedding-Laufzeit und versuchen Sie es erneut.",
+      "Retry model setup": "Modelleinrichtung wiederholen",
+      "Download and prepare model": "Modell herunterladen und vorbereiten",
       " (claim limit reached)": " (Zuordnungslimit erreicht)",
       " (limit reached)": " (Limit erreicht)",
       "Absolute path on this computer": "Absoluter Pfad auf diesem Computer",
@@ -24808,6 +24862,15 @@ var KNOWLEDGE_RU;
 var init_knowledge_ru = __esm({
   "src/client/locales/knowledge-ru.js"() {
     KNOWLEDGE_RU = {
+      "The download continues in the background while DS Bot is open.": "Загрузка продолжается в фоновом режиме, пока DS Bot открыт.",
+      "Set up Knowledge": "Настроить знания",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "Семантический поиск использует локальную модель. Загружается большая модель; нужны свободное место, память и ресурсы процессора. Для загрузки нужен интернет.",
+      "Preparing the model…": "Подготовка модели…",
+      "Current file download progress": "Ход загрузки текущего файла",
+      "The model is ready. Import a folder to start indexing.": "Модель готова. Импортируйте папку, чтобы начать индексирование.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "Не удалось настроить модель. Проверьте интернет, свободное место и среду эмбеддингов и повторите попытку.",
+      "Retry model setup": "Повторить настройку модели",
+      "Download and prepare model": "Загрузить и подготовить модель",
       " (claim limit reached)": " (достигнут предел назначений)",
       " (limit reached)": " (достигнут предел)",
       "Absolute path on this computer": "Абсолютный путь на этом компьютере",
@@ -24997,6 +25060,15 @@ var KNOWLEDGE_PT;
 var init_knowledge_pt = __esm({
   "src/client/locales/knowledge-pt.js"() {
     KNOWLEDGE_PT = {
+      "The download continues in the background while DS Bot is open.": "O download continua em segundo plano enquanto o DS Bot estiver aberto.",
+      "Set up Knowledge": "Configurar conhecimento",
+      "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "A busca semântica usa um modelo local. A configuração baixa um modelo grande e precisa de espaço livre em disco, memória e CPU. A conexão com a internet é necessária para o download.",
+      "Preparing the model…": "Preparando o modelo…",
+      "Current file download progress": "Progresso do download do arquivo atual",
+      "The model is ready. Import a folder to start indexing.": "O modelo está pronto. Importe uma pasta para iniciar a indexação.",
+      "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "Falha na configuração. Verifique a internet, o espaço livre e o runtime de embeddings e tente novamente.",
+      "Retry model setup": "Tentar configuração novamente",
+      "Download and prepare model": "Baixar e preparar modelo",
       " (claim limit reached)": " (limite de atribuições atingido)",
       " (limit reached)": " (limite atingido)",
       "Absolute path on this computer": "Caminho absoluto neste computador",
@@ -59195,7 +59267,7 @@ var KNOWLEDGE_STYLES = `
 .kn-jump{display:flex;gap:7px;flex-wrap:wrap}
 .kn-jump button{min-height:32px;padding:6px 11px;border:1px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink-2);font:500 12px var(--bt-font);cursor:pointer}
 .kn-jump button:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.kn-page section{display:grid;align-content:start;gap:12px;min-width:0;padding:20px;border:1px solid var(--bt-line-2);border-radius:14px;background:var(--bt-card);box-shadow:var(--bt-card-shadow)}
+.kn-page section{display:grid;align-content:start;gap:12px;min-width:0;padding:20px;border:1px solid var(--bt-line-2);border-radius:12px;background:var(--bt-card);box-shadow:var(--bt-card-shadow)}
 .kn-page h3,.kn-page h4,.kn-page p{margin:0}
 .kn-page h3{font-size:16px;line-height:1.3;letter-spacing:-.01em}
 .kn-page h4{font-size:14px;line-height:1.4}
@@ -59224,18 +59296,18 @@ var KNOWLEDGE_STYLES = `
 .kn-proposal-meta span{font-size:12px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .kn-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}
 .kn-muted{color:var(--bt-ink-2);font-size:13px;line-height:1.5}
-.kn-index-status{display:grid;gap:8px;padding:11px 13px;border:1px solid var(--bt-line);border-radius:9px;background:var(--bt-main);font-size:13px;line-height:1.5}
+.kn-index-status{display:grid;gap:8px;padding:11px 13px;border:1px solid var(--bt-line);border-radius:8px;background:var(--bt-main);font-size:13px;line-height:1.5}
 .kn-empty{padding:15px;border:1px dashed var(--bt-line-2);border-radius:10px;color:var(--bt-ink-2);font-size:13px;background:var(--bt-main)}
 .kn-review{display:grid;gap:14px;min-width:0;padding:16px;border:1px solid color-mix(in srgb,var(--bt-accent) 32%,var(--bt-line-2));border-radius:12px;background:color-mix(in srgb,var(--bt-accent) 4%,var(--bt-card))}
-.kn-review .kn-preview{padding:12px;border:1px solid var(--bt-line-2);border-radius:9px;background:var(--bt-card)}
+.kn-review .kn-preview{padding:12px;border:1px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card)}
 .kn-review .kn-text{margin:10px 0 0;padding:10px;border-radius:8px;background:var(--bt-main);font:12px/1.5 var(--bt-mono)}
 .kn-page .kn-primary:not(:disabled){color:var(--bt-card);background:var(--bt-ink);border-color:transparent}
 .kn-page .kn-danger:not(:disabled){color:var(--bt-danger)}
 .kn-pager{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--bt-ink-2);font-size:12px}
 .kn-page .kn-page-number{width:5em!important;min-height:30px}
 .kn-pager [aria-current=page]{background:var(--bt-accent-soft);color:var(--bt-ink);opacity:1}
-.kn-feedback{padding:12px 14px;border-radius:9px;background:var(--bt-accent-soft);font-size:13px}
-.kn-page .kn-error{padding:12px 14px;border-radius:9px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:13px}
+.kn-feedback{padding:12px 14px;border-radius:8px;background:var(--bt-accent-soft);font-size:13px}
+.kn-page .kn-error{padding:12px 14px;border-radius:8px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:13px}
 @media(max-width:600px){.kn-page{gap:12px}.kn-page section{padding:15px}.kn-review{padding:12px}.kn-inline{align-items:stretch}.kn-inline label{flex-basis:100%}.kn-inline button{align-self:flex-start}.kn-item{align-items:flex-start}.kn-pager{justify-content:flex-start}}
 `;
 
@@ -59260,6 +59332,8 @@ function KnowledgePage({ roster, actions }) {
   const [category, setCategory] = (0, import_react47.useState)(".");
   const [files, setFiles] = (0, import_react47.useState)({ items: [], total: 0 });
   const [indexStatus, setIndexStatus] = (0, import_react47.useState)(null);
+  const [modelSetup, setModelSetup] = (0, import_react47.useState)(null);
+  const setupGeneration = (0, import_react47.useRef)(0);
   const [selectedFiles, setSelectedFiles] = (0, import_react47.useState)([]);
   const [fileOffset, setFileOffset] = (0, import_react47.useState)(0);
   const fileWindow = (0, import_react47.useRef)(null);
@@ -59292,6 +59366,7 @@ function KnowledgePage({ roster, actions }) {
   (0, import_react47.useEffect)(() => subscribeLocale(() => setLocaleRevision((value) => value + 1)), []);
   const notify = (key, params) => setNotice({ key, params });
   const readOnly = Boolean(roster?.readOnly);
+  const canManage = modelSetup?.state !== "not-registered" && modelSetup?.state !== "running";
   const call2 = actions.knowledge;
   const refreshRoots = (0, import_react47.useCallback)(async () => {
     const list = await call2("roots");
@@ -59323,6 +59398,9 @@ function KnowledgePage({ roster, actions }) {
   }, [call2, bot]);
   (0, import_react47.useEffect)(() => {
     let live = true;
+    if (!canManage) return () => {
+      live = false;
+    };
     Promise.all([call2("roots"), call2("drafts", { offset: draftOffset }), call2("lessons", { offset: lessonOffset })]).then(([list, pending, notes]) => {
       if (!live) return;
       setRoots(list);
@@ -59337,7 +59415,7 @@ function KnowledgePage({ roster, actions }) {
     return () => {
       live = false;
     };
-  }, [call2, draftOffset, lessonOffset]);
+  }, [call2, draftOffset, lessonOffset, canManage]);
   (0, import_react47.useEffect)(() => {
     let live = true;
     setFolders([]);
@@ -59375,6 +59453,26 @@ function KnowledgePage({ roster, actions }) {
     };
   }, [call2, root, category, fileOffset, folders]);
   (0, import_react47.useEffect)(() => {
+    let live = true, inFlight = false;
+    const refresh = () => {
+      if (inFlight) return;
+      inFlight = true;
+      const request2 = ++setupGeneration.current;
+      return call2("embedding-setup-status").then((value) => {
+        if (live && request2 === setupGeneration.current) setModelSetup(value);
+      }).catch(() => {
+      }).finally(() => {
+        inFlight = false;
+      });
+    };
+    void refresh();
+    const timer2 = setInterval(refresh, 2e3);
+    return () => {
+      live = false;
+      clearInterval(timer2);
+    };
+  }, [call2]);
+  (0, import_react47.useEffect)(() => {
     let live = true;
     setIndexStatus(null);
     if (!root) return () => {
@@ -59393,6 +59491,9 @@ function KnowledgePage({ roster, actions }) {
   }, [call2, root]);
   (0, import_react47.useEffect)(() => {
     let live = true;
+    if (!canManage) return () => {
+      live = false;
+    };
     const refresh = () => call2("index-status", { root: "lessons" }).then((value) => {
       if (live && value?.state) setLessonIndexStatus(value);
     }).catch(() => {
@@ -59403,7 +59504,7 @@ function KnowledgePage({ roster, actions }) {
       live = false;
       clearInterval(timer2);
     };
-  }, [call2]);
+  }, [call2, canManage]);
   (0, import_react47.useEffect)(() => {
     let live = true;
     const refresh = () => {
@@ -59449,7 +59550,7 @@ function KnowledgePage({ roster, actions }) {
       setBusy(false);
     }
   };
-  const button = (label, fn, disabled = false, params, options = {}) => (0, import_react47.createElement)("button", { type: "button", className: `bt-soft bt-soft-sm${options.tone ? ` kn-${options.tone}` : ""}`, "aria-label": options.ariaLabel ? kt(options.ariaLabel, params) : void 0, disabled: busy || readOnly || disabled, onClick: () => void run2(fn) }, kt(label, params));
+  const button = (label, fn, disabled = false, params, options = {}) => (0, import_react47.createElement)("button", { type: "button", className: `bt-soft bt-soft-sm${options.tone ? ` kn-${options.tone}` : ""}`, "aria-label": options.ariaLabel ? kt(options.ariaLabel, params) : void 0, disabled: busy || readOnly || disabled || !canManage && !options.setup, onClick: () => void run2(fn) }, kt(label, params));
   const indexing = (id, value, setValue) => {
     if (!value) return null;
     const isLesson = id === "lessons";
@@ -59522,7 +59623,7 @@ function KnowledgePage({ roster, actions }) {
       }
       move(number);
     };
-    const disabled = busy || readOnly || total === 0;
+    const disabled = busy || readOnly || !canManage || total === 0;
     const choices = [];
     for (const [index, number] of numbers.entries()) {
       if (index > 0 && number - numbers[index - 1] > 1) choices.push((0, import_react47.createElement)("span", { key: `gap-${number}`, "aria-hidden": true }, "…"));
@@ -59569,17 +59670,39 @@ function KnowledgePage({ roster, actions }) {
       { className: "kn-jump", "aria-label": kt("Knowledge sections") },
       ...[["import", "Import and browse"], ["bots", "Bot knowledge"], ["search", "Search knowledge"], ["lessons", "Reviewed lessons"], ["proposals", "Pending proposals ({count})"]].map(([id, label]) => (0, import_react47.createElement)("button", { key: id, type: "button", onClick: () => jumpToSection(id) }, kt(label, id === "proposals" ? { count: drafts2.total } : void 0)))
     ),
+    modelSetup && modelSetup.state !== "disabled" ? (0, import_react47.createElement)(
+      "section",
+      null,
+      (0, import_react47.createElement)("h3", null, kt("Set up Knowledge")),
+      (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.")),
+      modelSetup.state === "running" ? (0, import_react47.createElement)(
+        "div",
+        { role: "status", "aria-live": "polite" },
+        (0, import_react47.createElement)("p", null, kt("Preparing the model…")),
+        (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("The download continues in the background while DS Bot is open.")),
+        modelSetup.progress?.file ? (0, import_react47.createElement)("p", { className: "kn-muted" }, modelSetup.progress.file) : null,
+        modelSetup.progress?.total ? (0, import_react47.createElement)("progress", { max: modelSetup.progress.total, value: Math.min(modelSetup.progress.loaded ?? 0, modelSetup.progress.total), "aria-label": kt("Current file download progress") }) : (0, import_react47.createElement)("progress", { "aria-label": kt("Current file download progress") })
+      ) : null,
+      modelSetup.state === "ready" ? (0, import_react47.createElement)("p", { role: "status" }, kt("The model is ready. Import a folder to start indexing.")) : null,
+      modelSetup.state === "error" ? (0, import_react47.createElement)("p", { className: "kn-error", role: "alert" }, kt("Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.")) : null,
+      modelSetup.state !== "running" && modelSetup.state !== "ready" ? button(modelSetup.state === "error" ? "Retry model setup" : "Download and prepare model", async () => {
+        setupGeneration.current++;
+        const value = await call2("embedding-setup-start");
+        setupGeneration.current++;
+        setModelSetup(value);
+      }, false, void 0, { setup: true }) : null
+    ) : null,
     readOnly ? (0, import_react47.createElement)("p", { role: "status" }, kt("Knowledge management is unavailable while DS Bot is read-only.")) : null,
-    error ? (0, import_react47.createElement)("p", { className: "kn-error", role: "alert" }, knowledgeError(error)) : null,
+    error && (canManage || modelSetup?.state === "not-registered" && error !== "Knowledge plugin is not active. Check plugin settings and try again.") ? (0, import_react47.createElement)("p", { className: "kn-error", role: "alert" }, knowledgeError(error)) : null,
     notice ? (0, import_react47.createElement)("p", { role: "status", className: "kn-feedback" }, kt(notice.key, Object.fromEntries(Object.entries(notice.params ?? {}).map(([key, value]) => [key, typeof value === "function" ? value() : value])))) : null,
     (0, import_react47.createElement)(
       "section",
       { ref: sectionRef("import"), tabIndex: -1 },
       (0, import_react47.createElement)("h3", null, kt("Import and browse")),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Choosing a folder imports Markdown recursively into the local library without changing the source files. Reimport to pick up changes; missing files are reported, not removed.")),
-      (0, import_react47.createElement)("label", null, kt("Folder path") + " ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly, onChange: (e) => setFolderPath(e.target.value), placeholder: kt("Absolute path on this computer") })),
-      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: pickFolder, disabled: busy || readOnly }), button("Import / reimport folder", () => importFolder(folderPath), !folderPath.trim())),
-      (0, import_react47.createElement)("label", null, kt("Imported folder") + " ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly, onChange: (e) => {
+      (0, import_react47.createElement)("label", null, kt("Folder path") + " ", (0, import_react47.createElement)("input", { value: folderPath, maxLength: 4096, disabled: busy || readOnly || !canManage, onChange: (e) => setFolderPath(e.target.value), placeholder: kt("Absolute path on this computer") })),
+      (0, import_react47.createElement)("div", { className: "kn-row" }, (0, import_react47.createElement)(FolderMenu, { value: folderPath, standalone: true, actions, run: (promise) => run2(() => promise), onPick: pickFolder, disabled: busy || readOnly || !canManage }), button("Import / reimport folder", () => importFolder(folderPath), !folderPath.trim())),
+      (0, import_react47.createElement)("label", null, kt("Imported folder") + " ", (0, import_react47.createElement)("select", { value: root, disabled: busy || readOnly || !canManage, onChange: (e) => {
         setRoot(e.target.value);
         setMarkdownPreview(null);
         setCategory(".");
@@ -59592,7 +59715,7 @@ function KnowledgePage({ roster, actions }) {
         setCategory(e.target.value);
         setFileOffset(0);
         clearPageInput("files");
-      }, disabled: busy || readOnly || !root }, ...folders.map((row) => (0, import_react47.createElement)("option", { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
+      }, disabled: busy || readOnly || !canManage || !root }, ...folders.map((row) => (0, import_react47.createElement)("option", { key: row.category, value: row.category }, `${row.category} (${row.files})`)))),
       button("Claim this category for selected Bot", async () => {
         await call2("claim", { botId: bot, root, category });
         await refreshClaims();
@@ -59616,7 +59739,7 @@ function KnowledgePage({ roster, actions }) {
         }, !bot || !root || selectedFiles.length === 0)
       ),
       (0, import_react47.createElement)("p", { className: "kn-muted" }, kt("Scroll the file list; page controls stay below it.")),
-      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": kt("Files on this page"), tabIndex: 0 }, ...files.items.length ? [] : [(0, import_react47.createElement)("p", { className: "kn-empty", key: "empty" }, kt("No files in this category."))], ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", { className: "kn-file-label" }, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button("View {title}", async () => openCard(item.id), false, { title: item.title })))),
+      (0, import_react47.createElement)("div", { className: "kn-list kn-file-window", ref: fileWindow, role: "region", "aria-label": kt("Files on this page"), tabIndex: 0 }, ...files.items.length ? [] : [(0, import_react47.createElement)("p", { className: "kn-empty", key: "empty" }, kt("No files in this category."))], ...files.items.map((item) => (0, import_react47.createElement)("div", { className: "kn-item", key: item.id }, (0, import_react47.createElement)("label", { className: "kn-file-label" }, (0, import_react47.createElement)("input", { type: "checkbox", checked: selectedFiles.includes(item.id), disabled: busy || readOnly || !canManage || selectedFiles.length >= 1e3 && !selectedFiles.includes(item.id), onChange: (e) => toggleFile(item.id, e.target.checked) }), " ", item.source.replace(/^markdown:[a-f0-9]+:/, "")), button("View {title}", async () => openCard(item.id), false, { title: item.title })))),
       page("files", "Files", fileOffset, files.total, 100, setFileOffset)
     ),
     (0, import_react47.createElement)(
@@ -59627,7 +59750,7 @@ function KnowledgePage({ roster, actions }) {
       (0, import_react47.createElement)(
         "div",
         { className: "kn-inline" },
-        (0, import_react47.createElement)("label", null, kt("Bot") + " ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, kt("Select Bot")), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
+        (0, import_react47.createElement)("label", null, kt("Bot") + " ", (0, import_react47.createElement)("select", { value: bot, disabled: busy || readOnly || !canManage, onChange: (e) => setBot(e.target.value) }, (0, import_react47.createElement)("option", { value: "" }, kt("Select Bot")), ...(roster?.bots ?? []).map((item) => (0, import_react47.createElement)("option", { key: item.id, value: item.id }, item.name ?? item.id)))),
         button("Sync selected Bot", async () => {
           const result = await call2("sync", { botId: bot });
           await refreshClaims();

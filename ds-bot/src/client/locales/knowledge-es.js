@@ -1,5 +1,14 @@
 // Knowledge library interface (es). English keys are shared with DS Bot.
 export const KNOWLEDGE_ES = {
+  "The download continues in the background while DS Bot is open.": "La descarga continúa en segundo plano mientras DS Bot esté abierto.",
+  "Set up Knowledge": "Configurar conocimiento",
+  "Semantic search uses a local model. Setup downloads a large model and needs free disk space, memory and CPU. Internet access is required for the download.": "La búsqueda semántica usa un modelo local. Se descarga un modelo grande y se necesita espacio libre en disco, memoria y CPU. La descarga requiere Internet.",
+  "Preparing the model…": "Preparando el modelo…",
+  "Current file download progress": "Progreso de descarga del archivo actual",
+  "The model is ready. Import a folder to start indexing.": "El modelo está listo. Importa una carpeta para iniciar la indexación.",
+  "Model setup failed. Check your internet connection, free disk space and embedding runtime, then retry.": "Falló la configuración. Comprueba la conexión, el espacio en disco y el entorno de embeddings y vuelve a intentarlo.",
+  "Retry model setup": "Reintentar configuración del modelo",
+  "Download and prepare model": "Descargar y preparar modelo",
   " (claim limit reached)": " (límite de asignaciones alcanzado)",
   " (limit reached)": " (límite alcanzado)",
   "Absolute path on this computer": "Ruta absoluta en este equipo",

@@ -126,6 +126,7 @@ function usage() {
     '  event                   Submit an external event to /v1/events',
     '  health                  Check local API server health',
     '  doctor [--fix]          Diagnose or repair stale DSH package pins',
+    '  knowledge register      Register Knowledge in a stopped DSH profile',
     '  repair-session <log> <output>   Write a repaired copy of an offline v4 session log',
     '  repair-session --check <log>    Run fail-all diagnostics on a v4 session log',
     '  repair-session --in-place <log> Repair a v4 session log in place after verified backup',
@@ -272,6 +273,30 @@ export async function main(argv) {
   if (command === 'doctor') {
     const result = spawnSync(process.execPath, [DOCTOR_BIN, 'doctor', ...rest], { stdio: 'inherit' })
     return result.status ?? 1
+  }
+  if (command === 'knowledge') {
+    const help = 'Usage: ds-bot knowledge register [--profile web|desktop|ds-bot] [--home <data-folder>]'
+    const { flags, positional } = parseFlags(rest)
+    if (flags.help || positional[0] !== 'register' || positional.length !== 1 || Object.keys(flags).some(key => !['profile', 'home'].includes(key)) || (flags.profile !== undefined && typeof flags.profile !== 'string') || (flags.home !== undefined && typeof flags.home !== 'string')) {
+      console.error(help)
+      return flags.help ? 0 : 2
+    }
+    const profile = flags.profile ?? 'web'
+    const home = flags.home ?? (profile === 'ds-bot'
+      ? (process.env.DS_BOT_HOME?.trim() || process.env.DSH_HOME?.trim() || desktopDataDir() || join(homedir(), '.ds-bot'))
+      : (process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')))
+    try {
+      const { registerKnowledge } = await import('../src/host/knowledge/register.js')
+      const result = registerKnowledge({ home, profile })
+      console.log(result.changed ? `Knowledge registered in ${result.file}.` : `Knowledge is already registered in ${result.file}.`)
+      if (result.disabled) console.log('The existing entry is disabled; its settings were not changed.')
+      console.log('Start DS Bot/DSH, then check Settings → Plugins → Knowledge library.')
+      console.log('Model setup and the optional embedding runtime are separate; open Settings → Knowledge.')
+      return 0
+    } catch (error) {
+      console.error(`ds-bot knowledge register: ${error?.message ?? error}`)
+      return 1
+    }
   }
   if (command === 'repair-session') {
     let checkOnly = false
