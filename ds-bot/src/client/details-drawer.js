@@ -1,6 +1,7 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { isMainOf } from './sources.js'
 import { currentPart, runStatsOf, usageOf } from './text.js'
+import { chatHistoryFilename } from './chat-history.js'
 import { PlusIcon, CloseIcon, ChevronLeftIcon, GearIcon } from './icons.js'
 import { botPendingOf, dmMarkState, lastTurnFailed, latestTurnOf, useBotApprovals, useBotHandoff, BotMark, BotAvatar } from './mark.js'
 import { GlobeIcon, Favicon, PanelMenu, menuItemFor } from './browser-pane.js'
@@ -59,6 +60,70 @@ export function RunStats({ bot, part, running, actions }) {
     shown.map((entry, index) => h(Fragment, { key: entry.key },
       index > 0 ? h('span', { className: 'bt-run-sep', 'aria-hidden': true }, '·') : null,
       h('span', { title: entry.title }, entry.text))))
+}
+
+function downloadChatFile(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+// The saved transcript can be exported as Markdown or passed to a single other Bot.
+// The handoff is a direct private-chat message, never a group-chat invitation.
+export function ChatHistoryActions({ bot, roster, actions, running }) {
+  const [targetId, setTargetId] = useState('')
+  const [working, setWorking] = useState(null)
+  const [error, setError] = useState('')
+  const peers = (roster.bots ?? []).filter(peer => peer.id !== bot.id)
+  const target = peers.find(peer => peer.id === targetId)
+  const readOnly = Boolean(roster.readOnly)
+  const execute = async kind => {
+    if (working !== null) return
+    setWorking(kind)
+    setError('')
+    try {
+      if (kind === 'export') {
+        const markdown = await actions.exportChat(bot.id)
+        downloadChatFile(chatHistoryFilename(bot.name), markdown)
+        actions.notice?.(t('Chat history exported.'))
+      } else {
+        const sentTo = await actions.handoffChat(bot.id, target.id)
+        actions.notice?.(t('Sent the full chat history to {name}.', { name: sentTo || target.name }))
+      }
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setWorking(null)
+    }
+  }
+  return h('section', { className: 'bt-chat-history', 'aria-label': t('Chat history') },
+    h('div', { className: 'bt-section-title' }, t('Chat history')),
+    h('div', { className: 'bt-note' }, t('Export the full saved transcript across every chat part as a Markdown file. Attachment contents are not embedded.')),
+    h('div', { className: 'bt-chat-history-buttons' },
+      h('button', {
+        type: 'button', className: 'bt-soft bt-soft-sm', disabled: working !== null || typeof actions.exportChat !== 'function',
+        onClick: () => { void execute('export') },
+      }, working === 'export' ? t('Exporting…') : t('Export conversation'))),
+    h('div', { className: 'bt-note' }, t('The full saved transcript is sent as a Markdown attachment to the selected Bot’s private chat. This is a sequential handoff; no group is created.')),
+    peers.length > 0
+      ? h('select', {
+          className: 'bt-input bt-chat-history-select', value: targetId, 'aria-label': t('Recipient Bot'),
+          onChange: event => setTargetId(event.target.value),
+        },
+        h('option', { value: '' }, t('Choose a Bot…')),
+        peers.map(peer => h('option', { key: peer.id, value: peer.id }, peer.name)))
+      : h('div', { className: 'bt-note' }, t('No other Bots are available.')),
+    running ? h('div', { className: 'bt-note' }, t('Wait for {name} to finish before handing off this chat.', { name: bot.name })) : null,
+    readOnly ? h('div', { className: 'bt-note' }, t('This team is read-only on this device.')) : null,
+    h('div', { className: 'bt-chat-history-buttons' },
+      h('button', {
+        type: 'button', className: 'bt-send bt-soft-sm', disabled: working !== null || target === undefined || running || readOnly || typeof actions.handoffChat !== 'function',
+        onClick: () => { void execute('handoff') },
+      }, working === 'handoff' ? t('Sending…') : t('Send full history'))),
+    error ? h('div', { className: 'bt-error', role: 'alert' }, error) : null)
 }
 
 // The Bot's browser inside the details page: its tabs as small window cards in the
@@ -360,6 +425,7 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
       bot && activeTab === 'computer' ? h(ComputerView, { bot, actions, hooks: { useComputer } }) : null,
       bot && activeTab === 'details' ? [
         h(RunStats, { key: 'stats', bot, part, running, actions }),
+        h(ChatHistoryActions, { key: 'chat-history', bot, roster, actions, running }),
         h('div', { key: 'model', className: 'bt-drawer-model' },
           h('div', { className: 'bt-section-title' }, t('Model')),
           h(ModelMenu, { bot, roster, actions, run, wide: true, inline: true }),

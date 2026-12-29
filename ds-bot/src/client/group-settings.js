@@ -18,6 +18,17 @@ export const ROOM_MODES = [
 // Without an admin the host answers as everyone, whatever the stored mode says.
 export const shownMode = (room, roster) => (roster.byId[room.admin] ? room.mode : 'everyone')
 
+function copyNameFor(room, rooms) {
+  const base = room.name || 'Group'
+  const names = new Set((rooms ?? []).map(entry => entry.name?.toLocaleLowerCase()))
+  for (let index = 1; index < 1000; index += 1) {
+    const suffix = index === 1 ? ' copy' : ` copy ${index}`
+    const name = `${base.slice(0, Math.max(0, 60 - suffix.length)).trimEnd()}${suffix}`
+    if (!names.has(name.toLocaleLowerCase())) return name
+  }
+  return `${base.slice(0, 49).trimEnd()} copy`
+}
+
 export function roomSubtitle(room, roster) {
   const admin = roster.byId[room.admin]
   return [t('{count} members', { count: room.members.length }), admin ? t('Admin {name}', { name: admin.name }) : t('No admin')].join(' · ')
@@ -79,6 +90,9 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const [adding, setAdding] = useState(false)
   const [addSelection, setAddSelection] = useState(() => new Set())
   const [addingBusy, setAddingBusy] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const [copyName, setCopyName] = useState('')
+  const [copyBusy, setCopyBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!confirming) return undefined
@@ -126,6 +140,27 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
     if (readOnly) return
     if (!confirming) { setConfirming(true); return }
     void Promise.resolve(run(actions.deleteRoom(room.id))).then((done) => { if (done) onDeleted?.() })
+  }
+  const startCopy = () => {
+    if (readOnly || copyBusy || typeof actions.copyRoom !== 'function') return
+    setCopyName(copyNameFor(room, roster.rooms))
+    setCopying(true)
+  }
+  const createCopy = async () => {
+    const name = copyName.trim()
+    if (readOnly || copyBusy || typeof actions.copyRoom !== 'function' || name === '') return
+    setCopyBusy(true)
+    let copied
+    let success = false
+    try {
+      const done = await run(actions.copyRoom(room.id, name).then(value => { copied = value }))
+      success = done !== false && Boolean(copied?.id)
+    } finally {
+      setCopyBusy(false)
+    }
+    if (!success) return
+    setCopying(false)
+    actions.openSettings?.('groups', copied.id)
   }
   return h('div', { className: 'bt-bs' },
     h('div', { className: 'bt-bs-hero' },
@@ -207,6 +242,21 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
       h(SwitchRow, { label: t('Pin'), hint: t('Kept above the other chats.'), on: room.pinned === true, disabled: readOnly, onChange: pinned => run(actions.setFlags(room.id, { pinned })) }),
       h(SwitchRow, { label: t('Hide from sidebar'), hint: t('Search still finds it.'), on: room.hidden === true, disabled: readOnly, onChange: hidden => run(actions.setFlags(room.id, { hidden })) })),
     h(Card, { title: t('Manage') },
+      copying
+        ? h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack bt-ng-step' },
+          h('label', { className: 'bt-set-copy' },
+            h('span', { className: 'bt-bs-label' }, t('New group name')),
+            h('input', { className: 'bt-bs-input', 'aria-label': t('New group name'), value: copyName, maxLength: 60, disabled: copyBusy, onChange: event => setCopyName(event.target.value) })),
+          h('span', { className: 'bt-set-hint' }, t('Members and group settings are copied, but not chat history or workspace folders. Choose the new workspace in the copied group settings.')),
+          h('div', { className: 'bt-set-row bt-bs-row bt-gs-add-actions' },
+            h('span', { className: 'bt-set-hint', 'aria-live': 'polite' }, copyBusy ? t('Copying…') : ''),
+            h('div', { className: 'bt-gs-add-buttons' },
+              h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: copyBusy, onClick: () => setCopying(false) }, t('Cancel')),
+              h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: copyBusy || copyName.trim() === '' || typeof actions.copyRoom !== 'function', onClick: createCopy }, t('Create copy')))))
+        : h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly || typeof actions.copyRoom !== 'function', onClick: startCopy },
+          h('span', { className: 'bt-set-copy' },
+            h('span', { className: 'bt-bs-label' }, t('Copy group')),
+            h('span', { className: 'bt-set-hint' }, t('Create a fresh group chat with the same Bot team.')))),
       h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-bs-danger', disabled: readOnly, 'data-confirm': confirming || undefined, onClick: remove },
         h('span', { className: 'bt-set-copy' },
           h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : t('Delete group')),

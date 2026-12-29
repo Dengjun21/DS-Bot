@@ -1462,6 +1462,33 @@ export function install(rt) {
     return { room, changes }
   }
 
+  // Copy the group's setup into a brand-new room. A new room id gives it fresh
+  // member Sessions, a fresh transcript and no inherited work; project folders are
+  // intentionally left blank so the user can choose the new workspace before use.
+  async function copyRoom(id, name) {
+    const source = rt.roomOf(id)
+    if (source === undefined) throw new Error('Unknown group chat')
+    const members = (Array.isArray(source.members) ? source.members : []).filter(member => liveBot(member))
+    const admin = source.admin != null && members.includes(source.admin) ? source.admin : defaultAdmin(members)
+    const copy = await createRoom({
+      members,
+      name: typeof name === 'string' && name.trim() !== '' ? name : `${source.name} copy`,
+      avatar: source.avatar,
+      notice: source.notice,
+      mode: source.mode,
+      admin,
+      sectionId: source.sectionId,
+    })
+    try {
+      if (source.permission !== undefined) await updateRoom(copy.id, { permission: source.permission })
+      await setFlags(copy.id, { pinned: source.pinned === true, hidden: false })
+      return rt.roomOf(copy.id)
+    } catch (error) {
+      await deleteRoom(copy.id).catch(cleanupError => rt.warn('ds-bot: could not remove incomplete group copy %s: %s', copy.name, cleanupError))
+      throw error
+    }
+  }
+
   async function deleteRoom(id) {
     const room = rt.roomOf(id)
     if (room === undefined) throw new Error('Unknown group chat')
@@ -1754,7 +1781,7 @@ export function install(rt) {
     ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags,
     agentPresetRows, agentPresetFits: presetFits, botPresetOf, resolveOwnedPreset, presetProblem,
     saveSection, reorderSections, deleteSection,
-    roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
+    roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, copyRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,
     setMain, deleteBot, bootstrap, releaseKickoff, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
   })

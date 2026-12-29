@@ -316,6 +316,60 @@ test('a group the user makes without a first message opens with its admin asking
   assert.deepEqual(saved.log, [])
 })
 
+test('copy-room makes a fresh group with copied setup but no history or project folders', async (t) => {
+  const { call, stop, ctx, rt: host } = start()
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  const reviewer = (await call('create-bot', { name: 'Reviewer' })).value
+  const original = (await call('create-room', { members: [chief, writer.id, reviewer.id], name: 'Old project', admin: writer.id })).value
+  const source = host.roomOf(original.id)
+  const section = await host.saveSection({ name: 'Old project section' })
+  Object.assign(source, {
+    avatar: { image: PNG_DATA_URL }, sectionId: section.id,
+    notice: 'Old project notice', mode: 'everyone', permission: 'workspace-write',
+    workDir: '/old/project', extraDirs: ['/old/reference'], memberDirs: { [writer.id]: '/old/writer' },
+    todos: [{ id: 'old-todo', text: 'Old project task' }], pinned: true, hidden: true,
+  })
+  const previousGet = ctx.get.bind(ctx)
+  ctx.get = name => name === 'permissionPresets' ? {
+    catalog: () => ({ options: [{ value: 'workspace-write', name: 'Workspace' }], defaultPreset: 'workspace-write' }),
+    resolve: value => value,
+    set: () => {},
+  } : previousGet(name)
+  host.ledger.append(`group-${source.id}`, { seq: 1, who: 'Chief', text: 'Old project transcript', time: 1 })
+  await host.save()
+
+  const response = await call('copy-room', { id: source.id, name: 'New project' })
+  assert.equal(response.ok, true)
+  const copy = response.value
+  assert.notEqual(copy.id, source.id)
+  assert.equal(copy.name, 'New project')
+  assert.deepEqual(copy.members, source.members)
+  assert.equal(copy.admin, source.admin)
+  assert.equal(copy.notice, source.notice)
+  assert.equal(copy.mode, source.mode)
+  assert.equal(copy.permission, source.permission)
+  assert.equal(copy.avatar.image, source.avatar.image)
+  assert.equal(copy.sectionId, source.sectionId)
+  assert.equal(copy.pinned, true)
+  assert.equal(copy.hidden, false, 'the copy remains discoverable')
+  assert.equal(copy.workDir, undefined)
+  assert.equal(copy.extraDirs, undefined)
+  assert.equal(copy.memberDirs, undefined)
+  assert.equal(copy.todos, undefined)
+  assert.deepEqual(host.ledger.after(`group-${source.id}`, 0).map(entry => entry.text), ['Old project transcript'])
+  assert.deepEqual(host.ledger.after(`group-${copy.id}`, 0), [], 'the new group has no transcript')
+  assert.equal(source.hidden, true)
+  assert.equal(source.workDir, '/old/project')
+
+  source.admin = null
+  const fallbackResponse = await call('copy-room', { id: source.id, name: 'Fallback project' })
+  assert.equal(fallbackResponse.ok, true)
+  assert.equal(fallbackResponse.value.admin, chief, 'a copy without a valid source admin picks a Main Bot')
+  assert.equal(source.admin, null, 'making the fallback copy does not edit the source admin')
+})
+
 test('a Bot takes a thinking level its model serves, applied with the model', async (t) => {
   const reasoning = { 'deepseek/deepseek-v4-flash': { reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }], defaultEffort: 'high' } } }
   const { call, stop, selected } = start(undefined, { models: ['deepseek-v4-flash'], reasoning })

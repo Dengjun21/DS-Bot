@@ -1,7 +1,36 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { findMessageRow, messageAnchor, messageJumpTarget } from '../src/client/message-jump.js'
+import { findMessageRow, highlightMessage, messageAnchor, messageJumpTarget } from '../src/client/message-jump.js'
 import { stackReplies } from '../src/shared/group-replies.js'
+
+test('a selected message can jump to its start while preserving the normal centered jump', () => {
+  const originalSetTimeout = globalThis.setTimeout
+  const originalClearTimeout = globalThis.clearTimeout
+  let clearHighlight
+  const added = []
+  const removed = []
+  let scrollOptions
+  const row = {
+    scrollIntoView: options => { scrollOptions = options },
+    classList: { add: value => added.push(value), remove: value => removed.push(value) },
+  }
+  globalThis.setTimeout = callback => { clearHighlight = callback; return 1 }
+  globalThis.clearTimeout = () => {}
+  try {
+    highlightMessage(row, undefined, { block: 'start' })
+    assert.deepEqual(scrollOptions, { block: 'start', behavior: 'instant' })
+    assert.deepEqual(added, ['bt-message-jump'])
+    clearHighlight()
+    assert.deepEqual(removed, ['bt-message-jump'])
+
+    highlightMessage(row)
+    assert.deepEqual(scrollOptions, { block: 'center', behavior: 'instant' })
+    clearHighlight()
+  } finally {
+    globalThis.setTimeout = originalSetTimeout
+    globalThis.clearTimeout = originalClearTimeout
+  }
+})
 
 test('a palette response hit prefers the reply when its prompt has the same text', () => {
   const snippet = 'Repeat this phrase'

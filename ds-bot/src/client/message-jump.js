@@ -55,9 +55,9 @@ export function findMessageRow(root, { sessionId, sessionIds, turn, snippet, syn
 
 const highlights = new WeakMap()
 
-export function highlightMessage(row, onClear) {
+export function highlightMessage(row, onClear, { block = 'center' } = {}) {
   highlights.get(row)?.()
-  row.scrollIntoView({ block: 'center', behavior: 'instant' })
+  row.scrollIntoView({ block, behavior: 'instant' })
   row.classList.add(HIGHLIGHT_CLASS)
   const clear = () => {
     clearTimeout(timer)

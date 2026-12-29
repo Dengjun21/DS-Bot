@@ -36,7 +36,7 @@ runInNewContext(bundle.outputFiles[0].text, {
     return platform[name]
   },
 })
-const { DetailsDrawer } = module.exports
+const { DetailsDrawer, ChatHistoryActions } = module.exports
 
 const bot = { id: 'a', name: 'Chief', sessionId: 'a' }
 const room = { id: 'g', name: 'Writers', named: true, members: ['a'] }
@@ -397,7 +397,7 @@ test('no Bot shows a Sessions list or New session control, including local-agent
 // A second instance of the drawer bundle whose React runs effects at once and keeps
 // one state slot, so the status line can resolve its host read and render.
 
-test('the Bot status line needs the runStats action and then draws turns, speed, cache and context', () => {
+test('the Bot status line needs the runStats action and then draws turns, detailed token buckets, cache and context', () => {
   runStatsState = undefined
   const bot = { id: 'a', name: 'Chief', sessionId: 'a' }
   // Without the action the line stays away instead of drawing itself empty.
@@ -417,8 +417,39 @@ test('the Bot status line needs the runStats action and then draws turns, speed,
   const line = textOf(node)
   assert.match(line, /12 turns/)
   assert.match(line, /38 tok\/s/)
+  assert.match(line, /Input tokens 1,000/)
+  assert.match(line, /Uncached input 50/)
+  assert.match(line, /Cache read 900/)
+  assert.match(line, /Cache write 50/)
+  assert.match(line, /Output tokens 400/)
   assert.match(line, /Cache hit 90%/)
   assert.match(line, /Context 41%/)
   // Moving to another part clears the previous part's figures until the new read finishes.
   assert.equal(RunStats({ bot, part: 'a-2', running: false, actions: { runStats: () => ({ then() {} }) } }), null)
+})
+
+test('Bot details export the whole transcript and offer only direct private-chat handoffs to other Bots', () => {
+  const peer = { id: 'b', name: 'Helper', sessionId: 'b-current' }
+  const live = { ...roster, bots: [bot, peer], byId: { a: bot, b: peer }, roomsById: { g: room }, readOnly: false }
+  const actions = { exportChat: () => Promise.resolve(''), handoffChat: () => Promise.resolve('Helper') }
+  const node = named(drawer('a', actions, live), 'ChatHistoryActions')[0]
+  assert.ok(node)
+  assert.equal(node.props.bot.id, 'a')
+  const rendered = ChatHistoryActions(node.props)
+  const findTag = (value, tag) => {
+    if (Array.isArray(value)) return value.map(child => findTag(child, tag)).find(found => found !== null) ?? null
+    if (value === null || typeof value !== 'object') return null
+    if (value.type === tag) return value
+    for (const child of value.children ?? []) {
+      const found = findTag(child, tag)
+      if (found) return found
+    }
+    return null
+  }
+  const select = findTag(rendered, 'select')
+  assert.ok(select)
+  assert.deepEqual(select.children.map(option => option.props?.value), ['', 'b'])
+  assert.match(textOf(rendered), /Export conversation/)
+  assert.match(textOf(rendered), /Send full history/)
+  assert.match(textOf(rendered), /sequential handoff/i)
 })
