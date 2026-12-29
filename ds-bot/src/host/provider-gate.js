@@ -1,6 +1,9 @@
 // Adaptive per-provider concurrency and priority gate on `llm/stream`.
 //
-// Healthy providers run unbounded (`limit = Infinity`) with zero artificial cap.
+// Healthy providers have no global cap; group streams are paced separately to
+// keep large fan-outs from overwhelming a provider before congestion is detected.
+// Group local-agent streams share a separate admission pool across CLI routes;
+// it bounds starts, not external process lifetime or machine resource use.
 // Only when a provider exhibits concrete congestion under concurrent load (TIMEOUT,
 // RATE_LIMIT, SERVER/overload, or TRANSPORT while >=2 streams overlap) does its
 // concurrency window tighten (AIMD) and prioritize interactive user DMs ahead of
@@ -13,6 +16,10 @@ import { isOverloadFailure, normalizeFailureCode } from './overload.js'
 import { rootOf, serviceOf, unwrapService } from './services.js'
 
 const DEFAULT_RECOVERY_WINDOW_MS = 60_000
+// This controls simultaneous model calls, not membership or queued work.
+const GROUP_STREAM_CONCURRENCY = 8
+const LOCAL_AGENT_POOL = Symbol.for('ds-bot:local-group-streams')
+const GROUP_QUEUE_HEARTBEAT_MS = 60_000
 const CONGESTION_CODES = new Set(['TIMEOUT', 'RATE_LIMIT', 'SERVER', 'TRANSPORT'])
 // Preserve active entries, queued waiters, and learned congestion windows across
 // in-place plugin reloads without mutating DSH services.
@@ -94,12 +101,14 @@ function classifyRequest(rt, options) {
   const logicalSessionId = rt.originalSessionId?.(options) ?? options?.sessionId
   const isAux = options?.purpose !== undefined || rt.ownRequest?.(options) === true
   const isResume = !isAux && isResumeOpeningRequest(rt, options, logicalSessionId)
-  if (isAux || isResume) return { priority: 2, isResume, logicalSessionId }
+  const isGroup = typeof logicalSessionId === 'string' && (rt.groupOwners?.has(logicalSessionId) === true
+    || typeof rt.taskOwners?.get(logicalSessionId)?.roomId === 'string')
+  if (isAux || isResume) return { priority: 2, isResume, isGroup, logicalSessionId }
   const isInteractiveDm = typeof logicalSessionId === 'string' && logicalSessionId !== ''
     && rt.chatOwners?.has(logicalSessionId) === true
     && rt.taskOwners?.has(logicalSessionId) !== true
     && rt.groupOwners?.has(logicalSessionId) !== true
-  return { priority: isInteractiveDm ? 0 : 1, isResume: false, logicalSessionId }
+  return { priority: isInteractiveDm ? 0 : 1, isResume: false, isGroup, logicalSessionId }
 }
 
 function abortedChunk(message = 'Request aborted') {
@@ -139,6 +148,7 @@ export function install(rt) {
         limit: Infinity,
         inFlight: 0,
         resumeInFlight: 0,
+        groupInFlight: 0,
         cleanStreak: 0,
         lastCongestedAt: 0,
         congestedEpoch: 0,
@@ -162,17 +172,20 @@ export function install(rt) {
     }
   }
 
-  const canAdmit = (state, isResume) => {
+  const canAdmit = (state, { isResume, isGroup }) => {
     if (state.inFlight >= state.limit) return false
     if (isResume && state.resumeInFlight >= 1) return false
+    if (isGroup && (state.groupInFlight ?? 0) >= GROUP_STREAM_CONCURRENCY) return false
     return true
   }
 
-  const admitEntry = (state, isResume) => {
+  const admitEntry = (state, { isResume, isGroup }) => {
     state.inFlight += 1
     if (isResume) state.resumeInFlight += 1
+    if (isGroup) state.groupInFlight = (state.groupInFlight ?? 0) + 1
     const entry = {
       isResume,
+      isGroup,
       epoch: state.congestedEpoch,
       peakConcurrency: state.inFlight,
     }
@@ -189,7 +202,7 @@ export function install(rt) {
       let pickedIndex = -1
       for (let i = 0; i < state.queue.length; i += 1) {
         const candidate = state.queue[i]
-        if (!canAdmit(state, candidate.isResume)) continue
+        if (!canAdmit(state, candidate)) continue
         if (pickedIndex === -1) {
           pickedIndex = i
           continue
@@ -206,29 +219,36 @@ export function install(rt) {
         waiter.resolve(undefined)
         continue
       }
-      const entry = admitEntry(state, waiter.isResume)
+      const entry = admitEntry(state, waiter)
       waiter.slot.entry = entry
       waiter.resolve(entry)
     }
   }
 
-  const acquire = (state, { priority, isResume }, signal, slot) => {
+  const acquire = (state, { priority, isResume, isGroup, logicalSessionId }, signal, slot) => {
     maybeRecoverIdle(state)
     if (signal?.aborted) return Promise.resolve(undefined)
-    if (canAdmit(state, isResume)) {
-      const entry = admitEntry(state, isResume)
+    if (canAdmit(state, { isResume, isGroup })) {
+      const entry = admitEntry(state, { isResume, isGroup })
       slot.entry = entry
       return Promise.resolve(entry)
     }
     return new Promise((resolve) => {
+      // Waiting for a provider slot is not a stalled Bot: keep its room waiter
+      // alive until dispatch or cancellation, even for queues longer than its reply timeout.
+      const configuredHeartbeat = store.activeRt?.config?.providerGateQueueHeartbeatMs
+      const heartbeatMs = Number.isFinite(configuredHeartbeat) && configuredHeartbeat > 0 ? configuredHeartbeat : GROUP_QUEUE_HEARTBEAT_MS
+      const heartbeat = isGroup ? setInterval(() => store.activeRt?.touchRoomTurn?.(logicalSessionId), heartbeatMs) : null
+      heartbeat?.unref?.()
       const waiter = {
         priority,
         isResume,
+        isGroup,
         seq: ++store.nextSeq,
         signal,
         slot,
         resolve,
-        cleanup: () => signal?.removeEventListener('abort', onAbort),
+        cleanup: () => { if (heartbeat) clearInterval(heartbeat); signal?.removeEventListener('abort', onAbort) },
       }
       function onAbort() {
         const idx = state.queue.indexOf(waiter)
@@ -295,12 +315,16 @@ export function install(rt) {
 
   ctx.on?.('llm/stream', function gateSharedProvider(options, next) {
     const provider = typeof options?.provider === 'string' ? options.provider.trim() : ''
-    if (provider === '' || rt.isLocalAgentRoute?.(provider) === true) return next()
+    if (provider === '') return next()
+    const classification = classifyRequest(rt, options)
+    const localAgent = rt.isLocalAgentRoute?.(provider) === true
+    // Only group turns use this shared local pool. Keep local auxiliary operations
+    // (e.g. title/compaction) and interactive chats on their existing direct path.
+    if (localAgent && (!classification.isGroup || options.purpose !== undefined || rt.ownRequest?.(options) === true)) return next()
     // Follow only the turn's own AbortSignal so in-place plugin reloads never abort
     // live DSH turns that the replacement runtime adopts.
     const signal = options.signal
-    const state = stateOf(provider)
-    const classification = classifyRequest(rt, options)
+    const state = stateOf(localAgent ? LOCAL_AGENT_POOL : provider)
 
     return (async function* gatedStream() {
       if (signal?.aborted) {
@@ -319,6 +343,7 @@ export function install(rt) {
           return
         }
         store.activeRt?.noteProviderStreamDispatch?.(classification.logicalSessionId)
+        if (classification.isGroup) store.activeRt?.touchRoomTurn?.(classification.logicalSessionId)
         const inner = next()
         iterator = inner[Symbol.asyncIterator]()
         while (true) {
@@ -340,7 +365,7 @@ export function install(rt) {
             recorded = true
             const kind = value.reason?.kind
             if (kind === 'error') {
-              recordFailure(state, entry, value.reason?.failure)
+              if (!localAgent) recordFailure(state, entry, value.reason?.failure)
             } else if (kind === 'stop' || kind === 'tool-calls' || kind === 'max-tokens') {
               recordSuccess(state)
             }
@@ -350,7 +375,7 @@ export function install(rt) {
       } catch (error) {
         if (!signal?.aborted && !recorded && slot.entry !== undefined) {
           recorded = true
-          recordFailure(state, slot.entry, error?.failure ?? error)
+          if (!localAgent) recordFailure(state, slot.entry, error?.failure ?? error)
         }
         throw error
       } finally {
@@ -367,6 +392,7 @@ export function install(rt) {
           state.active.delete(entry)
           state.inFlight = Math.max(0, state.inFlight - 1)
           if (entry.isResume) state.resumeInFlight = Math.max(0, state.resumeInFlight - 1)
+          if (entry.isGroup) state.groupInFlight = Math.max(0, (state.groupInFlight ?? 0) - 1)
           drain(state)
         }
       }
@@ -377,10 +403,12 @@ export function install(rt) {
     const out = {}
     for (const [provider, state] of providers) {
       maybeRecoverIdle(state)
-      out[provider] = {
+      out[provider === LOCAL_AGENT_POOL ? 'local-agent-group-pool' : provider] = {
         limit: state.limit,
         inFlight: state.inFlight,
         resumeInFlight: state.resumeInFlight,
+        groupInFlight: state.groupInFlight ?? 0,
+        groupLimit: GROUP_STREAM_CONCURRENCY,
         queued: state.queue.length,
         cleanStreak: state.cleanStreak,
       }

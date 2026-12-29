@@ -172,4 +172,8 @@ export const KNOWLEDGE_PT = {
   "Review proposal": "Revisar proposta",
   "Review {title}": "Revisar {title}",
   "Knowledge sections": "Seções de conhecimento",
+  "Members": "Membros",
+  "Tasks": "Tarefas",
+  "No results": "Nenhum resultado",
+  "Other": "Outros",
 }

@@ -14,10 +14,8 @@ const BRIEF_MAX = 2000
 const TEXT_MAX = 2000
 const RULE_MAX = 300
 const RULES_MAX = 20
-const STAGES_MAX = 20
 const STAGE_TITLE_MAX = 80
 const STAGE_ACCEPTANCE_MAX = 1000
-const TASKS_MAX = 12
 const TASK_MAX = 500
 const NOTE_MAX = 300
 const REASON_MAX = 300
@@ -87,7 +85,6 @@ function newGoal({ brief = '', title, by = 'user', event = 'draft' } = {}, now) 
 // resolves a name to the member or undefined; `memberNames` is for the refusal.
 function cleanStages(room, list, action, memberOf, memberNames) {
   if (!Array.isArray(list) || list.length === 0) return { error: required('stages', action) }
-  if (list.length > STAGES_MAX) return { error: tooMany('stages', STAGES_MAX) }
   const stages = []
   for (const [index, item] of list.entries()) {
     const n = index + 1
@@ -99,7 +96,6 @@ function cleanStages(room, list, action, memberOf, memberNames) {
     if (acceptance.length > STAGE_ACCEPTANCE_MAX) return { error: tooLong(`stage ${n} acceptance`, STAGE_ACCEPTANCE_MAX) }
     const items = Array.isArray(item?.tasks) ? item.tasks : []
     if (items.length === 0) return { error: required(`stage ${n} tasks`, action) }
-    if (items.length > TASKS_MAX) return { error: tooMany(`tasks in stage ${n}`, TASKS_MAX) }
     const tasks = []
     for (const entry of items) {
       const name = String(entry?.bot ?? '').trim()
@@ -234,7 +230,6 @@ export function reviseGoal(room, input, by, memberOf, memberNames, now = Date.no
     cleaned = cleanStages(room, input.stages, 'revise', memberOf, memberNames)
     if (cleaned.error !== undefined) return cleaned
     keep = goal.stages.slice(0, Math.max(0, goal.current))
-    if (keep.length + cleaned.stages.length > STAGES_MAX) return { error: tooMany('stages', STAGES_MAX) }
   }
   if (input.title !== undefined && String(input.title).trim() !== '') goal.title = String(input.title).trim()
   if (input.objective !== undefined) goal.objective = String(input.objective).trim()

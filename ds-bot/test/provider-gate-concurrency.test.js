@@ -412,19 +412,22 @@ test('turns.js touchRoomTurn ignores retry/bookkeeping events and responds to re
   assert.equal(touches, 3)
 })
 
-test('restart-resumed turns pace 1-at-a-time per provider while fresh DMs run unblocked', async (t) => {
-  const resumeIds = Array.from({ length: 4 }, (_, i) => SessionId(`resume-bot-${i + 1}`))
+test('large restart-resumed group paces 1-at-a-time per provider while fresh DMs run unblocked', async (t) => {
+  const resumeIds = Array.from({ length: 20 }, (_, i) => SessionId(`resume-bot-${i + 1}`))
   const dmId = SessionId('fresh-dm-bot')
   const chatOwners = new Map([
     ...resumeIds.map((sid, i) => [sid, `bot-${i + 1}`]),
     [dmId, 'fresh-dm'],
   ])
 
+  const groupOwners = new Map(resumeIds.map((sid, i) => [sid, { roomId: 'restart-room', botId: `bot-${i + 1}` }]))
   let activeResume = 0
   let maxConcurrentResume = 0
+  let completedResume = 0
   let dmRanDuringResume = false
   const firstResumeEntered = Promise.withResolvers()
   const releaseFirstResume = Promise.withResolvers()
+  t.after(() => releaseFirstResume.resolve())
 
   class PacingAdapter extends LlmAdapter {
     providerRetryPolicy = () => resolveRetryPolicy({ mode: 'normal', maxRetries: 0, backoff: fastBackoff }, 'custom-relay')
@@ -451,12 +454,12 @@ test('restart-resumed turns pace 1-at-a-time per provider while fresh DMs run un
         yield { type: 'block-end', index: 0, block: { type: 'text', text: 'ok' } }
         yield { type: 'finish', reason: { kind: 'stop' } }
       } finally {
-        if (isResume) activeResume -= 1
+        if (isResume) { activeResume -= 1; completedResume++ }
       }
     }
   }
 
-  const { harness } = await setupLoopRuntime(t, { adapter: new PacingAdapter(), chatOwners })
+  const { rt, harness } = await setupLoopRuntime(t, { adapter: new PacingAdapter(), chatOwners, groupOwners })
   const resumeAgents = await Promise.all(resumeIds.map(sid => harness.create(sid, { provider: 'custom-relay', model: 'm' })))
   const dmAgent = await harness.create(dmId, { provider: 'custom-relay', model: 'm' })
 
@@ -469,6 +472,7 @@ test('restart-resumed turns pace 1-at-a-time per provider while fresh DMs run un
   await firstResumeEntered.promise
   await new Promise(resolve => setTimeout(resolve, 20))
   assert.equal(maxConcurrentResume, 1, 'restart-resumed turns must pace 1-at-a-time per provider')
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].queued, 19)
 
   // Fresh interactive DM runs immediately even while resume-bot-1 is in flight.
   dmAgent.followup(createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } }))
@@ -478,6 +482,9 @@ test('restart-resumed turns pace 1-at-a-time per provider while fresh DMs run un
   releaseFirstResume.resolve()
   await Promise.all(resumeAgents.map(a => a.whenIdle()))
   assert.equal(maxConcurrentResume, 1)
+  assert.equal(completedResume, 20)
+  for (const agent of resumeAgents) assert.equal(agent.session.snapshotEvents().filter(e => e.type === 'turn/end').at(-1)?.data.reason.kind, 'completed')
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].queued, 0)
 })
 
 test('repeated restart interruption breaks infinite auto-resume loop for foreground chats and tasks', async (t) => {
@@ -1047,4 +1054,150 @@ test('context-only snapshot messages in a recovery turn do not bypass restart pa
   releaseFirst.resolve()
   await Promise.all([p1, p2, pFallback])
   assert.equal(maxConcurrentResume, 1)
+})
+
+test('large group fan-out queues above eight per provider without blocking a fresh DM', async t => {
+  const ids = Array.from({ length: 30 }, (_, i) => SessionId(`large-group-${i}`))
+  const dm = SessionId('large-group-dm')
+  const groupOwners = new Map(ids.slice(0, -1).map((id, i) => [id, { roomId: 'large', botId: `bot-${i}` }]))
+  const chatOwners = new Map([[dm, 'dm']])
+  const release = Promise.withResolvers()
+  t.after(() => release.resolve())
+  let active = 0, peak = 0, groupStarts = 0, dmStarted = false, heartbeats = 0
+  class LargeGroupAdapter extends LlmAdapter {
+    providerRetryPolicy = () => resolveRetryPolicy({ mode: 'normal', maxRetries: 0, backoff: fastBackoff }, 'custom-relay')
+    async resolveModel(provider, id) { return { provider, id, name: id, inputModalities: ['text'], context: { contextWindow: 100_000 } } }
+    async *stream(options) {
+      const group = options.sessionId !== dm
+      if (group) { active++; groupStarts++; peak = Math.max(peak, active) } else dmStarted = true
+      try {
+        if (group) await release.promise
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: 'ok' }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: 'ok' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      } finally { if (group) active-- }
+    }
+  }
+  const { rt, harness } = await setupLoopRuntime(t, { adapter: new LargeGroupAdapter(), groupOwners, chatOwners, config: { providerGateQueueHeartbeatMs: 10 } })
+  rt.touchRoomTurn = () => { heartbeats++ }
+  rt.taskOwners.set(ids[29], { roomId: 'large', botId: 'bot-29', taskId: 'task-29' })
+  const agents = await Promise.all(ids.map(id => harness.create(id, { provider: 'custom-relay', model: 'm' })))
+  const dmAgent = await harness.create(dm, { provider: 'custom-relay', model: 'm' })
+  for (const agent of agents) agent.followup(createUserMessage({ content: [{ type: 'text', text: 'work' }], source: { kind: 'user' } }))
+  const deadline = Date.now() + 10_000
+  while ((rt.providerGateSnapshot()['custom-relay']?.queued ?? 0) < 22 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(groupStarts, 8)
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].queued, 22)
+  await new Promise(resolve => setTimeout(resolve, 35))
+  assert.ok(heartbeats > 0, 'queued group turns remain live while awaiting capacity')
+  agents[29].cancel({ kind: 'user' })
+  await agents[29].whenIdle()
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].queued, 21)
+  dmAgent.followup(createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }))
+  await dmAgent.whenIdle()
+  assert.equal(dmStarted, true)
+  assert.equal(groupStarts, 8)
+  release.resolve()
+  await Promise.all(agents.map(agent => agent.whenIdle()))
+  assert.equal(groupStarts, 29, 'cancelled queued work is not dispatched')
+  for (const agent of agents.slice(0, 29)) assert.equal(agent.session.snapshotEvents().filter(e => e.type === 'turn/end').at(-1)?.data.reason.kind, 'completed')
+  assert.ok(peak <= 8)
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].queued, 0)
+  assert.equal(rt.providerGateSnapshot()['custom-relay'].groupInFlight, 0)
+  const settledHeartbeats = heartbeats
+  await new Promise(resolve => setTimeout(resolve, 30))
+  assert.equal(heartbeats, settledHeartbeats, 'queue heartbeats stop when work settles')
+})
+
+test('large group gate retains all occupied slots and queued work across plugin reload', async t => {
+  const sharedLlm = {}
+  const ids = Array.from({ length: 21 }, (_, i) => `reload-large-${i}`)
+  const owners = new Map(ids.map((id, i) => [id, { roomId: 'large', botId: `bot-${i}` }]))
+  const makeHost = () => {
+    let handler, dispose
+    const ctx = {
+      llm: sharedLlm, get: name => name === 'llm' ? sharedLlm : undefined,
+      on: (name, fn) => { if (name === 'llm/stream') handler = fn; return () => {} },
+      effect: fn => { dispose = fn() },
+    }
+    const rt = { ctx, groupOwners: owners, taskOwners: new Map(), chatOwners: new Map(), isLocalAgentRoute: () => false }
+    installProviderGate(rt)
+    return { rt, handler, dispose }
+  }
+  const release = Promise.withResolvers()
+  t.after(() => release.resolve())
+  let active = 0, peak = 0, completed = 0
+  const run = (host, id) => (async () => {
+    const stream = host.handler({ provider: 'reload-relay', sessionId: id, signal: new AbortController().signal, messages: [] }, async function* () {
+      active++
+      peak = Math.max(peak, active)
+      try {
+        await release.promise
+        completed++
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      } finally { active-- }
+    })
+    for await (const chunk of stream) assert.equal(chunk.reason?.kind, 'stop')
+  })()
+  const first = makeHost()
+  const work = ids.slice(0, 20).map(id => run(first, id))
+  const deadline = Date.now() + 10_000
+  while ((first.rt.providerGateSnapshot()['reload-relay']?.queued ?? 0) < 12 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
+  assert.equal(first.rt.providerGateSnapshot()['reload-relay'].groupInFlight, 8)
+  assert.equal(first.rt.providerGateSnapshot()['reload-relay'].queued, 12)
+  first.dispose()
+  const second = makeHost()
+  assert.equal(second.rt.providerGateSnapshot()['reload-relay'].groupInFlight, 8)
+  assert.equal(second.rt.providerGateSnapshot()['reload-relay'].queued, 12)
+  work.push(run(second, ids[20]))
+  await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(second.rt.providerGateSnapshot()['reload-relay'].queued, 13)
+  release.resolve()
+  await Promise.all(work)
+  assert.equal(completed, 21)
+  assert.ok(peak <= 8)
+  assert.equal(second.rt.providerGateSnapshot()['reload-relay'].groupInFlight, 0)
+  assert.equal(second.rt.providerGateSnapshot()['reload-relay'].queued, 0)
+  second.dispose()
+})
+
+test('local group streams share an admission pool across CLI routes without blocking DMs or auxiliary work', async t => {
+  let handler
+  const ctx = { on: (name, fn) => { if (name === 'llm/stream') handler = fn; return () => {} }, effect: fn => fn() }
+  const ids = Array.from({ length: 18 }, (_, i) => `local-group-${i}`)
+  const rt = {
+    ctx, groupOwners: new Map(ids.map(id => [id, { roomId: 'r', botId: id }])),
+    taskOwners: new Map(), chatOwners: new Map([['local-dm', 'dm']]),
+    isLocalAgentRoute: provider => provider.startsWith('local-'),
+  }
+  installProviderGate(rt)
+  const release = Promise.withResolvers()
+  t.after(() => release.resolve())
+  let active = 0, peak = 0, groupStarts = 0, directStarts = 0
+  const run = (id, provider, purpose) => (async () => {
+    const stream = handler({ provider, sessionId: id, purpose, signal: new AbortController().signal, messages: [] }, async function* () {
+      const groupTurn = id !== 'local-dm' && purpose === undefined
+      if (groupTurn) { active++; groupStarts++; peak = Math.max(peak, active) } else directStarts++
+      try {
+        if (groupTurn) await release.promise
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      } finally { if (groupTurn) active-- }
+    })
+    for await (const chunk of stream) assert.equal(chunk.reason?.kind, 'stop')
+  })()
+  const work = ids.map((id, i) => run(id, i % 2 ? 'local-codex' : 'local-claude'))
+  const deadline = Date.now() + 10_000
+  while (((rt.providerGateSnapshot()['local-agent-group-pool']?.queued ?? 0) < 10 || groupStarts < 8) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
+  assert.equal(groupStarts, 8)
+  assert.equal(rt.providerGateSnapshot()['local-agent-group-pool'].queued, 10)
+  await Promise.all([run('local-dm', 'local-codex'), run(ids[0], 'local-claude', 'compaction')])
+  assert.equal(directStarts, 2)
+  assert.equal(groupStarts, 8)
+  release.resolve()
+  await Promise.all(work)
+  assert.equal(groupStarts, 18)
+  assert.ok(peak <= 8)
+  assert.equal(rt.providerGateSnapshot()['local-agent-group-pool'].queued, 0)
+  assert.equal(rt.providerGateSnapshot()['local-agent-group-pool'].groupInFlight, 0)
 })
