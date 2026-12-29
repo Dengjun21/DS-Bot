@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
+import { MESSAGE_JUMP_EVENT } from '../../ds-bot/src/shared/message-jump-event.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '../..')
@@ -747,6 +748,45 @@ test('behavior lock: landOn and recoverOpening honor navSeq and follow part roll
   } finally {
     stop()
   }
+})
+
+test('desktop accepts plugin message jumps so the transcript can page to older group parts', async () => {
+  const d = await bootDesktop({ callHandler: async endpoint => (endpoint === 'state' ? makeRealHostState() : {}) })
+  const stop = d.team.start()
+  try {
+    await tick()
+    await tick()
+    let prevented = false
+    d.fireWindowEvent(MESSAGE_JUMP_EVENT, {
+      detail: {
+        sessionId: 'room-1-p2',
+        target: {
+          group: true,
+          role: 'prompt',
+          messageId: 'group-user:user-7',
+          sessionIds: ['room-1-p2', 'room-1', 'room-1-p1'],
+        },
+      },
+      preventDefault: () => { prevented = true },
+    })
+
+    assert.equal(prevented, true, 'the app claimed the message-jump event')
+    assert.equal(d.team.snapshots.shown(), 'room-1-p2')
+    const jump = d.team.snapshots.ui().messageJump
+    assert.equal(jump.sessionId, 'room-1-p2')
+    assert.equal(jump.group, true)
+    assert.equal(jump.role, 'prompt')
+    assert.equal(jump.messageId, 'group-user:user-7')
+    assert.deepEqual([...jump.sessionIds], ['room-1-p2', 'room-1', 'room-1-p1'])
+  } finally {
+    stop()
+  }
+  let preventedAfterStop = false
+  d.fireWindowEvent(MESSAGE_JUMP_EVENT, {
+    detail: { sessionId: 'room-1-p2', target: { group: true, role: 'prompt', messageId: 'group-user:later' } },
+    preventDefault: () => { preventedAfterStop = true },
+  })
+  assert.equal(preventedAfterStop, false, 'the app stops listening when the team stops')
 })
 
 test('behavior lock: desktop ui defaults, cross-window storage sync, and setChatCovered parity on both hosts', async () => {

@@ -7,6 +7,9 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party code in this repository
 ==============================================================================
 
+Knowledge profile registration uses yaml (https://github.com/eemeli/yaml),
+Copyright Eemeli Aro, ISC License. The dependency's license ships with the package.
+
 Android document previews use these MIT-licensed dependencies:
   - fflate — https://github.com/101arrowz/fflate, Copyright (c) 2026 Arjun Barrett
   - htmlparser2 — https://github.com/fb55/htmlparser2, Copyright 2010, 2011 Chris Winberry

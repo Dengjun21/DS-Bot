@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { DICTIONARY, LANGUAGES, dateLocale, ensureLocale, hostText, installLocale, isLocaleLoaded, language, loadAllLocales, t } from '../src/client/i18n.js'
 import * as i18nMod from '../src/client/i18n.js'
 import { DSH_JA, HOST_ERRORS_JA } from '../src/client/locales/ja.js'
+import { KNOWLEDGE_ZH } from '../src/client/locales/knowledge-zh.js'
 import { DSH_KO, HOST_ERRORS_KO } from '../src/client/locales/ko.js'
 import { DSH_ES, HOST_ERRORS_ES } from '../src/client/locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR } from '../src/client/locales/fr.js'
@@ -173,6 +174,24 @@ test('every literal the client translates has an entry in all supported locales'
   assert.deepEqual(missing, [])
 })
 
+test('Knowledge copy and placeholders are complete across every language in the settings menu', async () => {
+  await loadAllLocales()
+  const locales = ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt']
+  const page = readFileSync(new URL('../src/client/knowledge-page.js', import.meta.url), 'utf8')
+  const keys = new Set(Object.keys(KNOWLEDGE_ZH))
+  for (const match of page.matchAll(/\b(?:t|kt|button|notify)\(\s*'([^']+)'/g)) keys.add(match[1])
+  for (const match of page.matchAll(/\bpage\('([^']+)',\s*'([^']+)'/g)) keys.add(match[2])
+  for (const lang of locales) for (const key of keys) {
+    const translated = DICTIONARY[lang]?.[key]
+    assert.equal(typeof translated, 'string', `${lang}: missing ${key}`)
+    const tokens = value => [...new Set(value.match(/\{\w+\}/g) ?? [])].sort()
+    assert.deepEqual(tokens(translated), tokens(key), `${lang}: placeholders for ${key}`)
+  }
+  for (const lang of ['ru', 'pt']) for (const key of ['Browse folders…', 'Use this folder', 'Folder: {folder}', 'Up one level', 'No folders inside.']) {
+    assert.notEqual(DICTIONARY[lang][key], undefined, `${lang}: folder picker ${key}`)
+  }
+})
+
 test('every DICTIONARY.zh key exists in all other supported locales', () => {
   const missing = []
   const locales = ['zh-TW', 'ja', 'ko', 'es', 'fr', 'de']
@@ -191,8 +210,8 @@ test('copy follows the DSH language across all locales and stays English without
   const mock = fakeLocale('zh')
   const off = installLocale(mock)
   try {
-    assert.equal(LANGUAGES.length, 6)
-    assert.equal(mock.getLocale().locales.length, 8)
+    assert.equal(LANGUAGES.length, 8)
+    assert.equal(mock.getLocale().locales.length, 10)
     assert.equal(language(), 'zh')
     assert.equal(dateLocale(), 'zh-CN')
     assert.equal(t('Message {name}', { name: 'Chief' }), '给 Chief 发消息')
@@ -424,6 +443,26 @@ async function realLocale() {
   return new LocaleRuntime({ emit() {}, effect: fn => fn() })
 }
 
+test('real DSH locale runtime switches Knowledge copy through all listed languages', async t => {
+  const locale = await realLocale()
+  if (!locale) return t.skip('this DSH has no locale runtime to load')
+  // These two are supplied by the DSH host in the language menu.
+  for (const [id, label] of [['ru', 'Русский'], ['pt', 'Português']]) locale.addLanguage({ id, label, fallback: 'en' })
+  await loadAllLocales()
+  const off = installLocale(locale)
+  try {
+    for (const lang of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt']) {
+      locale.setLocale(lang)
+      assert.notEqual(locale.bind('ds-bot')('Knowledge library'), 'Knowledge library', lang)
+      assert.notEqual(hostText('File changed since review. Review it again before publishing'), 'File changed since review. Review it again before publishing', lang)
+      const interpolated = locale.bind('ds-bot')('View {title}', { title: 'Example' })
+      assert.ok(interpolated.includes('Example'), lang)
+    }
+    locale.setLocale('en')
+    assert.equal(locale.bind('ds-bot')('Knowledge library'), 'Knowledge library')
+  } finally { off() }
+})
+
 test('a generated zh-TW dictionary leaves with the namespace owner', async (t) => {
   const locale = await realLocale()
   if (!locale) return t.skip('this DSH has no locale runtime to load')
@@ -492,7 +531,7 @@ test('unloading DS Bot removes only its own dictionaries', async (t) => {
   removeOwner()
 })
 
-test('built plugin client.js registers all 7 non-English locales synchronously without async regression', async () => {
+test('built plugin client.js registers all 9 non-English locales synchronously without async regression', async () => {
   const { runInNewContext } = await import('node:vm')
   const code = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   let entry = null
@@ -524,7 +563,7 @@ test('built plugin client.js registers all 7 non-English locales synchronously w
   const plugin = entry.factory(() => stub())
   assert.equal(typeof plugin.apply, 'function')
 
-  // Verify the built plugin registers all 7 non-English dictionaries synchronously on installLocale.
+  // Verify the built plugin registers all 9 non-English dictionaries synchronously on installLocale.
   const mock = fakeLocale('en')
   const registered = new Map()
   const origRegister = mock.register
@@ -565,9 +604,28 @@ test('built plugin client.js registers all 7 non-English locales synchronously w
       const translated = mock.bind('ds-bot')('Settings')
       assert.notEqual(translated, 'Settings', `plugin client.js must synchronously translate Settings in ${loc}`)
     }
+    for (const loc of ['ru', 'pt']) {
+      assert.ok(registered.has(loc), `plugin client.js must synchronously register ${loc}`)
+      mock.setActive(loc)
+      assert.notEqual(mock.bind('ds-bot')('Knowledge library'), 'Knowledge library', loc)
+    }
     mock.setActive('en')
     assert.equal(mock.bind('ds-bot')('Settings'), 'Settings')
   } finally {
     for (const off of cleanups.reverse()) { try { off() } catch { /* ignore */ } }
   }
+})
+
+test('large group and task search labels are translated in every displayed non-English language', async () => {
+  const mock = fakeLocale('en')
+  const off = installLocale(mock)
+  try {
+    for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt']) {
+      mock.setActive(loc)
+      await ensureLocale(loc)
+      for (const key of ['Search', 'Members', 'Tasks', 'No results', 'Other']) {
+        assert.notEqual(t(key), key, `${loc}: ${key}`)
+      }
+    }
+  } finally { off() }
 })

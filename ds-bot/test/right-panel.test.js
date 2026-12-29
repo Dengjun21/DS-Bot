@@ -36,7 +36,7 @@ runInNewContext(bundle.outputFiles[0].text, {
     return platform[name]
   },
 })
-const { DetailsDrawer } = module.exports
+const { DetailsDrawer, ChatHistoryActions } = module.exports
 
 const bot = { id: 'a', name: 'Chief', sessionId: 'a' }
 const room = { id: 'g', name: 'Writers', named: true, members: ['a'] }
@@ -250,6 +250,61 @@ const named = (node, name, expand = false, out = []) => {
   for (const child of node.children ?? []) named(child, name, expand, out)
   return out
 }
+const byClass = (node, name) => {
+  if (Array.isArray(node)) return node.map(child => byClass(child, name)).find(found => found !== null) ?? null
+  if (node === null || typeof node !== 'object') return null
+  if (node.props?.className === name) return node
+  for (const child of node.children ?? []) {
+    const found = byClass(child, name)
+    if (found) return found
+  }
+  return null
+}
+
+test('each working member has a separate button for its chat and its work trace', () => {
+  const bots = {
+    a: { id: 'a', name: 'Anvil', sessionId: 'a' },
+    b: { id: 'b', name: 'Flint', sessionId: 'b' },
+  }
+  const group = { id: 'g', name: 'Writers', named: true, members: ['a', 'b'], admin: 'a' }
+  const liveRoster = { ...roster, byId: bots, roomsById: { g: group }, bots: Object.values(bots) }
+  const work = {
+    bots: {},
+    rooms: { g: [
+      { botId: 'a', since: 1, tool: 'read' },
+      { botId: 'b', since: 2, tool: 'edit' },
+    ] },
+    approvals: [],
+  }
+  const calls = []
+  const tree = DetailsDrawer({
+    sessionId: 'g', roster: liveRoster,
+    actions: {
+      openSession: id => calls.push(['chat', id]),
+      openMemberWatch: (roomId, botId) => calls.push(['watch', roomId, botId]),
+    },
+    useSessions: hook({ byId: {} }), useSessionStatus: hook(new Map()), useActivity: hook({}),
+    useWork: hook(work), useComputer: hook({ asks: {} }),
+    useBrowserTabs: hook({}), useBrowserPages: hook({}), useBrowserHolds: hook({}),
+  })
+  const [overview] = named(tree, 'GroupOverview')
+  const rows = named(overview.type(overview.props), 'MemberRow')
+  assert.equal(rows.length, 2)
+  for (const rowVNode of rows) {
+    const member = rowVNode.props.member
+    const row = rowVNode.type(rowVNode.props)
+    const chatButton = byClass(row, 'bt-member-open')
+    const [stateVNode] = named(row, 'MemberState')
+    const watchButton = stateVNode.type(stateVNode.props)
+    assert.equal(watchButton.type, 'button')
+    assert.equal(watchButton.props.className, 'bt-member-watch-open')
+    assert.deepEqual(named(chatButton, 'MemberState'), [], 'the trace action must not be nested inside the chat button')
+    chatButton.props.onClick()
+    watchButton.props.onClick()
+    assert.deepEqual(calls.slice(-2), [['chat', member.id], ['watch', 'g', member.id]])
+  }
+})
+
 const hostStrings = (node, out = []) => {
   if (Array.isArray(node)) { for (const child of node) hostStrings(child, out); return out }
   if (typeof node === 'string') { out.push(node); return out }
@@ -342,7 +397,7 @@ test('no Bot shows a Sessions list or New session control, including local-agent
 // A second instance of the drawer bundle whose React runs effects at once and keeps
 // one state slot, so the status line can resolve its host read and render.
 
-test('the Bot status line needs the runStats action and then draws turns, speed, cache and context', () => {
+test('the Bot status line needs the runStats action and then draws turns, detailed token buckets, cache and context', () => {
   runStatsState = undefined
   const bot = { id: 'a', name: 'Chief', sessionId: 'a' }
   // Without the action the line stays away instead of drawing itself empty.
@@ -362,8 +417,39 @@ test('the Bot status line needs the runStats action and then draws turns, speed,
   const line = textOf(node)
   assert.match(line, /12 turns/)
   assert.match(line, /38 tok\/s/)
+  assert.match(line, /Input tokens 1,000/)
+  assert.match(line, /Uncached input 50/)
+  assert.match(line, /Cache read 900/)
+  assert.match(line, /Cache write 50/)
+  assert.match(line, /Output tokens 400/)
   assert.match(line, /Cache hit 90%/)
   assert.match(line, /Context 41%/)
   // Moving to another part clears the previous part's figures until the new read finishes.
   assert.equal(RunStats({ bot, part: 'a-2', running: false, actions: { runStats: () => ({ then() {} }) } }), null)
+})
+
+test('Bot details export the whole transcript and offer only direct private-chat handoffs to other Bots', () => {
+  const peer = { id: 'b', name: 'Helper', sessionId: 'b-current' }
+  const live = { ...roster, bots: [bot, peer], byId: { a: bot, b: peer }, roomsById: { g: room }, readOnly: false }
+  const actions = { exportChat: () => Promise.resolve(''), handoffChat: () => Promise.resolve('Helper') }
+  const node = named(drawer('a', actions, live), 'ChatHistoryActions')[0]
+  assert.ok(node)
+  assert.equal(node.props.bot.id, 'a')
+  const rendered = ChatHistoryActions(node.props)
+  const findTag = (value, tag) => {
+    if (Array.isArray(value)) return value.map(child => findTag(child, tag)).find(found => found !== null) ?? null
+    if (value === null || typeof value !== 'object') return null
+    if (value.type === tag) return value
+    for (const child of value.children ?? []) {
+      const found = findTag(child, tag)
+      if (found) return found
+    }
+    return null
+  }
+  const select = findTag(rendered, 'select')
+  assert.ok(select)
+  assert.deepEqual(select.children.map(option => option.props?.value), ['', 'b'])
+  assert.match(textOf(rendered), /Export conversation/)
+  assert.match(textOf(rendered), /Send full history/)
+  assert.match(textOf(rendered), /sequential handoff/i)
 })

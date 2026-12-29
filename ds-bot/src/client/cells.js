@@ -275,8 +275,8 @@ function useDismiss(open, close, refs) {
   useEscape(() => close(true), open, { priority: ESCAPE_PRIORITY.MENU })
 }
 
-// The hover toolbar beside a reply bubble: Add reaction, Reply, More. `open` is
-// the touch fallback: a tap on the bubble toggles it (see Bubble).
+// The hover toolbar beside a reply bubble: Add reaction, Reply, Copy, More.
+// `open` is the touch fallback: a tap on the bubble toggles it (see Bubble).
 function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
   // The anchor element is kept, not its rect: the visible viewport can move
   // (on-screen keyboard) while the popover is open.
@@ -337,11 +337,12 @@ function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
   return h('div', { ref: tools, className: 'bt-tools', 'data-open': panel !== null || tapped || undefined },
     react ? h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('Add reaction'), title: t('Add reaction'), 'aria-expanded': panel?.kind === 'react', onClick: event => open('react', event) }, h(SmileIcon)) : null,
     sessionId ? h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('Reply'), title: t('Reply'), onClick: () => actions.quote(sessionId, text) }, h(ReplyIcon)) : null,
-    h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('More message actions'), title: t('More'), 'aria-haspopup': 'menu', 'aria-expanded': panel?.kind === 'more', onClick: event => open('more', event) }, copied ? h(CheckIcon) : h(DotsIcon)),
+    h('button', { type: 'button', className: 'bt-tool', 'aria-label': copied ? t('Copied') : t('Copy'), title: copied ? t('Copied') : t('Copy'), onClick: copy }, copied ? h(CheckIcon) : h(CopyIcon)),
+    h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('More message actions'), title: t('More'), 'aria-haspopup': 'menu', 'aria-expanded': panel?.kind === 'more', onClick: event => open('more', event) }, h(DotsIcon)),
     panel?.kind === 'react' ? createPortal(h('div', { ref: pop, className: 'bt-react-strip', role: 'menu', 'aria-label': t('Reactions'), style: place, onKeyDown: onMenuKeyDown },
       REACTIONS.map(emoji => h('button', { key: emoji, type: 'button', role: 'menuitem', 'aria-label': emoji, onClick: () => { close(true); react(emoji) } }, emoji))), popupRoot) : null,
     panel?.kind === 'more' ? createPortal(h('div', { ref: pop, className: 'bt-menu', role: 'menu', 'aria-label': t('Message actions'), style: place, onKeyDown: onMenuKeyDown },
-      item(t('Copy'), CopyIcon, copy), item(t('Download'), DownloadIcon, download)), popupRoot) : null)
+      item(t('Download'), DownloadIcon, download)), popupRoot) : null)
 }
 
 // A Turn's settled thinking time, keyed per turn and refreshed as settled steps grow.
@@ -893,7 +894,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
     : ''
   const showBubble = Boolean(body || code !== undefined || (!hasRich && (row.images || fileNames)))
   const hasMeta = row.via !== undefined || (showTime && Number.isFinite(row.time))
-  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId, row.turn, 'prompt') },
+  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId, row.turn, 'prompt', row.messageId) },
     attachments,
     showBubble ? h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
       control ? h('div', { className: 'bt-fold-body' }, area) : area,
@@ -2002,7 +2003,12 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       if (reply.kind === 'user') {
         return h(EarlierUser, {
           key: `user-${index}`,
-          row: { ...reply, time },
+          row: {
+            ...reply,
+            time,
+            sessionId: reply.sessionId ?? sessionId,
+            ...(Number.isInteger(reply.roomSeq) ? { messageId: `line:${reply.roomSeq}` } : {}),
+          },
           sessionId,
           roster,
           actions,

@@ -1,5 +1,6 @@
 import { Component, createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isMainOf } from './sources.js'
+import { KnowledgePage } from './knowledge-page.js'
 import { ApiIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, GlobeIcon, InfoIcon, KeyboardIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PersonIcon, PhoneIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, ShieldIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from './icons.js'
 import { IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium } from './dsh-primitives.js'
 import { AdminStar, BotAvatar, RoomAvatar } from './mark.js'
@@ -16,7 +17,7 @@ import { SelectMenu } from './select-menu.js'
 import { isLocalRoute } from './agent-routes.js'
 import { noteClientError } from './diagnostics.js'
 import { requestWindowReload } from './reload-action.js'
-import { t } from './i18n.js'
+import { subscribeLocale, t } from './i18n.js'
 import { runningEnterMode } from './enter-key.js'
 import { PREFERENCE_ITEMS, PreferenceSelect, SettingsPreferences } from './settings-preferences.js'
 import { TEAM_TERMS, termOf } from './team-term.js'
@@ -92,6 +93,7 @@ const NAV_GROUPS = [
     pages: [['computer', 'Computer use'], ['browser', 'Browser'], ['web-search', 'Web search'], ['capabilities', 'Capabilities'], ['secrets', 'Secrets']],
     section: 'main',
   },
+  { id: 'knowledge', label: 'Knowledge', icon: 'capabilities', pages: [['knowledge', 'Knowledge']], section: 'main' },
   { id: 'plugins', label: 'Plugins', icon: 'plugins', pages: [['plugins', 'Plugins']], section: 'main' },
   { id: 'usage', label: 'Usage', icon: 'usage', pages: [['usage', 'Usage']], section: 'main' },
   {
@@ -567,6 +569,8 @@ const OWN_HEAD_PARTS = new Set(['groups', 'schedules', 'capabilities', 'feedback
 
 // While `leaving`, the dialog plays its exit and takes no input.
 export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false, dsh }) {
+  const [, setLocaleRevision] = useState(0)
+  useEffect(() => subscribeLocale(() => setLocaleRevision(value => value + 1)), [])
   const [error, setError] = useState('')
   const [palette, setPalette] = useState(false)
   const [paletteFailures, setPaletteFailures] = useState(0)
@@ -1043,6 +1047,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
           : (hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh:web-search') : undefined),
         openEnginePlugins: hasSection(dsh, 'plugins') ? () => actions.openSettings('plugins', 'dsh') : null,
       })
+      case 'knowledge': return h(KnowledgePage, { roster, actions })
       case 'bots': return h(BotsPage, { roster, actions, run })
       case 'groups': return h(GroupsPage, { roster, actions, run })
       case 'schedules': return h(SchedulesPage, { key: request('schedules')?.key ?? 'schedules', roster, actions, start: request('schedules')?.id })

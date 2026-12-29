@@ -21,6 +21,15 @@ test('every package that the app runs on is a dependency, not only a peer', () =
   assert.deepEqual(peerOnly, [], `add these to "dependencies" in app/package.json: ${peerOnly.join(' ')}`)
 })
 
+test('the Knowledge embedding runtime is included as an optional desktop dependency', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
+  const version = manifest.optionalDependencies['@huggingface/transformers']
+  assert.equal(version, '4.3.2')
+  assert.equal(lock.packages['node_modules/@huggingface/transformers'].version, version)
+  assert.equal(lock.packages['node_modules/onnxruntime-node'].optional, true)
+})
+
 test('sharp native modules and versioned libvips libraries are unpacked together', () => {
   const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
   const root = resolve('app-fixture')
@@ -39,6 +48,10 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     'ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
     'ds-bot/src/host/skills/ds-bot-manual/SKILL.md',
     'ds-bot/src/host/skills/ds-bot-manual/references/settings.md',
+    'ds-bot/src/host/knowledge/embedding-worker.js',
+    'onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node',
+    'onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1',
+    '@huggingface/transformers/node_modules/@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.7',
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })

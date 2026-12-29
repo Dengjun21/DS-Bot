@@ -55,9 +55,9 @@ export function findMessageRow(root, { sessionId, sessionIds, turn, snippet, syn
 
 const highlights = new WeakMap()
 
-export function highlightMessage(row, onClear) {
+export function highlightMessage(row, onClear, { block = 'center' } = {}) {
   highlights.get(row)?.()
-  row.scrollIntoView({ block: 'center', behavior: 'instant' })
+  row.scrollIntoView({ block, behavior: 'instant' })
   row.classList.add(HIGHLIGHT_CLASS)
   const clear = () => {
     clearTimeout(timer)
@@ -78,6 +78,16 @@ export function jumpToMountedMessage(root, target, currentSession, isCurrent) {
     else setTimeout(find, 50)
   }
   setTimeout(find, 0)
+}
+
+// Room history cursors include prior-part markers such as `{ part: 1 }` without a
+// `beforeSeq`. They still name a page to load, so give each cursor a stable jump key.
+export function groupHistoryCursorKey(cursor) {
+  if (cursor == null) return null
+  if (typeof cursor === 'object' && Number.isInteger(cursor.part)) {
+    return `room:${cursor.part}:${Number.isInteger(cursor.beforeSeq) ? cursor.beforeSeq : 'start'}`
+  }
+  return `room:${String(cursor)}`
 }
 
 export function messageJumpStep({ row, waiting, failed, cursor }, triedCursors) {

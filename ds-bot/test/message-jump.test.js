@@ -1,7 +1,69 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { findMessageRow, messageAnchor, messageJumpTarget } from '../src/client/message-jump.js'
+import { findMessageRow, groupHistoryCursorKey, highlightMessage, messageAnchor, messageJumpStep, messageJumpTarget } from '../src/client/message-jump.js'
 import { stackReplies } from '../src/shared/group-replies.js'
+import { dispatchMessageJump, MESSAGE_JUMP_EVENT } from '../src/shared/message-jump-event.js'
+
+test('a selected message can jump to its start while preserving the normal centered jump', () => {
+  const originalSetTimeout = globalThis.setTimeout
+  const originalClearTimeout = globalThis.clearTimeout
+  let clearHighlight
+  const added = []
+  const removed = []
+  let scrollOptions
+  const row = {
+    scrollIntoView: options => { scrollOptions = options },
+    classList: { add: value => added.push(value), remove: value => removed.push(value) },
+  }
+  globalThis.setTimeout = callback => { clearHighlight = callback; return 1 }
+  globalThis.clearTimeout = () => {}
+  try {
+    highlightMessage(row, undefined, { block: 'start' })
+    assert.deepEqual(scrollOptions, { block: 'start', behavior: 'instant' })
+    assert.deepEqual(added, ['bt-message-jump'])
+    clearHighlight()
+    assert.deepEqual(removed, ['bt-message-jump'])
+
+    highlightMessage(row)
+    assert.deepEqual(scrollOptions, { block: 'center', behavior: 'instant' })
+    clearHighlight()
+  } finally {
+    globalThis.setTimeout = originalSetTimeout
+    globalThis.clearTimeout = originalClearTimeout
+  }
+})
+
+test('a group jump pages through older-part cursors that have no beforeSeq', () => {
+  const tried = new Set()
+  for (const raw of [{ part: 2 }, { part: 1, beforeSeq: 61 }]) {
+    const cursor = groupHistoryCursorKey(raw)
+    assert.notEqual(cursor, null)
+    assert.equal(messageJumpStep({ row: undefined, waiting: false, failed: false, cursor }, tried), 'load')
+    tried.add(cursor)
+  }
+  assert.equal(messageJumpStep({ row: {}, waiting: false, failed: false, cursor: null }, tried), 'found')
+})
+
+test('plugin message-jump requests are claimable by the desktop transcript pager', () => {
+  let dispatched
+  class FakeCustomEvent {
+    constructor(type, options) {
+      this.type = type
+      this.detail = options.detail
+      this.cancelable = options.cancelable
+      this.defaultPrevented = false
+    }
+    preventDefault() { if (this.cancelable) this.defaultPrevented = true }
+  }
+  const browserWindow = {
+    CustomEvent: FakeCustomEvent,
+    dispatchEvent(event) { dispatched = event; event.preventDefault() },
+  }
+  const target = { group: true, role: 'prompt', messageId: 'group-user:7' }
+  assert.equal(dispatchMessageJump('room-part-2', target, browserWindow), true)
+  assert.equal(dispatched.type, MESSAGE_JUMP_EVENT)
+  assert.deepEqual(dispatched.detail, { sessionId: 'room-part-2', target })
+})
 
 test('a palette response hit prefers the reply when its prompt has the same text', () => {
   const snippet = 'Repeat this phrase'

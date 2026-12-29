@@ -17,6 +17,7 @@ import { extractLocalMarkdownImages } from './im/outbound-images.js'
 import { PREVIEW_EDGE, previewImage } from './preview.js'
 import { addressOf } from './session-follow.js'
 import { serviceOf } from './services.js'
+import { groupUserMessageId } from '../shared/group-message-id.js'
 import { presentedFileName, presentedFiles, relayRange, stripRelayPrefix } from '../shared/group-replies.js'
 import { textOf } from './text.js'
 import { hourKeys } from './usage.js'
@@ -139,7 +140,7 @@ function replyItem(reply, id, extra = {}) {
   const who = { ...(reply.botId ? { botId: reply.botId } : {}), ...(reply.name ? { name: reply.name } : {}), ...(reply.color ? { color: reply.color } : {}) }
   const time = Number.isFinite(reply.time) ? reply.time : null
   const mentions = reply.mentionRefs === undefined ? {} : { mentionRefs: reply.mentionRefs }
-  if (reply.kind === 'user') return { id, kind: 'user', text: String(reply.text ?? ''), time, ...mentions, ...extra }
+  if (reply.kind === 'user') return { id, kind: 'user', text: String(reply.text ?? ''), time, ...mentions, ...roomMessageId(reply.roomSeq), ...extra }
   if (reply.kind === undefined) {
     const files = presentedFileRefs(reply.presented)
     return { id, kind: 'bot', ...who, text: String(reply.text ?? ''), time, ...mentions, ...roomMessageId(reply.roomSeq), ...(Number.isFinite(reply.duration) ? { duration: reply.duration } : {}), ...(reply.claims ? { claims: reply.claims } : {}), ...(reply.changes ? { changes: reply.changes } : {}), ...(files.length > 0 ? { files } : {}), ...extra }
@@ -157,7 +158,7 @@ function replyItem(reply, id, extra = {}) {
 // user's messages, Bots' posts from outside the group, and one group_relay call per
 // round. A round's result names where its rows are in the group's book of the ledger
 // (`rowsOf` reads them); one from before the ledger lists the replies itself.
-export function roomItems(events, rowsOf = () => [], seedTurn, mentionRefsOf = () => undefined) {
+export function roomItems(events, rowsOf = () => [], seedTurn, mentionRefsOf = () => undefined, sessionId) {
   const items = []
   const relays = new Map()
   let turn = seedTurn
@@ -176,9 +177,11 @@ export function roomItems(events, rowsOf = () => [], seedTurn, mentionRefsOf = (
         const imageRefs = imageBlocks.map(block => ({ attachmentId: block.attachment.attachmentId, mime: mediaOf(block.attachment), name: block.attachment.name }))
         const fileBlocks = content.filter(block => block?.type === 'file' && block.attachment !== undefined)
         const fileRefs = fileBlocks.map(block => ({ attachmentId: block.attachment.attachmentId, name: block.attachment.name, bytes: block.attachment.bytes }))
+        const messageId = groupUserMessageId({ messageId: event.data?.id, sessionId, eventSeq: seq })
         items.push({
           id: `${seq}`, kind: 'user', text: textOf(content),
           ...mentions,
+          ...(messageId === undefined ? {} : { messageId }),
           ...(imageBlocks.length > 0 ? { images: imageBlocks.length, imageRefs } : {}),
           ...(fileBlocks.length > 0 ? { fileRefs } : {}),
           time: event.time ?? null,
@@ -506,7 +509,7 @@ export function install(rt) {
             const { items: deltaItems, open: deltaOpen } = roomItems(newEvents, (range) => {
               if (Number.isInteger(range?.from) && range.from < minNewRoundFrom) minNewRoundFrom = range.from
               return rt.groupRows?.(room.id, range.from, range.to, range.anchor) ?? []
-            }, turnAt(newEvents), seq => rt.sessionMentionRefs?.(part.sessionId, seq))
+            }, turnAt(newEvents), seq => rt.sessionMentionRefs?.(part.sessionId, seq), part.sessionId)
             stampPartSession(deltaItems)
             const splicedCalls = new Set()
             for (const { callId, at } of deltaOpen.reverse()) {
@@ -543,7 +546,7 @@ export function install(rt) {
       maxMessages: ROOM_PAGE,
     }, AbortSignal.timeout(HISTORY_TIMEOUT_MS))
     const events = page.records.map(record => record.event)
-    const { items, open } = roomItems(events, range => rt.groupRows?.(room.id, range.from, range.to, range.anchor) ?? [], turnAt(events), seq => rt.sessionMentionRefs?.(part.sessionId, seq))
+    const { items, open } = roomItems(events, range => rt.groupRows?.(room.id, range.from, range.to, range.anchor) ?? [], turnAt(events), seq => rt.sessionMentionRefs?.(part.sessionId, seq), part.sessionId)
     stampPartSession(items)
     if (body.steps === true) await rt.applySteps?.(items, events, part.sessionId, { atTip: !Number.isInteger(cursor?.beforeSeq) && index === parts.length - 1 })
     // The newest page shows what the running round has said so far, where its call sits.

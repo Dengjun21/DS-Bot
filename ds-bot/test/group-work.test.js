@@ -8022,3 +8022,11 @@ test('a line is watched through its own room write, not another room line', asyn
   }
   void host
 })
+
+test('startup reconciliation visits room work beyond the first 500 rows', async t => {
+  await start(t)
+  const ids = Array.from({ length: 510 }, (_, i) => `large-recovery-${i}`)
+  for (const id of ids) rt.coordDb.createWork({ workId: id, logicalAddress: id, botId: 'removed-bot', kind: 'room_work', roomId: 'r1', status: 'queued' })
+  await rt.settleRoomBatches()
+  assert.equal(ids.filter(id => rt.coordDb.getWork(id)?.status === 'stopped').length, 510)
+})

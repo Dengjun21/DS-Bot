@@ -27,9 +27,9 @@ const seed = (room = {}, extraRooms = {}) => ({
   revision: 0,
 })
 
-async function start(t, room, services, extraRooms) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-goal-'))
-  writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms)))
+async function start(t, room, services, extraRooms, { existingHome, keepHome = false } = {}) {
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-goal-'))
+  if (existingHome === undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms)))
   const ctx = fakeContext({ services })
   const agents = new Map()
   const agentOf = (sessionId) => {
@@ -66,11 +66,15 @@ async function start(t, room, services, extraRooms) {
   ctx.connection.fetch.register = (options) => { route = options; return register(options) }
   const rt = createRuntime(ctx, { home })
   const roundStops = []
-  t.after(async () => {
-    for (const stop of roundStops) stop.abort()
+  let stopped = false
+  const stop = async () => {
+    if (stopped) return
+    stopped = true
+    for (const controller of roundStops) controller.abort()
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
-  })
+    if (!keepHome) rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  }
+  t.after(stop)
   let seq = 0
   const turns = new Map()
   const emit = (id, type, data) => {
@@ -118,7 +122,7 @@ async function start(t, room, services, extraRooms) {
     return { content: post.content, source: post.source }
   }
   await tool('list_bots', {}, 'a')
-  return { home, ctx, rt, agentOf, emit, tool, call, begin, finish, round, say, takePost, takeGoal }
+  return { home, ctx, rt, agentOf, emit, tool, call, begin, finish, round, say, takePost, takeGoal, stop }
 }
 
 const settle = async (check, ms = 15_000) => {
@@ -155,9 +159,15 @@ test('group_goal start validates the goal with the contract refusals', async (t)
   assert.equal(await run({ action: 'start', objective: 'o', acceptance: 'a' }), 'stages is required for start.')
   assert.equal(await run({ action: 'start', objective: 'o', acceptance: 'a', stages: [{ acceptance: 'x', tasks: [{ bot: 'Writer', task: 't' }] }] }), 'stage 1 title is required for start.')
   assert.equal(await run({ action: 'start', objective: 'o', acceptance: 'a', stages: [{ title: 'S', acceptance: 'x', tasks: [{ bot: 'Nobody', task: 't' }] }] }), 'Nobody is not a member of "Ops". Members: Chief, Writer, Tester.')
-  const many = { title: 'S', acceptance: 'x', tasks: Array.from({ length: 13 }, (_, i) => ({ bot: 'Writer', task: `t${i}` })) }
-  assert.equal(await run({ action: 'start', objective: 'o', acceptance: 'a', stages: [many] }), 'At most 12 tasks in stage 1.')
   assert.equal(goal(host), undefined)
+  const many = Array.from({ length: 25 }, (_, stage) => ({ title: `S${stage}`, acceptance: 'x', tasks: Array.from({ length: 30 }, (_, i) => ({ bot: 'Writer', task: `stage ${stage} task ${i}` })) }))
+  assert.match(await run({ action: 'start', objective: 'o', acceptance: 'a', stages: many }), /Started/)
+  const savedGoal = goal(host)
+  assert.equal(savedGoal.stages.length, 25)
+  assert.equal(savedGoal.stages[0].tasks.length, 30)
+  assert.equal(new Set(savedGoal.stages.flatMap(stage => stage.tasks.map(task => task.id))).size, 750)
+  assert.match(await run({ action: 'task', task_id: savedGoal.stages[0].tasks[25].id, status: 'done' }), /Writer/)
+  assert.equal(goal(host).stages[0].tasks[25].status, 'done')
 })
 
 test('a goal starts, passes its stages, and completes', async (t) => {
@@ -752,7 +762,7 @@ test('a member call while the goal waits brings it back', async (t) => {
   assert.equal(goal(host).idle, undefined)
 })
 
-test('a refused revise changes nothing; the stage cap counts kept stages', async (t) => {
+test('a refused revise changes nothing; later revision keeps passed stages beyond the old cap', async (t) => {
   const host = await start(t)
   await startGoal(host)
   const before = goal(host)
@@ -764,14 +774,15 @@ test('a refused revise changes nothing; the stage cap counts kept stages', async
   }, 'ga')
   assert.equal(refused, 'Nobody is not a member of "Ops". Members: Chief, Writer, Tester.')
   assert.deepEqual(goal(host), before)
-  // A goal near the cap keeps its passed stages: revising past 20 is refused whole.
+  // A revision retains passed stages even when the expanded plan exceeds the old 20-stage cap.
   const many = count => Array.from({ length: count }, (_, i) => ({ title: `S${i + 1}`, acceptance: 'x', tasks: [{ bot: 'Writer', task: `t${i}` }] }))
   await host.tool('group_goal', { action: 'revise', reason: 'grow', stages: many(19) }, 'ga')
   for (let i = 0; i < 19; i++) await host.tool('group_goal', { action: 'pass', evidence: 'e' }, 'ga')
   assert.equal(goal(host).current, 19)
   const over = await host.tool('group_goal', { action: 'revise', reason: 'more', stages: many(3) }, 'ga')
-  assert.equal(over, 'At most 20 stages.')
-  assert.equal(goal(host).stages.length, 19)
+  assert.doesNotMatch(over, /At most 20 stages/)
+  assert.equal(goal(host).stages.length, 22)
+  assert.equal(goal(host).stages.filter(stage => stage.status === 'passed').length, 19)
 })
 
 test('a draft queued with another post still calls the admin on its note', async (t) => {
@@ -1400,4 +1411,56 @@ test('a park resumed while its save is in flight is not reported as parked', asy
     .map(call => String(call.content?.[0]?.text ?? ''))
     .filter(text => text.includes('is parked, not finished'))
   assert.equal(parks.length, 0, 'a resumed goal must not be reported as parked')
+})
+
+test('a large goal survives restart and all stages and tasks reach completion', async t => {
+  const host = await start(t, undefined, undefined, undefined, { keepHome: true })
+  t.after(() => rmSync(host.home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
+  const stages = Array.from({ length: 22 }, (_, i) => ({
+    title: `Stage ${i + 1}`, acceptance: 'reviewed',
+    tasks: Array.from({ length: 14 }, (_, j) => ({ bot: j % 2 ? 'Tester' : 'Writer', task: `work ${i + 1}-${j + 1}` })),
+  }))
+  assert.match(await startGoal(host, { stages }), /Started/)
+  const firstIds = goal(host).stages[0].tasks.map(task => task.id)
+  // Update every task separately, including repeated assignments to the same Bot.
+  for (const id of firstIds) assert.match(await host.tool('group_goal', { action: 'task', task_id: id, status: 'reported', note: 'evidence' }, 'ga'), /reported/)
+  for (let i = 0; i < 11; i++) assert.match(await host.tool('group_goal', { action: 'pass', evidence: `review ${i + 1}` }, 'ga'), /passed/)
+  // Real group_task registrations and results are persisted independently from
+  // goal bookkeeping; leave half unfinished across a host restart.
+  const board = []
+  const stageIds = goal(host).stages[11].tasks.map(task => task.id)
+  for (let i = 0; i < 14; i++) {
+    const sid = i % 2 ? 'gc' : 'gb'
+    const opened = await host.tool('group_task', { action: 'open', goal: `stage 12 assignment ${i}` }, sid)
+    const id = opened.match(/Opened (t_[0-9a-f]+):/)?.[1]
+    assert.ok(id, opened)
+    board.push({ id, sid })
+    if (i < 7) {
+      assert.match(await host.tool('group_task', { action: 'complete', id, result: `result ${i}` }, sid), /\(done\)/)
+      assert.match(await host.tool('group_goal', { action: 'task', task_id: stageIds[i], status: 'reported', note: `result ${i}` }, 'ga'), /reported/)
+    }
+  }
+  await host.stop()
+
+  const restarted = await start(t, undefined, undefined, undefined, { existingHome: host.home })
+  const recovered = goal(restarted)
+  assert.equal(recovered.current, 11)
+  assert.equal(recovered.stages.length, 22)
+  assert.deepEqual(recovered.stages[0].tasks.map(task => task.id), firstIds)
+  assert.ok(recovered.stages.slice(0, 11).every(stage => stage.status === 'passed' && stage.tasks.every(task => task.status === 'done')))
+  assert.deepEqual(recovered.stages[11].tasks.map(task => task.id), stageIds)
+  assert.equal(Object.values(saved(restarted).rooms.r1.tasks).filter(task => task.status === 'done').length, 7)
+  for (let i = 7; i < 14; i++) {
+    const { id, sid } = board[i]
+    assert.match(await restarted.tool('group_task', { action: 'complete', id, result: `result ${i}` }, sid), /\(done\)/)
+    assert.match(await restarted.tool('group_goal', { action: 'task', task_id: stageIds[i], status: 'reported', note: `result ${i}` }, 'ga'), /reported/)
+  }
+  assert.ok(board.every(({ id }) => saved(restarted).rooms.r1.tasks[id]?.status === 'done'))
+  assert.ok(goal(restarted).stages[11].tasks.every(task => task.status === 'reported'))
+  for (let i = 11; i < 22; i++) assert.match(await restarted.tool('group_goal', { action: 'pass', evidence: `review ${i + 1}` }, 'ga'), /passed/)
+  assert.match(await restarted.tool('group_goal', { action: 'complete', evidence: 'all reviewed', summary: 'delivered' }, 'ga'), /Complete/)
+  const completed = goal(restarted)
+  assert.equal(completed.status, 'complete')
+  assert.equal(completed.stages.length, 22)
+  assert.ok(completed.stages.every(stage => stage.status === 'passed' && stage.tasks.length === 14 && stage.tasks.every(task => task.status === 'done')))
 })

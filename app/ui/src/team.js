@@ -10,6 +10,7 @@ import { workPhrase } from '../../../ds-bot/src/client/cells.js'
 import { frameLayout } from '../../../ds-bot/src/client/frame-layout.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { messageJumpTarget } from '../../../ds-bot/src/client/message-jump.js'
+import { MESSAGE_JUMP_EVENT } from '../../../ds-bot/src/shared/message-jump-event.js'
 import { requestPreparation } from '../../../ds-bot/src/client/speech.js'
 import { writeMode } from '../../../ds-bot/src/client/surface.js'
 import {
@@ -1010,6 +1011,14 @@ export function createTeam() {
   const start = () => {
     let stopped = false
     let timer
+    const onMessageJump = event => {
+      const detail = event?.detail
+      if (typeof detail?.sessionId !== 'string' || detail.target === null || typeof detail.target !== 'object') return
+      if (messageJumpTarget(detail.sessionId, detail.target) === null) return
+      event.preventDefault?.()
+      actions.openSession(detail.sessionId, detail.target)
+    }
+    const messageWindow = globalThis.window
     const read = () => {
       void pull().catch((error) => {
         if (stopped) return
@@ -1065,6 +1074,7 @@ export function createTeam() {
     })
     const stopBrowsers = browserCtrl.start()
     const cleanups = [
+      () => messageWindow?.removeEventListener?.(MESSAGE_JUMP_EVENT, onMessageJump),
       startComputerBridge({
         call,
         store,
@@ -1074,6 +1084,7 @@ export function createTeam() {
       roster.subscribe(() => { questionDrafts.reconcileRoster(roster.getSnapshot()) }),
       store.attachWindowListeners(globalThis.window),
     ]
+    messageWindow?.addEventListener?.(MESSAGE_JUMP_EVENT, onMessageJump)
     if (typeof document === 'undefined' || !document.hidden) startTimer()
     if (typeof document?.addEventListener === 'function') document.addEventListener('visibilitychange', onVisibility)
     return () => {
