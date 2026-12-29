@@ -44,6 +44,7 @@ import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
 import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
+import { installMessageNavigator } from './message-navigator.js'
 import { AssistantCell, TriggerCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
 import { SaveFileAction } from './file-save.js'
 import { fileMentionSource } from './mention-source.js'
@@ -613,20 +614,28 @@ export function apply(ctx) {
     ...nav.actions,
     ...updateCtrl.actions,
     ...browserCtrl.actions,
+    // Change cards check availability when shown, then check again on click to cover a
+    // Session released between render and use. An expired review is reflected on its card;
+    // transport errors remain retryable instead of being mislabeled as expired.
+    checkChanges: async (changes) => {
+      if (changes === null || typeof changes !== 'object' || typeof changes.sessionId !== 'string'
+        || !Number.isInteger(changes.seq)) return null
+      try { return (await call('changes-check', { sessionId: changes.sessionId, seq: changes.seq })) === true } catch { return null }
+    },
     // The files a group row names open DSH's own review tab for that turn. The tab reads
     // the changes of the Session the shell shows, so that Session is opened first; the same
     // call then retries until its right column is mounted. This jump is the one place a
     // different place for the review (in the group, or a review that carries its Session)
-    // would replace. A summary the Host no longer serves, or a window without the column,
-    // says so instead of doing nothing.
+    // would replace.
     openChanges: async (changes) => {
       if (changes === null || typeof changes !== 'object' || typeof changes.sessionId !== 'string'
         || !Number.isInteger(changes.seq) || !Number.isInteger(changes.turn)) return
-      let available = false
-      try { available = (await call('changes-check', { sessionId: changes.sessionId, seq: changes.seq })) === true } catch { available = false }
-      if (!available) { actions.notice(t('These changes are no longer available')); return }
-      if (openReview === undefined) { actions.notice(t('This window cannot open the change review')); return }
+      const available = await actions.checkChanges(changes)
+      if (available === null) { actions.notice(t('This window cannot open the change review')); return 'retry' }
+      if (!available) return 'unavailable'
+      if (openReview === undefined) { actions.notice(t('This window cannot open the change review')); return 'retry' }
       openChangesReview(changes)
+      return 'opened'
     },
     // The full-pane overlays sit above the conversation, so opening one must dismiss them
     // or the click appears to do nothing.
@@ -1135,6 +1144,7 @@ export function apply(ctx) {
     // Desktop's "··· More"), which comes back in Agent mode.
     () => shadow('settings.launcher', { priority: BOT_PRIORITY, inject: face }, AccountLauncher),
     () => shadow('shell.overlay', { id: 'bot-computer', order: 40, inject: face }, ComputerIndicator),
+    () => installMessageNavigator(ctx.slots, face),
     () => shadow('shell.overlay', { id: 'bot', order: 50, inject: face }, Overlays),
     () => shadow('shell.overlay', { id: 'bot-signin', order: 55, inject: face }, DeepSeekSignIn),
     () => shadow('shell.overlay', { id: 'bot-toast', order: 60, inject: face }, ErrorToast),

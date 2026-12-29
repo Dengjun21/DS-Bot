@@ -91,6 +91,27 @@ test('a missing View or navigation face keeps the ordinary Bot header', () => {
   assert.equal(header({}).children[0].props['aria-label'], 'View conversation details')
 })
 
+test('the message navigator is not duplicated in per-session headers', () => {
+  const findNavigator = root => {
+    const found = []
+    const visit = node => {
+      if (!node || typeof node !== 'object') return
+      if (node.type?.name === 'MessageNavigator') found.push(node)
+      for (const child of node.children ?? []) visit(child)
+    }
+    visit(root)
+    return found
+  }
+  assert.equal(findNavigator(header({})).length, 0)
+
+  const away = header({}, {
+    useStore: hook({ view: 'trajectory' }),
+    useConversationViews: hook([{ id: 'chat' }, { id: 'trajectory' }]),
+    selectView() {},
+  })
+  assert.equal(findNavigator(away).length, 0)
+})
+
 test('stock DSH offers earlier messages only after a clean recovery', () => {
   const oldBot = { id: 'a', name: 'Chief', sessionId: 'latest', parts: ['a', 'clean'], cleanParts: ['a'] }
   const room = { id: 'room-old', name: 'Team', members: [], sessionId: 'room-clean', ownParts: ['room-old'], cleanParts: ['other-member', 'room-old'] }

@@ -4,6 +4,7 @@ import { inkText } from './inks.js'
 import { CheckIcon, ChevronDownIcon } from './icons.js'
 import { useEscape } from './overlay-hooks.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useMorph } from './motion.js'
+import { groupBy } from './list-groups.js'
 import { t } from './i18n.js'
 
 // -------------------------------------------------------------------------
@@ -150,6 +151,8 @@ function GoalPanel({ goal, view, room, roster, actions, working }) {
   const at = RUNNING.has(view.status) && goal.current < view.stages.length ? goal.current : -1
   const [selected, setSelected] = useState(at)
   const [checks, setChecks] = useState(false)
+  const [taskQuery, setTaskQuery] = useState('')
+  useEffect(() => setTaskQuery(''), [selected])
   const [armed, setArmed] = useState(false)
   // The selected stage follows the goal's current one as stages pass.
   useEffect(() => setSelected(RUNNING.has(view.status) && goal.current < view.stages.length ? goal.current : -1), [view.status, goal.current])
@@ -173,6 +176,7 @@ function GoalPanel({ goal, view, room, roster, actions, working }) {
   const control = action => void Promise.resolve(actions.goalControl(room.id, goal.id, action))
     .catch(error => actions.reportError(error, 'goal'))
   const stage = selected >= 0 ? view.stages[selected] : undefined
+  const matchingTasks = (stage?.tasks ?? []).filter(task => `${task.bot?.name ?? ''} ${task.task}`.toLocaleLowerCase().includes(taskQuery.trim().toLocaleLowerCase()))
   const sec = (key, label, ...body) => h('div', { key, className: 'bt-goal-sec' },
     h('div', { className: 'bt-goal-sub' }, label), ...body.map((line, i) => h('div', { key: i, className: 'bt-goal-text' }, line)))
   const hasChecks = goal.objective !== undefined || goal.acceptance !== undefined || goal.constraints?.length > 0
@@ -180,7 +184,7 @@ function GoalPanel({ goal, view, room, roster, actions, working }) {
   const stopWork = () => void Promise.resolve(actions.stopRoomWork(room.id)).catch(error => actions.reportError(error, 'stop'))
   return h('div', { className: 'bt-goal-panel', role: 'region', 'aria-label': view.title },
     h('div', { className: 'bt-goal-body' },
-    view.status === 'drafting' ? null : h('div', { ref: stepper, className: 'bt-goal-steps', role: 'group', 'aria-label': t('Stages') },
+    view.status === 'drafting' ? null : h('div', { ref: stepper, className: 'bt-goal-steps', 'data-many': view.stages.length > 20 || undefined, role: 'group', 'aria-label': t('Stages') },
       view.stages.map((stageView, i) => h('button', {
         key: stageView.n, type: 'button',
         className: 'bt-goal-step', 'data-step': stageView.kind === 'current' && (view.status === 'paused' || view.idle === true) ? 'waiting' : stageView.kind,
@@ -207,7 +211,13 @@ function GoalPanel({ goal, view, room, roster, actions, working }) {
                 ? t('Sent back {n} times by {admin}. Last time: {feedback}', { n: stage.reworks, admin, feedback: stage.feedback })
                 : t('Sent back by {admin}: {feedback}', { admin, feedback: stage.feedback })) : null,
             stage.evidence !== undefined && stage.status === 'passed' ? h('div', { className: 'bt-goal-evi' }, t('Evidence: {text}', { text: stage.evidence })) : null,
-            stage.tasks.length > 0 ? h('div', { className: 'bt-goal-tasks' }, stage.tasks.map((task, i) => h(TaskRow, { key: i, task, working }))) : null)),
+            stage.tasks.length > 12 ? h('input', { type: 'search', className: 'bt-input bt-goal-search', value: taskQuery, placeholder: t('Search'), 'aria-label': `${t('Search')} · ${t('Tasks')}`, onChange: e => setTaskQuery(e.target.value) }) : null,
+            stage.tasks.length > 0 ? h('div', { className: 'bt-goal-tasks' }, matchingTasks.length === 0 ? h('span', null, t('No results'))
+              : stage.tasks.length > 12 ? groupBy(matchingTasks, task => task.bot?.id ?? '').map(([id, tasks]) =>
+                h('section', { key: id, className: 'bt-goal-task-group', 'aria-label': tasks[0].bot?.name ?? t('Other') },
+                  h('div', { className: 'bt-goal-group-title' }, tasks[0].bot?.name ?? t('Other')),
+                  tasks.map((task, i) => h(TaskRow, { key: i, task, working }))))
+                : matchingTasks.map((task, i) => h(TaskRow, { key: i, task, working }))) : null)),
     checks && hasChecks ? h('div', { className: 'bt-goal-ckbody' },
       goal.objective ? sec('objective', t('Objective'), goal.objective) : null,
       goal.acceptance ? sec('acceptance', t('Done when'), goal.acceptance) : null,
@@ -416,6 +426,8 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 .bt-goal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
 /* The stepper: one shrinking node per stage on a hairline. */
 .bt-goal-steps{display:flex;align-items:center;gap:6px;padding:10px 14px 0}
+.bt-goal-steps[data-many]{overflow-x:auto;overscroll-behavior-inline:contain}
+.bt-goal-steps[data-many] .bt-goal-step{flex:0 0 24px}
 .bt-goal-step{position:relative;flex:0 1 20px;min-width:8px;height:20px;display:flex;align-items:center;justify-content:center;border:0;background:none;cursor:pointer;padding:0}
 .bt-goal-step::before{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:1px;background:var(--bt-line-2)}
 .bt-goal-step:first-child::before{left:50%}
@@ -441,7 +453,10 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 .bt-goal-text{overflow-wrap:anywhere}
 .bt-goal-rules{margin:0;padding-left:18px}
 .bt-goal-evi{margin-top:8px;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bt-goal-search{width:100%;box-sizing:border-box;margin-top:10px}
 .bt-goal-tasks{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bt-goal-task-group{display:flex;flex-direction:column;gap:8px}
+.bt-goal-group-title{font-size:12px;font-weight:600;color:var(--bt-ink-3)}
 .bt-goal-task{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .bt-goal-task[data-task=pending]{opacity:.55}
 .bt-goal-tav{position:relative;flex:none;display:inline-flex;margin-top:1px}

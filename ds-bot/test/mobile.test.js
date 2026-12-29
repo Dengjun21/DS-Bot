@@ -9,6 +9,8 @@ import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { MAX_AVATAR_IMAGE } from '../src/host/constants.js'
+import { createSource } from '../src/client/sources.js'
+import { teamActions } from '../src/client/team-actions.js'
 import { API_VERSION, CAPABILITIES, roomItems } from '../src/host/mobile.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 import jpeg from 'jpeg-js'
@@ -620,6 +622,75 @@ test('stage-file validates inputs, uploads via fileUploads after handoffForegrou
   // Once sent, the file id is consumed and cannot be replayed.
   assert.equal((await call('send', { sessionId: chief, text: '', files: [fileId] })).error.code, 'bot/stale')
   await stop()
+})
+
+test('Bot handoff stages its transcript through the host and attaches it to the recipient private chat', async (t) => {
+  const { call, ctx, rt, history, sent, stop } = start()
+  t.after(stop)
+  const chiefId = (await call('state', {})).value.mainBotId
+  const recipient = (await call('create-bot', { name: 'Writer' })).value
+  const { bots } = (await call('state', {})).value
+  const source = bots.find(bot => bot.id === chiefId)
+  const target = bots.find(bot => bot.id === recipient.id)
+  assert.equal(typeof source?.sessionId, 'string')
+  assert.equal(typeof target?.sessionId, 'string')
+  history[source.sessionId] = [{
+    seq: 1, time: 1, type: 'user/message',
+    data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Continue the report from this request.' }] },
+  }]
+
+  const uploads = []
+  const previousGet = ctx.get
+  ctx.get = name => (name === 'fileUploads'
+    ? {
+      uploadStream: async ({ sessionId, name, data }) => {
+        const chunks = []
+        for await (const chunk of data) chunks.push(Buffer.from(chunk))
+        const receiptId = `handoff-receipt-${uploads.length + 1}`
+        uploads.push({ sessionId, name, bytes: Buffer.concat(chunks), receiptId })
+        return { receiptId }
+      },
+    }
+    : previousGet(name))
+
+  const roster = createSource({
+    bots: [source, target],
+    byId: { [source.id]: source, [target.id]: target },
+    roomsById: {},
+    readOnly: false,
+  })
+  const actionCalls = []
+  const actionCall = async (endpoint, payload) => {
+    actionCalls.push([endpoint, payload])
+    const result = await call(endpoint, payload)
+    if (!result.ok) throw Object.assign(new Error(result.error.message), { code: result.error.code })
+    return result.value
+  }
+  const actions = teamActions({
+    call: actionCall,
+    after: promise => promise,
+    partFor: id => roster.getSnapshot().byId?.[id]?.sessionId ?? id,
+    roster,
+    ui: createSource({}),
+  })
+  const roomCount = Object.keys(rt.state.rooms ?? {}).length
+  const sentBefore = sent.length
+  assert.equal(await actions.handoffChat(source.id, target.id), target.name)
+  assert.deepEqual(actionCalls.map(([endpoint]) => endpoint), ['chat', 'stage-file', 'send'])
+  assert.equal(Object.keys(rt.state.rooms ?? {}).length, roomCount, 'handoff must not create a group')
+  assert.equal(uploads.length, 1)
+  assert.equal(uploads[0].sessionId, target.sessionId)
+  assert.equal(uploads[0].name, actionCalls[1][1].name)
+  const transcript = uploads[0].bytes.toString('utf8')
+  assert.match(transcript, /Continue the report from this request\./)
+  assert.match(transcript, /# Chat history/)
+  const prompt = sent.slice(sentBefore).find(entry => entry.prompt !== undefined)?.prompt
+  assert.ok(prompt, 'recipient private chat was prompted')
+  assert.equal(prompt.sessionId, target.sessionId)
+  assert.deepEqual(prompt.content, [
+    { type: 'text', text: `Sequential handoff from ${source.name}. The previous Bot has finished. Read the attached full chat transcript, follow the latest user instructions and decisions, and continue the work. If the next step is unclear, ask the user.` },
+    { type: 'file', receiptId: uploads[0].receiptId },
+  ])
 })
 
 test('image endpoint passes throughSeq from resolveAgent to sessionController.page for strict DSH compatibility', async () => {

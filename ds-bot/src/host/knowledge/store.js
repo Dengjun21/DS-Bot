@@ -78,7 +78,9 @@ CREATE TABLE IF NOT EXISTS drafts(
   status TEXT NOT NULL DEFAULT 'pending',
   created INTEGER NOT NULL,
   decided INTEGER NOT NULL DEFAULT 0,
-  card_id TEXT NOT NULL DEFAULT ''
+  card_id TEXT NOT NULL DEFAULT '',
+  target_path TEXT NOT NULL DEFAULT '',
+  target_mode TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS drafts_status ON drafts(status);
 ${ftsBlock('cards', 'cards_fts', 'text', 'trigram')}
@@ -102,6 +104,7 @@ CREATE TABLE IF NOT EXISTS docs(
 );
 CREATE INDEX IF NOT EXISTS docs_card ON docs(card_id);
 CREATE TABLE IF NOT EXISTS recalls(doc_id TEXT NOT NULL, time INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ${ftsBlock('docs', 'docs_fts', 'text', 'trigram')}
 ${ftsBlock('docs', 'docs_bi', 'tokens', 'unicode61')}
 `
@@ -140,6 +143,8 @@ export async function openKnowledge(home, { embed = null } = {}) {
     throw new KnowledgeError(`knowledge store is version ${version}, this build understands up to ${SCHEMA_VERSION}`, 500)
   }
   ensureColumn(db, 'chunks', 'vector', 'BLOB')
+  ensureColumn(db, 'drafts', 'target_path', "TEXT NOT NULL DEFAULT ''")
+  ensureColumn(db, 'drafts', 'target_mode', "TEXT NOT NULL DEFAULT ''")
   if (version !== SCHEMA_VERSION) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
   const bots = new Map()
   const safe = id => String(id).replace(/[^a-z0-9._-]/gi, '_') || 'bot'
@@ -312,17 +317,22 @@ export function claimCards(db, scope = {}, { max } = {}) {
  * copy is small, and a rebuild cannot drift the way an incremental apply can.
  */
 export function syncBot(kb, botId) {
-  const claims = listClaims(kb.db, botId)
   const bot = kb.bot(botId)
-  const cardOf = kb.db.prepare('SELECT id, title, source FROM cards WHERE id = ? AND deleted = 0')
-  const chunksOfCard = kb.db.prepare('SELECT n, text, vector FROM chunks WHERE card_id = ? ORDER BY n')
-  const insert = bot.prepare('INSERT OR REPLACE INTO docs(id, card_id, claim_id, title, text, source, tokens, vector) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-  let cards = 0
-  let chunks = 0
-  let capped = false
-  bot.exec('BEGIN')
+  // Pin the central model and chunks to one snapshot while materializing the copy.
+  // Also serializes indexing and human imports against the copy operation.
+  kb.db.exec('BEGIN IMMEDIATE')
+  let botTransaction = false
   try {
+    const claims = listClaims(kb.db, botId)
+    const model = embedModel(kb.db)
+    const cardOf = kb.db.prepare('SELECT id, title, source FROM cards WHERE id = ? AND deleted = 0')
+    const chunksOfCard = kb.db.prepare('SELECT n, text, vector FROM chunks WHERE card_id = ? ORDER BY n')
+    const insert = bot.prepare('INSERT OR REPLACE INTO docs(id, card_id, claim_id, title, text, source, tokens, vector) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    let cards = 0, chunks = 0, capped = false
+    bot.exec('BEGIN IMMEDIATE')
+    botTransaction = true
     bot.exec('DELETE FROM docs')
+    bot.prepare("INSERT INTO meta(key, value) VALUES('embed_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(model)
     for (const claim of claims) {
       const ids = claimCards(kb.db, claim.scope)
       if (ids.length >= claimCap(claim.scope)) capped = true
@@ -340,11 +350,24 @@ export function syncBot(kb, botId) {
       kb.db.prepare('UPDATE claims SET synced = ?, cards = ? WHERE id = ?').run(now(), mine, claim.id)
     }
     bot.exec('COMMIT')
+    botTransaction = false
+    // SQLite data_version does not change for writes on this same connection.
+    bot.__vectorMatrix = null
+    kb.db.exec('COMMIT')
+    return { botId: String(botId), claims: claims.length, cards, chunks, truncated: capped }
   } catch (error) {
-    bot.exec('ROLLBACK')
+    if (botTransaction) bot.exec('ROLLBACK')
+    kb.db.exec('ROLLBACK')
     throw error
   }
-  return { botId: String(botId), claims: claims.length, cards, chunks, truncated: capped }
+}
+
+/** Model provenance and vector coverage of a materialized copy. */
+export function botVectorStats(kb, botId) {
+  const bot = kb.bot(botId)
+  const model = bot.prepare("SELECT value FROM meta WHERE key = 'embed_model'").get()?.value ?? ''
+  const counts = bot.prepare('SELECT count(*) AS chunks, count(vector) AS embedded FROM docs').get()
+  return { model, chunks: counts.chunks, embedded: counts.embedded, pending: counts.chunks - counts.embedded }
 }
 
 /**
@@ -355,14 +378,41 @@ export function syncBot(kb, botId) {
 export async function botSearch(kb, botId, { q = '', budget = 1600, limit = 40, provider = null } = {}) {
   const bot = kb.bot(botId)
   const cap = Math.min(Math.max(Number(limit) || 40, 1), 200)
-  const lexical = searchDocs(bot, q, { limit: cap })
-  let rows = lexical
-  let mode = 'lexical'
+  let vector = null
+  let semantic = provider ? { status: 'no_vectors' } : { status: 'disabled' }
   if (provider) {
-    const [vector] = await provider.embed([inputOf(provider, 'query', { text: q })], { kind: 'query' })
-    const semantic = vectorSearchDocs(bot, vector, { limit: cap })
-    rows = fuseRRF([lexical, semantic]).map(entry => entry.row)
-    mode = semantic.length > 0 ? 'hybrid' : 'lexical'
+    const before = botVectorStats(kb, botId)
+    if (before.embedded && before.model && before.model === provider.name) {
+      ;[vector] = await provider.embed([inputOf(provider, 'query', { text: q })], { kind: 'query' })
+      if (!vector || !Number.isSafeInteger(vector.length) || vector.length < 1 || (provider.dim && vector.length !== provider.dim) || !Array.from(vector).every(Number.isFinite)) {
+        throw new KnowledgeError('embedding provider returned an invalid query vector', 500)
+      }
+    } else if (before.embedded) {
+      semantic = { status: 'model_mismatch', model: before.model || null, expected: provider.name }
+    }
+  }
+  // Recheck after inference, and read lexical + vector data in the same snapshot.
+  // A human may have synced the copy during the await above.
+  bot.exec('BEGIN')
+  let rows, mode = 'lexical'
+  try {
+    const lexical = searchDocs(bot, q, { limit: cap })
+    rows = lexical
+    if (vector) {
+      const after = botVectorStats(kb, botId)
+      if (after.embedded && after.model === provider.name) {
+        const ranked = vectorSearchDocs(bot, vector, { limit: cap })
+        rows = fuseRRF([lexical, ranked]).map(entry => entry.row)
+        mode = ranked.length > 0 ? 'hybrid' : 'lexical'
+        semantic = { status: 'ready', model: after.model, embedded: after.embedded, pending: after.pending }
+      } else {
+        semantic = after.embedded ? { status: 'model_mismatch', model: after.model || null, expected: provider.name } : { status: 'no_vectors' }
+      }
+    }
+    bot.exec('COMMIT')
+  } catch (error) {
+    bot.exec('ROLLBACK')
+    throw error
   }
   const packed = packBudget(rows, { budget: Math.max(Number(budget) || 1600, 200) })
   if (packed.picked.length > 0) {
@@ -371,7 +421,7 @@ export async function botSearch(kb, botId, { q = '', budget = 1600, limit = 40, 
       try { mark.run(row.id, now()) } catch { /* recall stats are best effort */ }
     }
   }
-  return { ...packed, block: renderBlock(packed.picked, packed.dropped), query: String(q), mode }
+  return { ...packed, block: renderBlock(packed.picked, packed.dropped), query: String(q), mode, semantic }
 }
 
 export function botStats(kb, botId) {
@@ -408,50 +458,76 @@ export function embedStats(db) {
  * 300M model on a CPU takes minutes per thousand chunks, which is why it is a
  * job and not part of `putCard`.
  */
-export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress, reembed = false } = {}) {
-  if (!provider) throw new KnowledgeError('an embedding provider is required', 501)
-  const stored = embedModel(db)
-  const embedded = embedStats(db).embedded
-  // Vectors from two models cannot be compared, and silently mixing them is the
-  // kind of bug that only shows up as "retrieval feels wrong".
-  if (embedded > 0 && stored && stored !== provider.name) {
-    if (!reembed) throw new KnowledgeError(`the store holds vectors from ${stored}; pass reembed to replace them`, 409)
-    db.exec('UPDATE chunks SET vector = NULL')
+export async function embedPending(db, provider, { batch = 8, limit = 0, onProgress, reembed = false, sourcePrefix = '', kind = '' } = {}) {
+  if (!provider || !provider.name) throw new KnowledgeError('a named embedding provider is required', 501)
+  const batchSize = Number(batch), cap = Number(limit)
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 128) throw new KnowledgeError('batch must be an integer between 1 and 128')
+  if (!Number.isSafeInteger(cap) || cap < 0 || cap > 1_000_000) throw new KnowledgeError('limit must be an integer between 0 and 1000000')
+  if (typeof sourcePrefix !== 'string' || sourcePrefix.length > 200) throw new KnowledgeError('invalid source prefix')
+  if (typeof kind !== 'string' || kind.length > 100) throw new KnowledgeError('invalid card kind')
+
+  // Record provenance before committing the first vector. An interrupted job
+  // cannot leave unlabelled vectors that a different model silently adopts.
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const stored = embedModel(db)
+    const embedded = embedStats(db).embedded
+    if (embedded > 0 && stored !== provider.name) {
+      if (!reembed) throw new KnowledgeError(`the store holds vectors from ${stored || 'an unknown model'}; pass reembed to replace them`, 409)
+      db.exec('UPDATE chunks SET vector = NULL')
+    }
+    setEmbedModel(db, provider.name)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
   }
-  const cap = Number(limit) > 0 ? ` LIMIT ${Number(limit)}` : ''
-  const rows = db.prepare(`SELECT rowid, n, text, card_id FROM chunks WHERE vector IS NULL ORDER BY rowid${cap}`).all()
-  const titleOf = db.prepare('SELECT title FROM cards WHERE id = ?')
-  const update = db.prepare('UPDATE chunks SET vector = ? WHERE rowid = ?')
+
+  const select = `SELECT c.rowid, c.n, c.text, c.card_id, k.title FROM chunks c JOIN cards k ON k.id = c.card_id WHERE c.vector IS NULL AND k.deleted = 0${sourcePrefix ? ' AND substr(k.source, 1, length(?)) = ?' : ''}${kind ? ' AND k.kind = ?' : ''} ORDER BY c.rowid`
+  const params = [...(sourcePrefix ? [sourcePrefix, sourcePrefix] : []), ...(kind ? [kind] : [])]
+  const rows = cap ? db.prepare(`${select} LIMIT ?`).all(...params, cap) : db.prepare(select).all(...params)
+  // Only attach a vector if its original chunk and title are still present.
+  // Another process may edit a document while the model is computing.
+  const update = db.prepare(`UPDATE chunks SET vector = ? WHERE rowid = ? AND card_id = ? AND n = ? AND text = ? AND vector IS NULL AND EXISTS (SELECT 1 FROM cards WHERE id = ? AND title = ? AND deleted = 0)`)
   const started = now()
   let done = 0
-  for (let at = 0; at < rows.length; at += batch) {
-    const slice = rows.slice(at, at + batch)
-    const inputs = slice.map(row => inputOf(provider, 'document', { text: row.text, title: titleOf.get(row.card_id)?.title ?? '' }))
+  for (let at = 0; at < rows.length; at += batchSize) {
+    const slice = rows.slice(at, at + batchSize)
+    const inputs = slice.map(row => inputOf(provider, 'document', { text: row.text, title: row.title }))
     const vectors = await provider.embed(inputs, { kind: 'document' })
-    db.exec('BEGIN')
+    if (!Array.isArray(vectors) || vectors.length !== slice.length) throw new KnowledgeError('embedding provider returned the wrong number of vectors', 500)
+    const expectedDim = Number(provider.dim) || vectors[0]?.length
+    for (const vector of vectors) {
+      if (!vector || !Number.isSafeInteger(vector.length) || vector.length < 1 || vector.length !== expectedDim || !Array.from(vector).every(Number.isFinite)) {
+        throw new KnowledgeError('embedding provider returned an invalid vector', 500)
+      }
+    }
+    db.exec('BEGIN IMMEDIATE')
     try {
-      slice.forEach((row, i) => update.run(encodeVector(vectors[i]), row.rowid))
+      if (embedModel(db) !== provider.name) throw new KnowledgeError('embedding model changed while indexing; restart the job', 409)
+      for (let i = 0; i < slice.length; i++) {
+        const row = slice[i]
+        done += Number(update.run(encodeVector(vectors[i]), row.rowid, row.card_id, row.n, row.text, row.card_id, row.title).changes)
+      }
       db.exec('COMMIT')
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
     }
-    done += slice.length
-    onProgress?.({ done, total: rows.length })
+    onProgress?.({ done, attempted: Math.min(at + batchSize, rows.length), total: rows.length })
   }
-  if (done > 0) setEmbedModel(db, provider.name)
-  return { embedded: done, ...embedStats(db), ms: now() - started }
+  return { ...embedStats(db), processed: done, ms: now() - started }
 }
 
 // ---------------------------------------------------------------- drafts
 
 /** A Bot's contribution: a draft only a person can publish. */
-export function putDraft(db, { botId = '', title = '', text = '', source = '' } = {}) {
+export function putDraft(db, { botId = '', title = '', text = '', source = '', targetPath = '', targetMode = '' } = {}) {
   const body = String(text ?? '').trim()
   if (!body) throw new KnowledgeError('text is required')
   const id = `draft_${randomUUID().replace(/-/g, '').slice(0, 12)}`
-  db.prepare('INSERT INTO drafts(id, bot_id, title, text, source, created) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(id, String(botId), String(title).trim(), body, String(source).trim(), now())
+  db.prepare('INSERT INTO drafts(id, bot_id, title, text, source, created, target_path, target_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(id, String(botId), String(title).trim(), body, String(source).trim(), now(), String(targetPath), String(targetMode))
   return getDraft(db, id)
 }
 

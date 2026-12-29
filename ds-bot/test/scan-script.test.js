@@ -110,6 +110,19 @@ test('scan.mjs passes on a clean archive and allows an exact copy of the checkou
   assert.deepEqual(mustFixIds(rootRes.findings, '.scan-extra'), [])
 })
 
+test('scan.mjs distinguishes Chinese draft markers from ordinary draft references', () => {
+  const { repo } = initMinimalGitRepo()
+  const word = '\u8349\u7a3f'
+  writeFileSync(join(repo, 'notes.txt'), `人批准${word}后上传。\n待批准${word} N\n`)
+  let result = runScan(join(repo, 'scripts', 'scan.mjs'), repo)
+  assert.equal(result.status, 0, result.stdout)
+  assert.ok(!mustFixIds(result.findings, 'notes.txt').includes('draft-marker'))
+  writeFileSync(join(repo, 'notes.txt'), `# ${word}\n${word}：尚未完成\n`)
+  result = runScan(join(repo, 'scripts', 'scan.mjs'), repo)
+  assert.equal(result.status, 1)
+  assert.equal(mustFixIds(result.findings, 'notes.txt').filter(id => id === 'draft-marker').length, 2)
+})
+
 test('scan.mjs fails closed on a rogue .scan-extra outside a checkout and scans its contents', () => {
   const { work, repo } = initMinimalGitRepo()
   const exported = join(work, 'rogue-outside')

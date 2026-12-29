@@ -483,7 +483,7 @@ export function install(rt) {
     stoppedFinishing.delete(roomId)
     const handle = existingWritableDb()
     if (handle !== null) {
-      const works = handle.listWorks({ kind: 'room_work', roomId, activeOnly: true, limit: 500 })
+      const works = handle.listWorks({ kind: 'room_work', roomId, activeOnly: true, limit: null })
       for (const work of works) {
         if (work.meta?.kind === REPORT_WORK_KIND) continue
         handle.stopWork(work.workId, { reason: 'Group deleted' })
@@ -1107,7 +1107,7 @@ export function install(rt) {
       ...(roomId !== undefined ? { roomId } : {}),
       ...(botId !== undefined ? { botId } : {}),
       activeOnly: true,
-      limit: 500,
+      limit: null,
     }).filter(isDelegationWork)
   }
 
@@ -1202,7 +1202,7 @@ export function install(rt) {
   const openChildWaitsOf = (workId) => {
     const handle = existingDb()
     if (handle === null || handle.isClosed?.() || !workId) return []
-    return handle.listWaits({ workId, kind: 'call', status: 'open', limit: 100 })
+    return handle.listWaits({ workId, kind: 'call', status: 'open', limit: null })
   }
 
   const isHeldRoomStatus = status => status === 'paused' || status === 'needs_verification' || status === 'stopping'
@@ -2873,16 +2873,14 @@ export function install(rt) {
     if (typeof rt.hasExistingCoordDb === 'function' && !rt.hasExistingCoordDb()) return
     const handle = writableDb()
     if (handle === null) return
-    const active = handle.listWorks({ kind: 'room_work', activeOnly: true, limit: 500 }).filter(isDelegationWork)
+    const active = handle.listWorks({ kind: 'room_work', activeOnly: true, limit: null }).filter(isDelegationWork)
     // Reconcile leaf `room_call` works before nested parents and top-level callers so a child
     // recovered in this pass can wake its waiting parent before the parent is inspected.
-    active.sort((a, b) => {
-      const rank = (w) => {
-        if (isCallerWork(w)) return 2
-        return openChildWaitsOf(w.workId).length > 0 ? 1 : 0
-      }
-      return rank(a) - rank(b)
-    })
+    // Each rank requires a SQLite lookup: compute it once per work, not once
+    // per comparison while sorting a large recovery backlog.
+    const ranks = new Map(active.map(work => [work.workId,
+      isCallerWork(work) ? 2 : openChildWaitsOf(work.workId).length > 0 ? 1 : 0]))
+    active.sort((a, b) => ranks.get(a.workId) - ranks.get(b.workId))
     const wokenThisPass = new Set()
     for (const snapshot of active) {
       const work = handle.getWork(snapshot.workId)
@@ -3442,7 +3440,7 @@ export function install(rt) {
   const resumePausedRoomWorks = (room, round, { reason = 'user_resume', workId } = {}) => {
     const handle = writableDb()
     if (handle === null || room === undefined) return 0
-    const paused = handle.listWorks({ kind: 'room_work', roomId: room.id, statuses: ['paused', 'needs_verification'], limit: 200 })
+    const paused = handle.listWorks({ kind: 'room_work', roomId: room.id, statuses: ['paused', 'needs_verification'], limit: null })
       .filter(work => (isDelegationWork(work) || isChainWork(work)) && (workId === undefined || work.workId === workId))
     if (paused.length === 0) {
       if (reason === 'user_message' || reason === 'goal_resume') resetRoomChainProgress(room)
@@ -3496,7 +3494,7 @@ export function install(rt) {
     if (room === undefined) return false
     const handle = writableDb()
     if (handle === null) return false
-    const paused = handle.listWorks({ kind: 'room_work', roomId: room.id, statuses: ['paused', 'needs_verification'], limit: 200 })
+    const paused = handle.listWorks({ kind: 'room_work', roomId: room.id, statuses: ['paused', 'needs_verification'], limit: null })
       .filter(work => (isDelegationWork(work) || isChainWork(work)) && (workId === undefined || work.workId === workId))
     const hadIdlePause = room.idlePaused !== undefined
     if (paused.length === 0 && !hadIdlePause) return false
@@ -3708,7 +3706,7 @@ export function install(rt) {
           for (const rwId of slot.resultWorkIds) {
             markResultWakeDelivered(rwId)
             const maxSeq = handle && !handle.isClosed?.()
-              ? (handle.listInbox(rwId, { unreadOnly: false, includeNotes: false, limit: 500 }).at(-1)?.seq ?? 0)
+              ? (handle.listInbox(rwId, { unreadOnly: false, includeNotes: false, limit: null }).at(-1)?.seq ?? 0)
               : 0
             if (maxSeq > 0) rt.markWorkDeliveredPairs?.(rwId, maxSeq, session.id)
           }

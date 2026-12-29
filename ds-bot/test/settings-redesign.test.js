@@ -305,6 +305,116 @@ test('group settings distinguish user mentions from admin assignments', async ()
   })
 })
 
+test('group-wide permissions appear above Working folder in group settings', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], named: true, mode: 'admin', notice: '', workDir: '/work' }
+    const roster = {
+      ...baseRoster,
+      rooms: [room],
+      roomsById: { r1: room },
+      permissions: {
+        defaultPreset: 'workspace-write',
+        options: [
+          { value: 'read-only', name: 'Read only' },
+          { value: 'workspace-write', name: 'Workspace' },
+          { value: 'danger-full-access', name: 'Full access' },
+        ],
+      },
+    }
+    const calls = []
+    const tree = harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster,
+      actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } },
+      run: value => value,
+    }))
+    try {
+      const sections = findAll(tree, node => node.type === 'section' && node.props?.className === 'bt-set-section')
+      const titles = sections.map(section => textOf(section.children[0]))
+      assert.ok(titles.indexOf('Who answers') >= 0)
+      assert.ok(titles.indexOf('Permissions') > titles.indexOf('Who answers'))
+      assert.ok(titles.indexOf('Permissions') < titles.indexOf('Working folder'))
+      const shared = findAll(tree, node => node.type === 'button' && node.props?.role === 'switch' && node.props?.['aria-label'] === 'Same for every member')[0]
+      assert.ok(shared, 'the group-level permission control is visible')
+      shared.props.onClick()
+      assert.deepEqual(calls, [['r1', { permission: 'workspace-write' }]])
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
+test('group settings explain when the host has no permission presets', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], named: true, mode: 'admin', notice: '', workDir: '/work' }
+    const roster = { ...baseRoster, rooms: [room], roomsById: { r1: room } }
+    const tree = harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster, actions: {}, run: value => value,
+    }))
+    try {
+      const permissions = findAll(tree, node => node.type === 'section' && textOf(node.children[0]) === 'Permissions')[0]
+      assert.ok(permissions)
+      assert.match(textOf(permissions), /Permissions are not available in this DeepSeek Harness/)
+      assert.equal(findAll(permissions, node => node.type === 'button' && node.props?.role === 'switch').length, 0)
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
+test('group settings copy a group and open the fresh copy settings', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { GroupSettingsForm } = mod.exports
+    const room = { ...baseRoster.rooms[0], name: 'Design', named: true, mode: 'admin', notice: 'Project instructions' }
+    const existingCopy = { ...room, id: 'r0', name: 'Design copy' }
+    const roster = { ...baseRoster, rooms: [room, existingCopy], roomsById: { r1: room, r0: existingCopy } }
+    const copied = { id: 'r2', name: 'Design copy 2' }
+    const calls = []
+    const actions = {
+      copyRoom: (id, name) => { calls.push(['copy', id, name]); return Promise.resolve(copied) },
+      openSettings: (page, id) => calls.push(['open-settings', page, id]),
+    }
+    const render = () => harness.render(harness.React.createElement(GroupSettingsForm, {
+      room, roster, actions, run: value => value,
+    }))
+    try {
+      let tree = render()
+      findAll(tree, node => node.type === 'button' && textOf(node).includes('Copy group'))[0].props.onClick()
+      tree = render()
+      const name = findAll(tree, node => node.type === 'input' && node.props?.['aria-label'] === 'New group name')[0]
+      assert.ok(name)
+      assert.equal(name.props.value, 'Design copy 2', 'the suggested name avoids an existing copy')
+      assert.match(textOf(tree), /chat history.*workspace folders/i)
+      assert.match(textOf(tree), /new workspace.*copied group settings/i)
+      const submit = findAll(tree, node => node.type === 'button' && textOf(node) === 'Create copy')[0]
+      assert.equal(submit.props.disabled, false)
+      await submit.props.onClick()
+      assert.equal(JSON.stringify(calls), JSON.stringify([['copy', 'r1', 'Design copy 2'], ['open-settings', 'groups', 'r2']]))
+    } finally {
+      harness.unmount()
+    }
+  })
+})
+
 test('group settings add several selected Bots in one update', async () => {
   const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
   await withGlobals(async () => {
@@ -355,7 +465,7 @@ test('group settings add several selected Bots in one update', async () => {
   })
 })
 
-test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
+test('SettingsDialog opens on Overview, lists 11 nav groups, and switches discrete domain tabs for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
@@ -376,6 +486,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       folders: () => Promise.resolve({ team: '/work' }),
       schedules: () => Promise.resolve({ available: true, tasks: [] }),
       diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
+      knowledge: action => Promise.resolve(action === 'roots' ? [] : { items: [], total: 0 }),
       repoStars: () => Promise.resolve(null),
       setPrefs: () => Promise.resolve(),
     }
@@ -392,12 +503,15 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About DS Bot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Knowledge', 'Plugins', 'Usage', 'About DS Bot'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
     assert.equal(findAll(home, n => n.type === 'section' && n.props?.className === 'bt-ov-tiles').length, 1)
     assert.equal(findAll(home, n => n.props?.className === 'bt-ov-team').length, 1)
+    const knowledge = renderPage('knowledge')
+    assert.ok(findAll(knowledge, n => n.type === 'h2' && textOf(n) === 'Knowledge library').length > 0)
+    assert.equal(textOf(findAll(findAll(knowledge, n => n.type === 'button' && n.props['aria-current'] === 'page')[0], n => n.props?.className === 'bt-settings-label')[0]), 'Knowledge')
     // The legacy `guide` landing resolves to Overview.
     assert.equal(textOf(findAll(renderPage('guide'), n => n.type === 'h2')[0]), 'Overview')
 
@@ -2018,5 +2132,100 @@ test('Overview tiles/links and anchor bar goPart dismiss an active walkthrough t
     } finally {
       harness.unmount()
     }
+  })
+})
+
+test('large group candidate search preserves selections across filters', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const bots = [...baseRoster.bots, ...Array.from({ length: 20 }, (_, i) => ({ id: `candidate-${i}`, name: `Candidate ${i}` }))]
+    const room = { ...baseRoster.rooms[0], mode: 'admin', notice: '' }
+    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(bot => [bot.id, bot])), rooms: [room], roomsById: { r1: room } }
+    const calls = []
+    const render = () => harness.render(harness.React.createElement(mod.exports.GroupSettingsForm, {
+      room, roster, actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } },
+      run: promise => Promise.resolve(promise).then(() => true),
+    }))
+    try {
+      let tree = render()
+      findAll(tree, n => n.type === 'button' && textOf(n) === 'Add member')[0].props.onClick()
+      tree = render()
+      const search = () => findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Members')[0]
+      const picks = () => findAll(tree, n => n.props?.role === 'checkbox' && n.props?.className === 'bt-set-row bt-bs-row bt-gs-pick')
+      search().props.onChange({ target: { value: 'Candidate 1' } })
+      tree = render()
+      assert.equal(picks().length, 11)
+      picks().find(n => textOf(n).includes('Candidate 10')).props.onClick()
+      tree = render()
+      search().props.onChange({ target: { value: 'Candidate 2' } })
+      tree = render()
+      assert.equal(picks().length, 1)
+      picks()[0].props.onClick()
+      tree = render()
+      await findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-send bt-soft-sm bt-gs-add-submit')[0].props.onClick()
+      assert.deepEqual(calls, [['r1', { add: ['candidate-2', 'candidate-10'] }]])
+    } finally { harness.unmount() }
+  })
+})
+
+test('large group members are grouped by role and remain searchable and editable', async () => {
+  const code = await loadBundle("export { GroupSettingsForm } from './src/client/group-settings.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const bots = Array.from({ length: 16 }, (_, i) => ({ id: `bot-${i}`, name: `Bot ${i}`, role: i % 2 ? 'Design' : 'Engineering' }))
+    const room = { ...baseRoster.rooms[0], members: bots.map(b => b.id), admin: 'bot-0', mode: 'admin', notice: '' }
+    const roster = { ...baseRoster, bots, byId: Object.fromEntries(bots.map(b => [b.id, b])), rooms: [room], roomsById: { r1: room } }
+    const calls = []
+    const render = () => harness.render(harness.React.createElement(mod.exports.GroupSettingsForm, {
+      room, roster, actions: { updateRoom: (id, patch) => { calls.push([id, patch]); return Promise.resolve() } }, run: value => value,
+    }))
+    try {
+      let tree = render()
+      const groups = () => findAll(tree, n => n.props?.className === 'bt-gs-member-group')
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Engineering', 'Design'])
+      assert.equal(findAll(groups()[0], n => n.props?.className === 'bt-set-row bt-bs-row bt-gs-member').length, 8)
+      findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Members')[0].props.onChange({ target: { value: 'Bot 3' } })
+      tree = render()
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Design'])
+      assert.match(textOf(groups()[0]), /Bot 3/)
+      findAll(groups()[0], n => n.type === 'button' && n.props?.['aria-label'] === 'Remove Bot 3 from the group')[0].props.onClick()
+      assert.deepEqual(calls, [['r1', { remove: ['bot-3'] }]])
+    } finally { harness.unmount() }
+  })
+})
+
+test('large task board groups open and historical work by Bot and filters both', async () => {
+  const code = await loadBundle("export { TaskBoard } from './src/client/task-board.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const tasks = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`task-${i}`, { id: `task-${i}`, botId: i % 2 ? 'writer' : 'chief', status: i < 14 ? 'active' : 'done', goal: `Deliver ${i}`, startedAt: i + 1 }]))
+    const room = { ...baseRoster.rooms[0], tasks }
+    const render = () => harness.render(harness.React.createElement(mod.exports.TaskBoard, { room, roster: baseRoster, actions: {} }))
+    try {
+      let tree = render()
+      const groups = () => findAll(tree, n => n.props?.className === 'bt-task-group')
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Chief', 'Writer'])
+      findAll(tree, n => n.type === 'button' && textOf(n) === 'History (2)')[0].props.onClick()
+      tree = render()
+      assert.equal(groups().length, 4)
+      findAll(tree, n => n.type === 'input' && n.props?.['aria-label'] === 'Search · Tasks')[0].props.onChange({ target: { value: 'Writer' } })
+      tree = render()
+      assert.deepEqual(groups().map(n => n.props['aria-label']), ['Writer', 'Writer'])
+      assert.doesNotMatch(textOf(tree), /Deliver 14/)
+      assert.match(textOf(tree), /Deliver 15/)
+    } finally { harness.unmount() }
   })
 })

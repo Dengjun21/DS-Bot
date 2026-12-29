@@ -1474,10 +1474,22 @@ function oversizedConsentMessage(hashError) {
     })
   }
 
+  // An explicitly configured DSH entry takes precedence over the built-in fallback.
+  async function ensureKnowledgeRegistration() {
+    if (pluginStore().knowledgeBuiltin !== true || nativePlugins.has('local:knowledge')) return
+    const { knowledgePlugin } = await import('../knowledge/plugin.js')
+    const workerFactory = rt.config.knowledgeWorkerFactory
+    const desc = defineBotPlugin(knowledgePlugin({ embeddings: true }, typeof workerFactory === 'function' ? { workerFactory } : undefined))
+    // A profile entry may have registered while the module was loading.
+    if (!nativePlugins.has(desc.id) && pluginStore().knowledgeBuiltin === true) nativePlugins.set(desc.id, desc)
+  }
+
   // Reconcile all non-slot custom/catalog MCP & native plugins that are enabled.
   async function reconcileGeneralPluginsInner() {
     if (stopped || isReadOnly()) return
     const store = pluginStore()
+    await ensureKnowledgeRegistration()
+    if (stopped || isReadOnly()) return
     const catalogEntries = peekCatalog().entries
     const desiredActive = new Set()
 
@@ -3286,7 +3298,7 @@ function oversizedConsentMessage(hashError) {
         void enqueueReconcile(() => reconcileGeneralPluginsInner())
       }
     }
-    return () => unregisterNativePlugin(desc.id)
+    return () => { if (nativePlugins.get(desc.id) === desc) unregisterNativePlugin(desc.id) }
   }
 
   function unregisterNativePlugin(id) {
@@ -3295,6 +3307,8 @@ function oversizedConsentMessage(hashError) {
     nativePlugins.delete(id)
     if (desc.slot) {
       void reconcileSlot(desc.slot)
+    } else if (id === 'local:knowledge' && pluginStore().knowledgeBuiltin === true) {
+      void enqueueReconcile(() => reconcileGeneralPluginsInner())
     } else {
       void enqueueReconcile(() => unmountKey(`plugin:${id}`))
     }
@@ -3307,6 +3321,23 @@ function oversizedConsentMessage(hashError) {
 
   async function pluginEndpoint(action, body = {}, signal) {
     switch (action) {
+      case 'knowledge': {
+        await rt.load()
+        let owner = activeMounts.get('plugin:local:knowledge')?.handle?.owner
+        if (body.action === 'embedding-setup-status' && typeof owner !== 'function') return { state: 'not-registered' }
+        if (body.action === 'embedding-setup-start' && typeof owner !== 'function') {
+          ensureWritable()
+          const store = pluginStore()
+          if (!nativePlugins.has('local:knowledge')) store.knowledgeBuiltin = true
+          store.enabled['local:knowledge'] = true
+          lastSyncSignature = fingerprint(store)
+          await rt.save()
+          await reconcileAll()
+          owner = activeMounts.get('plugin:local:knowledge')?.handle?.owner
+        }
+        if (typeof owner !== 'function') throw Object.assign(new Error(runtimeStatus.get('plugin:local:knowledge')?.error || 'Knowledge plugin is not active. Check plugin settings and try again.'), { code: 'bot/not-found' })
+        return owner(body.action, body)
+      }
       case 'list':
         await rt.load()
         return buildPluginsView({ refreshCatalog: body.refresh === true, signal })

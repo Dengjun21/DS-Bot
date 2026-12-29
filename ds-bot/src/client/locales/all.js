@@ -8,6 +8,8 @@ import { DSH_KO, HOST_ERRORS_KO, KO } from './ko.js'
 import { DSH_ES, HOST_ERRORS_ES, ES } from './es.js'
 import { DSH_FR, HOST_ERRORS_FR, FR } from './fr.js'
 import { DSH_DE, HOST_ERRORS_DE, DE } from './de.js'
+import { KNOWLEDGE_RU } from './knowledge-ru.js'
+import { KNOWLEDGE_PT } from './knowledge-pt.js'
 
 registerLocalePack('zh', { dict: ZH, hostErrors: HOST_ERRORS })
 registerLocalePack('zh-TW', {
@@ -21,3 +23,7 @@ registerLocalePack('ko', { dict: KO, hostErrors: HOST_ERRORS_KO, dsh: DSH_KO })
 registerLocalePack('es', { dict: ES, hostErrors: HOST_ERRORS_ES, dsh: DSH_ES })
 registerLocalePack('fr', { dict: FR, hostErrors: HOST_ERRORS_FR, dsh: DSH_FR })
 registerLocalePack('de', { dict: DE, hostErrors: HOST_ERRORS_DE, dsh: DSH_DE })
+
+// Russian and Portuguese currently cover Knowledge; other DS Bot copy falls back to English.
+registerLocalePack('ru', { dict: KNOWLEDGE_RU })
+registerLocalePack('pt', { dict: KNOWLEDGE_PT })

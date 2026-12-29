@@ -65,9 +65,11 @@ export function searchDocs(db, query, { limit = 20 } = {}) {
  * resident for 10,000 chunks, and it brings the same query under 20 ms.
  */
 function loadMatrix(db) {
+  const version = db.prepare('PRAGMA data_version').get().data_version
   const size = db.prepare('SELECT count(*) AS n FROM docs WHERE vector IS NOT NULL').get()?.n ?? 0
   const cached = db.__vectorMatrix
-  if (cached && cached.size === size) return cached
+  // data_version changes on commits by another connection, even when row counts match.
+  if (cached && cached.size === size && cached.version === version) return cached
   const rows = db.prepare(`SELECT ${DOC_COLUMNS}, d.vector FROM docs d WHERE d.vector IS NOT NULL`).all()
   const dim = rows.length > 0 ? (decodeVector(rows[0].vector)?.length ?? 0) : 0
   const matrix = new Float32Array(rows.length * dim)
@@ -76,7 +78,7 @@ function loadMatrix(db) {
     if (vector) matrix.set(vector.subarray(0, dim), i * dim)
     row.vector = null
   })
-  const built = { size: rows.length, dim, rows, matrix, byRow: new Map(rows.map((row, i) => [row.id, i])) }
+  const built = { size: rows.length, version, dim, rows, matrix, byRow: new Map(rows.map((row, i) => [row.id, i])) }
   db.__vectorMatrix = built
   return built
 }

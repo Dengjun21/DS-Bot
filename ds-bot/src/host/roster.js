@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { agentAvatar } from '../client/agent-routes.js'
 import { cleanAvatarImage } from './avatar.js'
-import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, ROLE_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
+import { ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, ROLE_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { nameProblem } from '../shared/mentions.js'
 
@@ -1225,7 +1225,6 @@ export function install(rt) {
 
   function checkMembers(members) {
     if (members.length < 2) throw new Error('A group chat needs at least two Bots')
-    if (members.length > ROOM_MAX_MEMBERS) throw new Error(`A group chat holds at most ${ROOM_MAX_MEMBERS} Bots`)
     rt.checkNoPrivate(members)
   }
 
@@ -1460,6 +1459,33 @@ export function install(rt) {
     }
     if (added.length > 0 || removed.length > 0) await rt.selectRoomSession?.(rt.sessionOfRoom(room), room)
     return { room, changes }
+  }
+
+  // Copy the group's setup into a brand-new room. A new room id gives it fresh
+  // member Sessions, a fresh transcript and no inherited work; project folders are
+  // intentionally left blank so the user can choose the new workspace before use.
+  async function copyRoom(id, name) {
+    const source = rt.roomOf(id)
+    if (source === undefined) throw new Error('Unknown group chat')
+    const members = (Array.isArray(source.members) ? source.members : []).filter(member => liveBot(member))
+    const admin = source.admin != null && members.includes(source.admin) ? source.admin : defaultAdmin(members)
+    const copy = await createRoom({
+      members,
+      name: typeof name === 'string' && name.trim() !== '' ? name : `${source.name} copy`,
+      avatar: source.avatar,
+      notice: source.notice,
+      mode: source.mode,
+      admin,
+      sectionId: source.sectionId,
+    })
+    try {
+      if (source.permission !== undefined) await updateRoom(copy.id, { permission: source.permission })
+      await setFlags(copy.id, { pinned: source.pinned === true, hidden: false })
+      return rt.roomOf(copy.id)
+    } catch (error) {
+      await deleteRoom(copy.id).catch(cleanupError => rt.warn('ds-bot: could not remove incomplete group copy %s: %s', copy.name, cleanupError))
+      throw error
+    }
   }
 
   async function deleteRoom(id) {
@@ -1754,7 +1780,7 @@ export function install(rt) {
     ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags,
     agentPresetRows, agentPresetFits: presetFits, botPresetOf, resolveOwnedPreset, presetProblem,
     saveSection, reorderSections, deleteSection,
-    roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
+    roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, copyRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,
     setMain, deleteBot, bootstrap, releaseKickoff, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
   })

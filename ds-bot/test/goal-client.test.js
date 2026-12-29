@@ -380,3 +380,26 @@ test('the segment track shrinks for many stages instead of overflowing the bar',
   assert.ok(segs)
   assert.equal(segs.children.length, 20)
 })
+
+test('large goal keeps every stage navigable and filters the selected stage tasks', () => {
+  const large = Array.from({ length: 25 }, (_, i) => ({ title: `Stage ${i + 1}`, acceptance: 'done', status: i ? 'pending' : 'active', tasks: Array.from({ length: 30 }, (_, j) => ({ botId: 'a', task: `Task ${j}`, status: 'pending' })) }))
+  const original = react.useState
+  react.useState = initial => [initial === '' ? 'Task 29' : initial, () => {}]
+  try {
+    const panel = find(renderHeader(team(running({ stages: large, current: 0 })), { goalOpen: 'r1' }), 'bt-goal-panel')
+    assert.equal(all(panel, 'bt-goal-step').length, 25)
+    assert.equal(find(panel, 'bt-goal-steps').props['data-many'], true)
+    assert.equal(all(panel, 'bt-goal-task').length, 1)
+    assert.match(text(panel), /Task 29/)
+  } finally { react.useState = original }
+})
+
+test('large stage tasks are grouped by assignee without hiding work', () => {
+  const tasks = Array.from({ length: 16 }, (_, i) => ({ botId: i % 2 ? 'b' : 'c', task: `Assignment ${i}`, status: 'pending' }))
+  const panel = find(renderHeader(team(running({ stages: stages({ tasks }) })), { goalOpen: 'r1' }), 'bt-goal-panel')
+  const groups = all(panel, 'bt-goal-task-group')
+  assert.deepEqual(groups.map(node => node.props['aria-label']), ['Prism', 'Flint'])
+  assert.equal(all(groups[0], 'bt-goal-task').length, 8)
+  assert.equal(all(groups[1], 'bt-goal-task').length, 8)
+  assert.match(text(panel), /Assignment 15/)
+})
