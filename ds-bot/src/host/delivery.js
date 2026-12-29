@@ -386,82 +386,125 @@ export function install(rt) {
           ...(typeof work === 'string' && work !== '' ? { work } : {}),
         }
       : undefined
-    const renderedText = `${headerFor(role, fromName, room?.name, audience, note, deferred, { resumed, retried, resent, abandoned, abandonedReason, asker, workRef: resolvedWorkRef })}\n${text}`
-    const message = createUserMessage({
-      content: [
-        { type: 'text', text: renderedText },
-        ...images.map(attachment => ({ type: 'image', attachment })),
-        ...files.map(attachment => ({ type: 'file', attachment })),
-      ],
-      source,
-    })
+    const timing = role === 'room' && typeof targetSessionId === 'string'
+      ? rt.groupTiming?.beginDelivery({
+          roomId,
+          roomName: room?.name,
+          botId: toId,
+          botName: to.name,
+          sessionId: targetSessionId,
+          exchangeId,
+        })
+      : undefined
+    const measured = (name, work) => timing === undefined ? work() : timing.measure(name, work)
+    const measuredSync = (name, work) => timing === undefined ? work() : timing.measureSync(name, work)
+    const runWithLease = work => {
+      if (timing === undefined) return (rt.withSessionLease ?? ((_id, fn) => fn()))(targetSessionId, work)
+      const requestedAt = timing.now()
+      return timing.measure('session_lease', () => (rt.withSessionLease ?? ((_id, fn) => fn()))(targetSessionId, async () => {
+        timing.setStage('session_lease_wait', timing.now() - requestedAt)
+        return work()
+      }))
+    }
+    const finishTiming = extra => {
+      try { timing?.finish(extra) } catch { /* diagnostics only */ }
+    }
+    let renderedText
+    let message
+    try {
+      renderedText = measuredSync('message_render', () => `${headerFor(role, fromName, room?.name, audience, note, deferred, { resumed, retried, resent, abandoned, abandonedReason, asker, workRef: resolvedWorkRef })}\n${text}`)
+      message = measuredSync('message_build', () => createUserMessage({
+        content: [
+          { type: 'text', text: renderedText },
+          ...images.map(attachment => ({ type: 'image', attachment })),
+          ...files.map(attachment => ({ type: 'file', attachment })),
+        ],
+        source,
+      }))
+    } catch (error) {
+      finishTiming({ enqueued: false, failed: true })
+      throw error
+    }
 
     let enqueued = false
     try {
-      if (book !== undefined && (merged || !pairRecords(bookPeer, toId).written.has(exchangeId))) {
-        rt.ledger.append(book, {
-          id: exchangeId,
-          from: fromId ?? 'user',
-          to: toId,
-          role,
-          text,
-          time: Date.now(),
-          ...(resolvedWorkRef ? { workRef: resolvedWorkRef } : {}),
-          ...(follows ? { follows } : {}),
-          ...(length !== undefined ? { length, files } : {}),
-          ...(replyTo ? { replyTo } : {}),
-          ...(audience === 'user' ? { audience } : {}),
-          ...(roomId ? { roomId } : {}),
-        })
-        await rt.ledger.written(book)
-      }
+      await measured('ledger_write', async () => {
+        if (book !== undefined && (merged || !pairRecords(bookPeer, toId).written.has(exchangeId))) {
+          rt.ledger.append(book, {
+            id: exchangeId,
+            from: fromId ?? 'user',
+            to: toId,
+            role,
+            text,
+            time: Date.now(),
+            ...(resolvedWorkRef ? { workRef: resolvedWorkRef } : {}),
+            ...(follows ? { follows } : {}),
+            ...(length !== undefined ? { length, files } : {}),
+            ...(replyTo ? { replyTo } : {}),
+            ...(audience === 'user' ? { audience } : {}),
+            ...(roomId ? { roomId } : {}),
+          })
+          await rt.ledger.written(book)
+        }
+      })
 
       if (wake === false) {
         if (typeof rt.dispatchNote === 'function') {
-          const noteRes = await rt.dispatchNote(logicalAddress ?? targetSessionId, message, {
+          const noteRes = await measured('note_dispatch', () => rt.dispatchNote(logicalAddress ?? targetSessionId, message, {
             idempotencyKey: idemKey,
             dedupKey: idemKey,
             sessionId: targetSessionId,
             senderBotId: fromId,
             bodyPreview: renderedText.slice(0, 400),
             payload: { renderedText, role, exchangeId },
-          })
+          }))
           enqueued = noteRes === undefined
             ? true
             : (noteRes === true || noteRes?.delivered === true || noteRes?.queuedInDb === true)
         } else {
-          await (rt.withSessionLease ?? ((_id, fn) => fn()))(targetSessionId, async () => {
-            await rt.ensureCapabilities?.(targetSessionId)
-            const agent = await resolveAgent(targetSessionId)
+          await runWithLease(async () => {
+            await measured('capability_setup', () => rt.ensureCapabilities?.(targetSessionId))
+            const agent = await measured('agent_resolve', () => resolveAgent(targetSessionId))
             if (typeof agent.appendNote === 'function') {
-              agent.appendNote(message, { idempotencyKey: idemKey })
-              enqueued = true
-              await ctx.sessions.flush(agent.session)
+              measuredSync('enqueue', () => {
+                agent.appendNote(message, { idempotencyKey: idemKey })
+                enqueued = true
+              })
+              await measured('session_flush', () => ctx.sessions.flush(agent.session))
             }
           })
         }
       } else {
-        await (rt.withSessionLease ?? ((_id, fn) => fn()))(targetSessionId, async () => {
-          await rt.ensureCapabilities?.(targetSessionId)
-          const agent = await resolveAgent(targetSessionId)
+        await runWithLease(async () => {
+          await measured('capability_setup', () => rt.ensureCapabilities?.(targetSessionId))
+          const agent = await measured('agent_resolve', () => resolveAgent(targetSessionId))
           if (shouldEnqueue?.() === false) return exchangeId
-          if (steer) agent.steer(message, { idempotencyKey: idemKey })
-          else agent.followup(message, { idempotencyKey: idemKey })
-          enqueued = true
-          rt.notePendingDelivery?.(targetSessionId, { exchangeId, transferId: resolvedTransferId, role, work, replyTo, ...(taskId ? { taskId } : {}) })
-          await ctx.sessions.flush(agent.session)
+          measuredSync('enqueue', () => {
+            if (steer) agent.steer(message, { idempotencyKey: idemKey })
+            else agent.followup(message, { idempotencyKey: idemKey })
+            enqueued = true
+            rt.notePendingDelivery?.(targetSessionId, { exchangeId, transferId: resolvedTransferId, role, work, replyTo, ...(taskId ? { taskId } : {}) })
+          })
+          await measured('session_flush', () => ctx.sessions.flush(agent.session))
         })
       }
     } catch (error) {
+      finishTiming({ enqueued, failed: true })
       if (error !== null && typeof error === 'object' && error.delivered === undefined) {
         error.delivered = enqueued
       }
       throw error
     }
 
-    if (enqueued && ledgerMeta !== undefined) {
-      await markLedgerDelivered(ledgerMeta, targetSessionId)
+    try {
+      await measured('ledger_delivery_mark', async () => {
+        if (enqueued && ledgerMeta !== undefined) await markLedgerDelivered(ledgerMeta, targetSessionId)
+      })
+    } catch (error) {
+      finishTiming({ enqueued, failed: true })
+      throw error
     }
+    finishTiming({ enqueued, failed: false })
     return exchangeId
   }
 

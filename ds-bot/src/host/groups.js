@@ -915,10 +915,7 @@ export function install(rt) {
   async function groupSessionFor(room, member) {
     room.sessions ??= {}
     const known = room.sessions[member.id]
-    if (known !== undefined) {
-      await rt.ensureCapabilities(known)
-      return { id: known, brief: undefined }
-    }
+    if (known !== undefined) return { id: known, brief: undefined }
     const dir = rt.workDirOf({ botId: member.id, roomId: room.id })
     const id = await rt.createSession(`${member.name} · ${room.name}`, { dir, bot: member })
     const gone = rt.roomOf(room.id) !== room || !room.members.includes(member.id) || rt.botOf(member.id) === undefined
@@ -940,9 +937,8 @@ export function install(rt) {
     await rt.applyPermission(member, id, room)
       .catch(error => rt.warn('ds-bot: permission for %s in %s not applied: %s', member.name, room.name, error))
     await rt.save()
-    await rt.resolveAgent(id)
-      .catch(error => rt.warn('ds-bot: scoped tools for %s in %s not applied: %s', member.name, room.name, error))
-    await rt.ensureCapabilities(id)
+    // `rt.deliver` resolves this Agent and ensures its capabilities before enqueueing
+    // the prompt. Doing either here repeats the same activation work on the hot path.
     return { id, brief: await rt.ownChatBrief(member) }
   }
 
@@ -3911,6 +3907,20 @@ export function install(rt) {
 
   async function memberTurn(room, round, slot, signal) {
     const member = rt.botOf(slot.id)
+    let timing
+    try {
+      timing = rt.groupTiming?.startMemberTurn({ roomId: room.id, roomName: room.name, botId: slot.id, botName: member?.name })
+    } catch { /* diagnostics only */ }
+    try {
+      return await memberTurnBody(room, round, slot, signal, timing)
+    } finally {
+      try { timing?.finish({ status: slot.status }) } catch { /* diagnostics only */ }
+    }
+  }
+
+  async function memberTurnBody(room, round, slot, signal, timing) {
+    const measure = (name, work) => timing === undefined ? work() : timing.measure(name, work)
+    const member = rt.botOf(slot.id)
     if (member === undefined || !room.members.includes(slot.id)) {
       slot.status = 'left'
       await exitMemberRoomCalls(room, slot.id, { round, signal })
@@ -3919,7 +3929,7 @@ export function install(rt) {
     slot.status = 'speaking'
     let session
     try {
-      session = await groupSessionFor(room, member)
+      session = await measure('session_setup', () => groupSessionFor(room, member))
     } catch (error) {
       rt.warn('ds-bot: group Session for %s in %s failed: %s', member.name, room.name, error)
       slot.status = 'failed'
@@ -3952,7 +3962,7 @@ export function install(rt) {
     const consumedFinished = slot.finished
       ? { names: [...(slot.finished.names ?? [])], results: [...(slot.finished.results ?? [])] }
       : undefined
-    const prompt = roomPrompt(room, member, round, slot, await finishedLines(room, slot), session.id)
+    const prompt = await measure('prompt_prepare', async () => roomPrompt(room, member, round, slot, await finishedLines(room, slot), session.id))
     round.shown?.push(member.id)
     const text = session.brief === undefined ? prompt.text : `${session.brief}\n\n${prompt.text}`
     const said = []
@@ -3978,11 +3988,17 @@ export function install(rt) {
     // retire when the turn ends. Invites posted during the turn arm the next turn, which
     // has not consumed them yet, so they must keep their visibility until then.
     const turnInvites = inviteSnapshot(room.id, member.id)
-    const reply = await roomTurn(
+    const reply = await measure('room_turn_wait', () => roomTurn(
       room, member, session.id, { text, images: prompt.images, files: prompt.files, meta: prompt.meta }, slot.note ?? 'your turn', signal, round, slot, said,
       line => publish(line, undefined, undefined, { interim: true }),
       onWork,
-      (turnNumber) => { finishedTurn = turnNumber },
+      (turnNumber) => {
+        finishedTurn = turnNumber
+        timing?.annotate({
+          turn: turnNumber,
+          ...(typeof slot.exchangeId === 'string' ? { exchange_id: slot.exchangeId.slice(0, 12) } : {}),
+        })
+      },
       () => {
         slot.deliveredResultWake = true
         consumeParentResults(slot.workId, consumedResultSeq, consumedFinished)
@@ -4001,7 +4017,7 @@ export function install(rt) {
         }
         if (slot.pendingResultPosts !== undefined) slot.pendingResultPosts = []
       },
-    )
+    ))
     // The turn took up every input queued for it: the invites it consumed no longer count
     // as pending executions — BUT only once the turn actually finished. When the reply is
     // `{ working: true }` (the 15s work grace expired, the turn was steered onto a busy
@@ -4024,8 +4040,16 @@ export function install(rt) {
     const activeSid = room.sessions?.[member.id] ?? session.id
     const liveSession = ctx.get?.('agents')?.get(activeSid)?.session ?? { id: activeSid }
     const final = typeof reply === 'string' && !isPass(reply) ? reply : undefined
-    const changes = await rt.turnChanges?.(activeSid, finishedTurn)
-    const files = typeof reply === 'string' || reply?.answer === true ? await takePresented(room.id, member.id) : []
+    // These enrichments are independent. In particular, a delayed workspace change
+    // lookup should not serialize file safety checks before the reply can be published.
+    const changesPromise = Promise.resolve().then(() => measure('turn_changes', () => rt.turnChanges?.(activeSid, finishedTurn))).catch(error => {
+      rt.warn?.('ds-bot: change summary for %s unavailable: %s', member.name, error?.message ?? error)
+      return undefined
+    })
+    const filesPromise = typeof reply === 'string' || reply?.answer === true
+      ? measure('presented_files', () => takePresented(room.id, member.id))
+      : Promise.resolve([])
+    const [changes, files] = await Promise.all([changesPromise, filesPromise])
     const bgRunning = rt.hasSubagents?.(activeSid) === true || rt.hasRoomTasks?.(room.id, member.id) === true
     if (reply?.failure !== undefined) {
       clearPresented(room.id, member.id)

@@ -1602,6 +1602,7 @@ export function install(rt) {
         entry.turn = event.data.turn
         recordTurn(id, event.data?.turn)
         entry.since = event.time ?? Date.now()
+        try { rt.groupTiming?.turnStarted(id, entry.turn) } catch { /* diagnostics only */ }
         entry.texts = []
         entry.shown = 0
         entry.local = false
@@ -1677,6 +1678,9 @@ export function install(rt) {
       }
       case 'user/message': {
         const source = event.data?.source
+        if (typeof source?.exchangeId === 'string') {
+          try { rt.groupTiming?.turnExchange(id, source.exchangeId) } catch { /* diagnostics only */ }
+        }
         // Forward every user/message (including silent notes with coordNoteSeq) to dsh-adapter
         // before filtering pure context notices so SQLite inbox acks happen at durable commit time.
         rt.notifyTurnLifecycle?.({
@@ -2029,6 +2033,18 @@ export function install(rt) {
         const watched = entry.turn !== undefined
         const turn = Number.isInteger(event.data?.turn) ? event.data.turn : entry.turn
         const since = entry.since
+        const turnDurationForTiming = since === undefined ? undefined : Date.now() - since
+        try {
+          rt.groupTiming?.turnEnded(id, {
+            turn,
+            exchangeId: info?.exchangeId,
+            durationMs: turnDurationForTiming,
+            reasonKind: event.data?.reason?.kind,
+            toolCount: toolCount + localSideEffectTools,
+            workToolCount,
+            uiToolCount,
+          })
+        } catch { /* diagnostics only */ }
         entry.turn = undefined
         entry.info = undefined
         entry.texts = []
