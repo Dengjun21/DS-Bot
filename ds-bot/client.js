@@ -80263,7 +80263,7 @@ function entryOf(row, allowed2, occurrences) {
   const sessionId = row.getAttribute?.("data-bt-message-session");
   const role = row.getAttribute?.("data-bt-message-role");
   if (typeof sessionId !== "string" || sessionId === "" || allowed2 && !allowed2.has(sessionId)) return null;
-  if (role !== "prompt" && role !== "response") return null;
+  if (role !== "prompt") return null;
   const text = messageTextOf(row);
   if (text === "") return null;
   const turn = row.getAttribute?.("data-bt-message-turn") ?? "";

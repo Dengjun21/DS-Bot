@@ -96,6 +96,15 @@ test('the single rail scans only the active transcript and each marker jumps ind
     }
     scroller.append(message)
   }
+  const botReply = document.createElement('div')
+  botReply.setAttribute('data-bt-message-session', 'active')
+  botReply.setAttribute('data-bt-message-role', 'response')
+  botReply.setAttribute('data-bt-message-turn', String(total))
+  const botReplyBubble = document.createElement('div')
+  botReplyBubble.className = 'bt-bubble'
+  botReplyBubble.textContent = 'A Bot reply should stay out of the unfiltered rail'
+  botReply.append(botReplyBubble)
+  scroller.append(botReply)
   const mount = document.createElement('div')
   shell.append(scroller, mount)
   document.body.append(shell, hiddenShell)
@@ -137,7 +146,7 @@ test('the single rail scans only the active transcript and each marker jumps ind
     `second frame scanned ${inspected - afterFirstFrame} additional transcript rows`)
 
   let framesRun = 1
-  while (inspected < total && frames.size > 0 && framesRun < 100) {
+  while (frames.size > 0 && framesRun < 100) {
     await flushFrame()
     framesRun += 1
   }
@@ -161,6 +170,8 @@ test('the single rail scans only the active transcript and each marker jumps ind
 
   let rows = [...document.querySelectorAll('.bt-message-nav-row')]
   assert.equal(rows.length, 16, 'the nine-row viewport mounts the centered reading window plus its overscan')
+  assert.equal(rows.some(row => row.textContent.includes('A Bot reply should stay out')), false,
+    'the unfiltered rail lists user prompts, not Bot replies')
   assert.equal(rows[0].getAttribute('data-message-index'), '0')
   assert.equal(rows[0].parentElement.getAttribute('aria-setsize'), String(total))
   assert.equal(rows[6].getAttribute('aria-current'), 'location')
