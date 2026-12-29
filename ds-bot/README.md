@@ -89,10 +89,13 @@ Options go in the profile's `cordis.patch.yml`, under the `bot` entry. All of th
     memory: true                    # false turns memory off: no memory tools, section or panel
     memoryReview: true              # false leaves memory to the Bots' own bot_remember calls
     diagnosticsFile: false          # keep the error log in memory only; default <home>/logs/diagnostics.jsonl
+    groupTimingThresholdMs: 10000   # console timing diagnostics for slow Bot/group work; default 10000
     updateCheck: true               # look for a newer DS Bot when a window opens; default true
     updateRegistry: https://registry.example/   # ask only this npm registry for updates
     github: false                   # hide the GitHub connector; default shown in Connectors
 ```
+
+Slow Bot and group work writes one-line JSON records prefixed `DS-BOT-TIMING` to the console. The default threshold is 10 seconds; set `groupTimingThresholdMs` above or `DS_BOT_GROUP_TIMING_THRESHOLD_MS` to change it. A still-running turn, group member phase, or delivery emits elapsed-time updates while it is in progress, then a final record when it finishes; phase records include the current stage and its elapsed time. Durations use a monotonic clock. Turn records include the total turn time; group member records include stages such as session setup, prompt preparation, and reply processing; delivery records break out capability setup, Agent resolution, queueing, session flush, and ledger writes. The records contain no prompt or reply text: they report measured times, not a diagnosis of what caused a wait.
 
 **Updates**: when a window opens, DS Bot asks where it was installed from for a newer release: the npm registry (the one the DSH plugin manager installs from, then its fallbacks), or the latest GitHub release for a `github:…#vX.Y.Z` install. A newer version shows a cloud button at the top right of the sidebar; **Update** reinstalls DS Bot through the DSH plugin manager, and the new version runs from the next DSH start. A linked or local checkout is never offered an update. Settings → About DS Bot shows the same state, with **Check for updates** to ask again at once.
 

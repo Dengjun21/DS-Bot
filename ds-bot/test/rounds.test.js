@@ -163,11 +163,15 @@ test('a new group Session waits for capabilities before its first member prompt'
 
   let release
   let markStarted
+  const ensureCalls = []
   const gate = new Promise(resolve => { release = resolve })
   const started = new Promise(resolve => { markStarted = resolve })
   rt.ensureCapabilities = async sessionId => {
-    markStarted(sessionId)
-    await gate
+    ensureCalls.push(sessionId)
+    if (ensureCalls.length === 1) {
+      markStarted(sessionId)
+      await gate
+    }
   }
   const running = relay(room.id, 'first-turn')
   const sessionId = await started
@@ -181,6 +185,7 @@ test('a new group Session waits for capabilities before its first member prompt'
   assert.ok(second)
   await answer(second.sessionId, second.message.source.exchangeId, 'Writer ready.', 2)
   await running
+  assert.deepEqual(ensureCalls, [first.sessionId, second.sessionId], 'each group delivery ensures capabilities exactly once')
 })
 
 async function team(call, sent) {
