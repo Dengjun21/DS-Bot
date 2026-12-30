@@ -360,7 +360,14 @@ after sync. When an older chunk-only copy is first browsed or read, it is rebuil
 once from current claims; on a large library this can take time and disk space.
 Search remains excerpt-based. Browsing reports `truncated` if a claim hit its copy
 limit; a large library may need a raised limit and another sync. Other privileged
-filesystem tools remain separate from these application-level checks.
+filesystem tools remain separate from these application-level checks. For an experimental
+specialist with a role, the Bot can inspect a document using `knowledge_read` or
+`knowledge_outline`, then call `knowledge_delegate_subtask` with its ID and version.
+The complete synced role document (up to 40,000 UTF-16 code units) is passed to the
+child as task guidance, not as system instructions. Oversized, unclaimed, revoked,
+missing, or version-mismatched documents are refused. The experimental child may
+still have broader tool access and must not be treated as a Knowledge sandbox.
+Alternatively, `delegate_subtask` accepts manually provided guidance text.
 
 The Bot-facing tools do not publish, import, or create claims, and resolve the
 caller from its DS Bot session rather than a Bot-supplied ID. **This is not an

@@ -21,6 +21,7 @@ import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
 import { splitProfileRoute } from './local-agents/engines.js'
+import { runTaskSubagent } from './task-subagent.js'
 import { NAME_MAX } from './requests.js'
 import { roomNote, roomRequest, waitsOnMember } from './room-message.js'
 import { splitRef, unquote } from './text.js'
@@ -169,7 +170,7 @@ const MAIN_ONLY_TOOLS = BUILTIN_PACKS['team-admin'].tools
 const RELAY_ONLY_TOOL = 'group_relay'
 const SCHEDULE_TARGET_REFUSAL = 'A Bot’s scheduled tasks run in its own chat. Use target "this_session".'
 const SCHEDULE_UPDATE_FIELDS = new Set(['id', 'action', 'title', 'prompt', 'rrule', 'target', 'active', 'expectedUpdatedAt'])
-const DELEGATION_REFUSAL = 'Bots do not start subagents, teammates or workflows. Do the work yourself, or delegate it to another Bot with delegate_work.'
+const DELEGATION_REFUSAL = 'Use delegate_subtask for a temporary specialist, or delegate_work to assign work to another Bot. Direct DSH delegation and workflows are not available here.'
 const MODE_PARAM = {
   type: 'string',
   enum: ROOM_MODES,
@@ -746,6 +747,23 @@ export function install(rt) {
   }
 
   // --- Collaboration & Interactive Tools ---
+
+  rt.teamTools.push(defineTool({
+    name: 'delegate_subtask',
+    description: 'Run a temporary specialist subagent for a self-contained subtask and wait for its result. For task-specific guidance, first read your assigned knowledge and pass the relevant text. The child does not see this conversation. Coordinate distinct scopes and focused tests; do not repeat another child’s test without a reason.',
+    parameters: {
+      label: { type: 'string', description: 'Short name for the subtask.' },
+      task: { type: 'string', required: true, description: 'Self-contained objective, scope, and expected result.' },
+      guidance: { type: 'string', description: 'Relevant prompt or reference text already read by you, with its source.' },
+    },
+    output,
+    async execute(args, exec) {
+      await rt.load()
+      if (callerBot(exec) === undefined) throw new Error('Only Bots on the team can start a specialist subtask.')
+      if (rt.contextRuntime?.isLocal?.(exec.agent?.session ?? exec.agent)) throw new Error('Temporary specialist subtasks require a DSH model Bot; this Bot uses a local agent CLI.')
+      return runTaskSubagent(ctx.get?.('subagents'), args, exec)
+    },
+  }))
 
   rt.teamTools.push(defineTool({
     name: 'delegate_work',

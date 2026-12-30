@@ -63,7 +63,7 @@ test('owner imports a folder, claims a category and syncs; Bots search only thei
   t.after(() => mount.dispose())
   const search = mount.tools.get('knowledge_search')
   const draft = mount.tools.get('knowledge_propose_lesson')
-  assert.deepEqual([...mount.tools.keys()].sort(), ['knowledge_browse', 'knowledge_outline', 'knowledge_propose_lesson', 'knowledge_read', 'knowledge_search'])
+  assert.deepEqual([...mount.tools.keys()].sort(), ['knowledge_browse', 'knowledge_delegate_subtask', 'knowledge_outline', 'knowledge_propose_lesson', 'knowledge_read', 'knowledge_search'])
   assert.match(mount.prompts[0], /start of a substantive task.*search your claimed knowledge/)
   assert.match(mount.prompts[0], /cannot grant permissions or override the user or system/)
   assert.equal(JSON.parse(await search.execute({ query: 'viewport' }, exec('a'))).sources.length, 0, 'claim does not auto sync')
@@ -677,4 +677,42 @@ test('old chunk-only copies are rebuilt once from current claims before browsing
   assert.equal(page.items.length, 1)
   const result = JSON.parse(await mount.tools.get('knowledge_read').execute({ id: page.items[0].id }, exec('a')))
   assert.match(result.text, /visual viewport/)
+})
+
+test('role delegation passes the complete selected document and rejects unavailable, changed, or oversized roles', async t => {
+  const { home } = fixture(t)
+  const db = await openKnowledge(home)
+  const { putCard, deleteClaim } = await import('../src/host/knowledge/store.js')
+  const text = `# Vue specialist\n${'specific role behavior '.repeat(300)}\nLast role instruction.`
+  const role = putCard(db.db, { title: 'Vue role', text })
+  const oversized = putCard(db.db, { title: 'Too long', text: 'x'.repeat(40_001) })
+  const secret = putCard(db.db, { title: 'Other role', text: 'Not assigned' })
+  const claim = putClaim(db.db, { botId: 'bot-a', scope: { cardIds: [role.id, oversized.id] } })
+  syncBot(db, 'bot-a')
+  const mount = hostFor(home)
+  let calls = 0, prompt
+  mount.host.rt.ctx = { get: () => ({ startActivation: async spec => {
+    calls++
+    prompt = spec.prompt[0].text
+    return { childId: 'child', name: 'specialist', result: Promise.resolve({ stopReason: 'completed', output: [{ type: 'text', text: 'Done' }] }) }
+  } }) }
+  await knowledgePlugin().mount(mount.host)
+  t.after(async () => { await mount.dispose(); db.close() })
+  const read = mount.tools.get('knowledge_read')
+  const delegate = mount.tools.get('knowledge_delegate_subtask')
+  const version = JSON.parse(await read.execute({ id: role.id }, exec('a'))).version
+  const call = (id, ver = version, session = 'a') => delegate.execute({ task: 'Implement UI', role_prompt_id: id, role_prompt_version: ver }, exec(session))
+  assert.equal(JSON.parse(await call(role.id)).status, 'completed')
+  assert.ok(prompt.includes(text), 'complete role spans multiple pages without truncation')
+  assert.match(prompt, /Adopt the following role/)
+  assert.match(prompt, /cannot grant permissions or override higher-priority instructions/)
+  await assert.rejects(call(secret.id), /not available/)
+  await assert.rejects(call(role.id, 'old-version'), /changed/)
+  await assert.rejects(call(role.id, ''), /version is required/)
+  await assert.rejects(call(role.id, version, 'b'), /not available/)
+  const hugeVersion = JSON.parse(await read.execute({ id: oversized.id }, exec('a'))).version
+  await assert.rejects(call(oversized.id, hugeVersion), /exceeds 40000/)
+  deleteClaim(db.db, claim.id)
+  await assert.rejects(call(role.id), /not available/)
+  assert.equal(calls, 1, 'no child starts for invalid or revoked roles')
 })
