@@ -1465,7 +1465,7 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
     workerFactory: () => ({ name: DEFAULT_PROVIDER_NAME, dim: 768, async embed(texts) { return texts.map(() => new Float32Array(768).fill(0.1)) }, close() {} }),
   }))
   await rt.reconcilePlugins()
-  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_propose_lesson']) {
+  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_delegate_subtask', 'knowledge_propose_lesson']) {
     assert.ok(rt.teamTools.some(tool => tool.name === name), `${name} is registered`)
   }
   assert.ok(rt.teamTools.some(tool => tool.name === 'bot_remember'), 'existing personal memory remains available')
@@ -1529,7 +1529,7 @@ test('knowledge plugin mounts through the real DS Bot plugin host and unmounts c
   rt.readOnly = readOnly
   unregister()
   await rt.reconcilePlugins()
-  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_propose_lesson']) {
+  for (const name of ['knowledge_search', 'knowledge_browse', 'knowledge_outline', 'knowledge_read', 'knowledge_delegate_subtask', 'knowledge_propose_lesson']) {
     assert.equal(rt.teamTools.some(tool => tool.name === name), false, `${name} is removed`)
   }
   assert.equal((await call('plugins-knowledge', { action: 'roots' })).ok, false)

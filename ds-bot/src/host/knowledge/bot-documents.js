@@ -3,6 +3,7 @@ import { authorizedCardIds, syncBot } from './store.js'
 
 const PAGE_SIZE = 50
 const READ_SIZE = 4000
+const ROLE_PROMPT_MAX = 40_000
 const ROOT_OTHER = 'other'
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
 const page = value => {
@@ -120,4 +121,18 @@ export function readBotDocument(kb, botId, { id, offset, version } = {}) {
   let end = Math.min(start + READ_SIZE, doc.text.length)
   if (end < doc.text.length && isHigh(doc.text.charCodeAt(end - 1)) && isLow(doc.text.charCodeAt(end))) end--
   return { id: doc.id, title: doc.title, source: doc.source, version: doc.version, offset: start, length: doc.text.length, text: doc.text.slice(start, end), nextOffset: end < doc.text.length ? end : null }
+}
+
+/** Load one versioned, currently claimed role document without silent truncation. */
+export function readBotRolePrompt(kb, botId, { id, version } = {}) {
+  if (typeof version !== 'string' || !version) throw invalid('Role document version is required; inspect it with knowledge_read or knowledge_outline first')
+  const first = readBotDocument(kb, botId, { id, version })
+  if (first.length > ROLE_PROMPT_MAX) throw invalid(`Role document exceeds ${ROLE_PROMPT_MAX} characters; choose a shorter role document`)
+  let text = first.text, nextOffset = first.nextOffset
+  while (nextOffset !== null) {
+    const next = readBotDocument(kb, botId, { id, version, offset: nextOffset })
+    text += next.text
+    nextOffset = next.nextOffset
+  }
+  return { id: first.id, title: first.title, source: first.source, version: first.version, text }
 }
